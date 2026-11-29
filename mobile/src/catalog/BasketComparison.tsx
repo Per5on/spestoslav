@@ -40,6 +40,7 @@ function ProductOffers({ group, prices }: {
             {row.lowest && <Text style={s.badge}>{t("lowestComparableOffer")}</Text>}
           </View>
           {row.promotionalMaximum && <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
+          {row.branchAddress && <Text testID="comparison-branch-address" style={s.meta}>{row.branchAddress}</Text>}
           {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {row.referenceDate}</Text>}
         </View>
       ))}

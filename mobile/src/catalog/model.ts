@@ -47,6 +47,7 @@ export type OnlinePrice = {
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
   price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM";
+  branch_address?: string;
 };
 
 export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.now()): ComparableOffer[] {
@@ -61,6 +62,23 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
     return [{ product_id: row.product_id, retailer_code: "moyat_magazin", price_eur: String(row.price_eur),
       valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH" }];
   });
+}
+
+export function groceryBranchOffers(rows: Price[], stores: Store[], online: ComparableOffer[], now = Date.now()): ComparableOffer[] {
+  const branches = new Map(stores.map(store => [store.id, store]));
+  const currentOnline = new Set(online.filter(row => !row.reference_date && Date.parse(row.valid_until) > now)
+    .map(row => JSON.stringify([row.retailer_code, row.product_id])));
+  const local = rows.flatMap((row): ComparableOffer[] => {
+    if (row.source !== "KZP_OPEN_ARCHIVE" || !row.expires_at ||
+        !(Date.parse(row.verified_at) <= now && Date.parse(row.expires_at) > now) ||
+        !Number.isFinite(row.price_eur) || row.price_eur <= 0) return [];
+    const branch = branches.get(row.branch_id);
+    if (!branch?.retailer_code || branch.retailer_code === "moyat_magazin" ||
+        currentOnline.has(JSON.stringify([branch.retailer_code, row.product_id]))) return [];
+    return [{ product_id: row.product_id, retailer_code: branch.retailer_code, price_eur: String(row.price_eur),
+      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address }];
+  });
+  return [...moyatMagazinOffers(rows, stores, now), ...local];
 }
 
 export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[], now = Date.now()) {

@@ -12,6 +12,7 @@ type ComparisonRow = {
   packageLabel?: string;
   promotionalMaximum: boolean;
   referenceDate?: string;
+  branchAddress?: string;
   lowest: boolean;
 };
 type ProductGroup = { key: string; title: string; rows: ComparisonRow[] };
@@ -70,6 +71,7 @@ export function comparePublishedProducts(
         product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode, price,
         ...unitPrice(product, price), lowest: false,
         referenceDate: offer.reference_date,
+        branchAddress: offer.branch_address,
         promotionalMaximum: offer.price_scope === "PROMOTIONAL_MAXIMUM",
       });
     }

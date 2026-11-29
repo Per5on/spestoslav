@@ -38,6 +38,7 @@ import {
   Product,
   type Retailer,
   changeQuantity,
+  groceryBranchOffers,
   moyatMagazinOffers,
   restoreBasket,
   indexLowestPrices, indexIndicativePrices, groupFuelResults,
@@ -305,9 +306,10 @@ function Main({ initialNotice, onErase }: {
         const scope = { category, localityId: locality.id };
         const startup = startupCatalogue(category, SIMULATION_MODE);
         const storesRead = storesResource.load(scope, signal);
+        const localPricesRead = category === "groceries" ? pricesResource.load(scope, signal).catch(() => []) : Promise.resolve([]);
         const [offers, stores, catalogue, localPrices] = await Promise.all([
-          onlineResource.load({ category, localityId: "" }, signal).catch(error => {
-            if (startup.offers.length) return [];
+          onlineResource.load({ category, localityId: "" }, signal).catch(async error => {
+            if (startup.offers.length || (await localPricesRead).length) return [];
             throw error;
           }),
           storesRead,
@@ -315,11 +317,11 @@ function Main({ initialNotice, onErase }: {
             if (startup.products.length) return { products: startup.products, cached: true };
             throw error;
           }),
-          category === "groceries" ? storesRead.then(rows => rows.some(row => row.retailer_code === "moyat_magazin")
-            ? pricesResource.load(scope, signal).catch(() => []) : []) : [],
+          localPricesRead,
         ]);
+        const online = displayOnlinePrices(offers, startup.offers);
         return {
-          offers: [...displayOnlinePrices(offers, startup.offers), ...moyatMagazinOffers(localPrices, stores)],
+          offers: [...online, ...groceryBranchOffers(localPrices, stores, online)],
           stores,
           products: catalogue.products.length ? catalogue.products : startup.products,
         };

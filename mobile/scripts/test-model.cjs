@@ -14,6 +14,7 @@ new Function("exports", "require", "module", source)(
 const {
   changeQuantity,
   comparePublishedBasket,
+  groceryBranchOffers,
   moyatMagazinOffers,
   restoreBasket,
   lowestPrice,
@@ -59,6 +60,17 @@ assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 2 }], ma
 const actual = moyatMagazinOffers([{ ...maximum, branch_id: "moyat-b", source: "LOCAL", price_eur: 2.39 }], franchiseStores, refreshTime);
 assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 2 }], [...maxima, ...actual], franchiseStores, refreshTime).cheapest.total_eur, "4.7800");
 assert.equal(moyatMagazinOffers([maximum], franchiseStores, Date.parse(onlineOffer.valid_until)).length, 0);
+const archiveRow = { ...maximum, branch_id: "a-local-branch", source: "KZP_OPEN_ARCHIVE" };
+const archiveStores = [{ id: archiveRow.branch_id, retailer_code: "local", address: "ул. Тест 2" }];
+assert.deepEqual(groceryBranchOffers([archiveRow], archiveStores, [], refreshTime), [{
+  product_id: "p1", retailer_code: "local", price_eur: "1.69",
+  valid_until: onlineOffer.valid_until, price_scope: "BRANCH", branch_address: "ул. Тест 2",
+}]);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [onlineOffer], refreshTime).length, 0);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, reference_date: "2026-11-22" }], refreshTime).length, 1);
+assert.equal(groceryBranchOffers([archiveRow], [], [], refreshTime).length, 0);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [], Date.parse(onlineOffer.valid_until)).length, 0);
+assert.equal(groceryBranchOffers([{ ...archiveRow, source: "LOCAL" }], archiveStores, [], refreshTime).length, 0);
 assert.deepEqual([...indexIndicativePrices([
   onlineOffer,
   { ...onlineOffer, retailer_code: "other-city", price_eur: "1.01" },
