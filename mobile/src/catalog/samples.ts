@@ -1,5 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import { products } from "../../../data/demo-thumbnails/catalog.json";
+import artworkBySku from "../../../data/catalogue-thumbnails/by-sku.json";
 import type { Product } from "./model";
 
 const art = {
@@ -47,6 +48,68 @@ const art = {
   "yogurt": require("../../../data/catalogue-thumbnails/yogurt.webp"),
   "hand-blender": require("../../../data/catalogue-thumbnails/hand-blender.webp"),
   "mixer": require("../../../data/catalogue-thumbnails/mixer.webp"),
+  "air-fryer": require("../../../data/catalogue-thumbnails/air-fryer.webp"),
+  "apple": require("../../../data/catalogue-thumbnails/apple.webp"),
+  "baby-puree": require("../../../data/catalogue-thumbnails/baby-puree.webp"),
+  "banitsa": require("../../../data/catalogue-thumbnails/banitsa.webp"),
+  "beans-tin": require("../../../data/catalogue-thumbnails/beans-tin.webp"),
+  "beef": require("../../../data/catalogue-thumbnails/beef.webp"),
+  "bread": require("../../../data/catalogue-thumbnails/bread.webp"),
+  "butter": require("../../../data/catalogue-thumbnails/butter.webp"),
+  "cabbage": require("../../../data/catalogue-thumbnails/cabbage.webp"),
+  "car-charger": require("../../../data/catalogue-thumbnails/car-charger.webp"),
+  "chicken": require("../../../data/catalogue-thumbnails/chicken.webp"),
+  "chicken-breast": require("../../../data/catalogue-thumbnails/chicken-breast.webp"),
+  "cleaning-kit": require("../../../data/catalogue-thumbnails/cleaning-kit.webp"),
+  "cottage-cheese": require("../../../data/catalogue-thumbnails/cottage-cheese.webp"),
+  "croissant": require("../../../data/catalogue-thumbnails/croissant.webp"),
+  "cucumber": require("../../../data/catalogue-thumbnails/cucumber.webp"),
+  "dry-beans": require("../../../data/catalogue-thumbnails/dry-beans.webp"),
+  "e-reader": require("../../../data/catalogue-thumbnails/e-reader.webp"),
+  "eggs": require("../../../data/catalogue-thumbnails/eggs.webp"),
+  "filo-pastry": require("../../../data/catalogue-thumbnails/filo-pastry.webp"),
+  "fish": require("../../../data/catalogue-thumbnails/fish.webp"),
+  "fitness-band": require("../../../data/catalogue-thumbnails/fitness-band.webp"),
+  "flash-drive": require("../../../data/catalogue-thumbnails/flash-drive.webp"),
+  "flour": require("../../../data/catalogue-thumbnails/flour.webp"),
+  "garlic": require("../../../data/catalogue-thumbnails/garlic.webp"),
+  "ground-meat": require("../../../data/catalogue-thumbnails/ground-meat.webp"),
+  "hard-drive": require("../../../data/catalogue-thumbnails/hard-drive.webp"),
+  "hot-dog": require("../../../data/catalogue-thumbnails/hot-dog.webp"),
+  "infant-formula": require("../../../data/catalogue-thumbnails/infant-formula.webp"),
+  "lemon": require("../../../data/catalogue-thumbnails/lemon.webp"),
+  "lentils": require("../../../data/catalogue-thumbnails/lentils.webp"),
+  "lutenitsa": require("../../../data/catalogue-thumbnails/lutenitsa.webp"),
+  "microphone": require("../../../data/catalogue-thumbnails/microphone.webp"),
+  "milk": require("../../../data/catalogue-thumbnails/milk.webp"),
+  "mushroom": require("../../../data/catalogue-thumbnails/mushroom.webp"),
+  "network-adapter": require("../../../data/catalogue-thumbnails/network-adapter.webp"),
+  "network-switch": require("../../../data/catalogue-thumbnails/network-switch.webp"),
+  "oil": require("../../../data/catalogue-thumbnails/oil.webp"),
+  "olive-oil": require("../../../data/catalogue-thumbnails/olive-oil.webp"),
+  "olives": require("../../../data/catalogue-thumbnails/olives.webp"),
+  "onion": require("../../../data/catalogue-thumbnails/onion.webp"),
+  "orange": require("../../../data/catalogue-thumbnails/orange.webp"),
+  "peas-tin": require("../../../data/catalogue-thumbnails/peas-tin.webp"),
+  "phone-case": require("../../../data/catalogue-thumbnails/phone-case.webp"),
+  "phone-mount": require("../../../data/catalogue-thumbnails/phone-mount.webp"),
+  "pork": require("../../../data/catalogue-thumbnails/pork.webp"),
+  "potato": require("../../../data/catalogue-thumbnails/potato.webp"),
+  "rakia": require("../../../data/catalogue-thumbnails/rakia.webp"),
+  "range-extender": require("../../../data/catalogue-thumbnails/range-extender.webp"),
+  "rice": require("../../../data/catalogue-thumbnails/rice.webp"),
+  "salami": require("../../../data/catalogue-thumbnails/salami.webp"),
+  "salt": require("../../../data/catalogue-thumbnails/salt.webp"),
+  "sausage": require("../../../data/catalogue-thumbnails/sausage.webp"),
+  "shaver": require("../../../data/catalogue-thumbnails/shaver.webp"),
+  "sugar": require("../../../data/catalogue-thumbnails/sugar.webp"),
+  "tablet": require("../../../data/catalogue-thumbnails/tablet.webp"),
+  "tomato-tin": require("../../../data/catalogue-thumbnails/tomato-tin.webp"),
+  "vinegar": require("../../../data/catalogue-thumbnails/vinegar.webp"),
+  "water": require("../../../data/catalogue-thumbnails/water.webp"),
+  "whole-chicken": require("../../../data/catalogue-thumbnails/whole-chicken.webp"),
+  "wireless-charger": require("../../../data/catalogue-thumbnails/wireless-charger.webp"),
+  "yellow-cheese": require("../../../data/catalogue-thumbnails/yellow-cheese.webp"),
 } satisfies Record<string, ImageSourcePropType>;
 type ArtCode = keyof typeof art;
 
@@ -120,7 +183,21 @@ const technologyArt: ReadonlyArray<readonly [RegExp, ArtCode]> = [
 ];
 
 const galaxyA17 = require("../../assets/technology/galaxy-a17.webp");
-const lemon = require("../../assets/produce/lemon.webp");
+const lemon = art.lemon;
+const catalogueArtwork: Readonly<Record<string, Readonly<Record<string, string>>>> = artworkBySku;
+const representativePhotos = new Set<ArtCode>([
+  "air-fryer", "apple", "baby-puree", "banitsa", "beans-tin", "beef",
+  "bread", "butter", "cabbage", "car-charger", "chicken", "chicken-breast",
+  "cleaning-kit", "cottage-cheese", "croissant", "cucumber", "dry-beans", "e-reader",
+  "eggs", "filo-pastry", "fish", "fitness-band", "flash-drive", "flour",
+  "garlic", "ground-meat", "hard-drive", "hot-dog", "infant-formula", "lemon",
+  "lentils", "lutenitsa", "microphone", "milk", "mushroom", "network-adapter",
+  "network-switch", "oil", "olive-oil", "olives", "onion", "orange",
+  "peas-tin", "phone-case", "phone-mount", "pork", "potato", "rakia",
+  "range-extender", "rice", "salami", "salt", "sausage", "shaver",
+  "sugar", "tablet", "tomato-tin", "vinegar", "water", "whole-chicken",
+  "wireless-charger", "yellow-cheese",
+]);
 
 export function productArtwork(product: Product): { code?: ArtCode; source: ImageSourcePropType; symbolic: boolean } {
   const sample = product.is_demo ? samples[product.id.slice(5)] : undefined;
@@ -132,7 +209,13 @@ export function productArtwork(product: Product): { code?: ArtCode; source: Imag
     return { source: galaxyA17, symbolic: false };
   }
   if (!tech && product.group_code === "produce" && /^(?:био\s+)?лимони(?:\s|$)/iu.test(name)) {
-    return { source: lemon, symbolic: false };
+    return { code: "lemon", source: lemon, symbolic: false };
+  }
+  const sku = product.source_product_code;
+  const mapped = sku && catalogueArtwork[product.category_code]?.[sku];
+  if (mapped && Object.hasOwn(art, mapped)) {
+    const code = mapped as ArtCode;
+    return { code, source: art[code], symbolic: !representativePhotos.has(code) && code !== "banana" && code !== "carrot" };
   }
   const rules = tech ? technologyArt : groceryArt;
   const code = rules.find(([pattern]) => pattern.test(name))?.[1] ?? "unclassified";

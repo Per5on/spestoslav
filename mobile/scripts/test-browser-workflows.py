@@ -1,4 +1,3 @@
-import re
 import os,json
 from pathlib import Path
 
@@ -26,18 +25,28 @@ with sync_playwright() as p:
  comparison=page.get_by_test_id("basket-comparison")
  expect(comparison.get_by_text("Симулация извън града",exact=True)).to_have_count(0)
  expect(comparison.get_by_text("Онлайн цена на търговеца",exact=True)).to_have_count(0)
- cheapest=comparison.get_by_role("button",name=re.compile(r"Симулация A: 5,50"))
- expect(cheapest).to_have_attribute("aria-expanded","true")
- expect(comparison.get_by_text("SIM Мляко 1 L ×2",exact=True)).to_be_visible()
- expect(comparison.get_by_text("2,50",exact=False)).to_be_visible()
- expect(comparison.get_by_text("Общо за кошницата",exact=False)).to_be_visible()
- comparison.get_by_role("button",name=re.compile(r"Симулация B: 6,40")).click()
- expect(comparison.get_by_text("2,40",exact=False)).to_be_visible()
- comparison.get_by_role("button",name=re.compile(r"Симулация C: липсват цени")).click()
- expect(comparison.get_by_text("липсват цени",exact=True)).to_have_count(2)
- cheapest.click()
+ expect(comparison.get_by_test_id("product-offers")).to_have_count(2)
+ expect(comparison.get_by_test_id("product-offer")).to_have_count(5)
+ merchant_rows=comparison.get_by_test_id("comparison-merchant")
+ colors=merchant_rows.evaluate_all("(rows) => Object.fromEntries(rows.map(r => [r.textContent, getComputedStyle(r).color]))")
+ assert len(colors)==3 and len(set(colors.values()))==3, colors
+ expect(comparison.get_by_text("Най-ниска сравнима цена",exact=True)).to_have_count(2)
+ expect(comparison.get_by_text("Общо за кошницата",exact=False)).to_have_count(0)
  page.screenshot(path=str(args.output_dir/"itemized-comparison.png"),full_page=True)
- proof['complete_basket_comparison']=True
+ proof['product_first_comparison_with_no_basket_totals']=True
+ page.get_by_role('tab',name='Храни',exact=True).click()
+ search=page.get_by_label('Търси продукт…',exact=True)
+ search.fill('домати');search.press('Enter')
+ page.get_by_role('button',name='Сравни цени: Домати · 1 кг',exact=True).click()
+ expect(comparison.get_by_test_id("product-offer")).to_have_count(3)
+ expect(comparison.get_by_text("Симулация Lidl",exact=False)).to_have_count(3)
+ assert len(set(comparison.get_by_test_id("comparison-merchant").evaluate_all(
+     "(rows) => rows.map(r => getComputedStyle(r).color)"
+  )))==1
+ expect(comparison.get_by_test_id("product-offer").first).to_contain_text("Червени домати")
+ expect(comparison.get_by_text("Чери домати",exact=True)).to_be_visible()
+ page.screenshot(path=str(args.output_dir/"tomato-comparison.png"),full_page=True)
+ proof['direct_tomato_comparison_keeps_three_offers_from_one_chain']=True
  def menu(name):
   page.get_by_role('button',name='Отвори менюто',exact=True).click();page.get_by_role('menuitem',name=name,exact=True).click()
  # Existing overflow items use menuitem accessibility roles.
@@ -46,7 +55,12 @@ with sync_playwright() as p:
  with page.expect_file_chooser() as picker:page.get_by_role('button',name='Баркод от снимка',exact=True).click()
  picker.value.set_files(root/'simulation-ean13.png');expect(page.get_by_label('Търсене по баркод',exact=True)).to_have_value('4006381333931',timeout=30000);proof['image_decoding']=True
  menu('Вход');page.get_by_label('Имейл',exact=True).fill('alice@example.invalid');page.get_by_label('Парола (поне 8 знака)',exact=True).fill('simulation-password');page.get_by_role('button',name='Вход',exact=True).click();expect(page.get_by_text('alice@example.invalid',exact=True)).to_be_visible(timeout=15000)
- menu('Сканирай');page.get_by_label('Търсене по баркод',exact=True).fill('1234567890128');page.get_by_role('button',name='Намери продукт',exact=True).click();page.get_by_role('button',name='Заяви разпознаване',exact=True).click(timeout=10000);expect(page.get_by_text('Заявката е изпратена за проверка. Не е добавен непроверен продукт.',exact=True)).to_be_visible();proof['unknown_barcode_review_request']=True
+ menu('Сканирай');page.get_by_label('Търсене по баркод',exact=True).fill('3017620422003');page.get_by_role('button',name='Намери продукт',exact=True).click();expect(page.get_by_text('Nutella',exact=True)).to_be_visible();expect(page.get_by_role('button',name='Добави',exact=True)).to_have_count(0);proof['external_barcode_reference_without_basket_offer']=True
+ page.get_by_label('Търсене по баркод',exact=True).fill('1234567890128')
+ with page.expect_response(lambda r: r.url.endswith('/barcode-reference/1234567890128')) as missing_reference:
+  page.get_by_role('button',name='Намери продукт',exact=True).click()
+ assert missing_reference.value.status==404
+ page.get_by_role('button',name='Заяви разпознаване',exact=True).click(timeout=10000);expect(page.get_by_text('Заявката е изпратена за проверка. Не е добавен непроверен продукт.',exact=True)).to_be_visible();proof['unknown_barcode_review_request']=True
  # A rejected access token must not discard a still-valid provider session.
  blocked_reads = []
  def reject_first_read(route):

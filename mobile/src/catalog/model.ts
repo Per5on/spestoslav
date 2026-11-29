@@ -42,6 +42,8 @@ export type OnlinePrice = {
   valid_until: string;
   source_reference?: string;
   price_scope: "NATIONAL_ONLINE";
+  observed_at?: string;
+  reference_date?: string;
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
   price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM";
@@ -68,28 +70,37 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
   for (const row of offers) {
     const price = Number(row.price_eur);
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || !(Date.parse(row.valid_until) > now)) continue;
+        !Number.isFinite(price) || price <= 0 || (!row.reference_date && !(Date.parse(row.valid_until) > now))) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousMaximum = previous?.price_scope === "PROMOTIONAL_MAXIMUM";
-    if (!previous || (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur))) {
+    const reference = Boolean(row.reference_date);
+    const previousReference = Boolean(previous?.reference_date);
+    if (!previous || (previousReference !== reference ? !reference :
+      (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur)))) {
       chain.set(row.product_id, row);
     }
     chains.set(row.retailer_code, chain);
   }
   const promotionalMaxima = new Set<string>();
+  const referenceDates = new Map<string, string>();
   chains.forEach(chain => chain.forEach((row, id) => {
     const price = Number(row.price_eur);
     const previous = products.get(id) ?? Infinity;
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
-    if (price < previous || (price === previous && !maximum)) {
+    const previousReference = referenceDates.has(id);
+    const reference = Boolean(row.reference_date);
+    if (!products.has(id) || (previousReference !== reference ? !reference :
+      price < previous || (price === previous && !maximum))) {
       products.set(id, price);
+      if (row.reference_date) referenceDates.set(id, row.reference_date);
+      else referenceDates.delete(id);
       if (maximum) promotionalMaxima.add(id);
       else promotionalMaxima.delete(id);
     }
   }));
-  return { products, chains, promotionalMaxima };
+  return { products, chains, promotionalMaxima, referenceDates };
 }
 
 type OnlineQuoteItem = {

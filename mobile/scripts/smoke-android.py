@@ -83,7 +83,7 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "bg.spestoslav.preview/.MainActivity")
 wait_text("Спестовник", 20)
 initial = nodes()
-order = ["Храни", "Техника", "Горива", "Сравни цените"]
+order = ["Горива", "Храни", "Техника", "Сравни цените"]
 positions = [bounds(next(n for n in initial if label(n) == name))[0] for name in order]
 assert positions == sorted(positions)
 assert not any(label(n) == "Дом" or label(n) == "МЕСТОПОЛОЖЕНИЕ" for n in initial)

@@ -196,7 +196,7 @@ for (const value of Object.values(translations.exports.messages))
 
 function loadTS(path, dependencies = {}) {
   const code = ts.transpileModule(fs.readFileSync(path, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText;
   const m = { exports: {} };
   new Function("exports", "require", "module", code)(
@@ -284,11 +284,13 @@ new Function("exports", ts.transpileModule(fs.readFileSync("src/catalog/groceryC
 const { groupGroceryChoices, isGroceryChoice } = choicesModule.exports;
 const grocery = (id, name, rest = {}) => ({ id, name, category_code: "groceries", ...rest });
 const groceryRows = [
-  grocery("plain", "Банани 1 кг"),
-  grocery("organic", "Био банани 1000 г"),
-  grocery("organic-copy", "БИО БАНАНИ 1000 г"),
-  grocery("mini", "Малки банани 500 г"),
-  grocery("wide", "Дребни банани 1 кг"),
+  grocery("plain", "Банани 1 кг", { group_code: "produce" }),
+  grocery("organic", "Био банани 1000 г", { group_code: "produce" }),
+  grocery("organic-copy", "БИО БАНАНИ 1000 г", { group_code: "produce" }),
+  grocery("mini", "Малки банани 500 г", { group_code: "produce" }),
+  grocery("wide", "Дребни банани 1 кг", { group_code: "produce" }),
+  grocery("ecuador", "Банани Еквадор", { group_code: "produce" }),
+  grocery("peru", "Банани Перу", { group_code: "produce" }),
   grocery("baby-food", "Каша с банани 190 г", { source_category: "Каша (млечна, плодова) от 190 гр. до 250 гр." }),
   grocery("m-20", "Яйца размер М 20 бр."),
   grocery("m-10", "Яйца размер M 10 бр."),
@@ -304,12 +306,14 @@ const groceryOffers = [
   sourceOffer("wide", "a", "0.80"),
   sourceOffer("wide", "b", "0.75"),
   sourceOffer("wide", "c", "0.65"),
+  sourceOffer("ecuador", "b", "0.71"),
+  sourceOffer("peru", "b", "0.72"),
   sourceOffer("organic", "c", "0.55", "2026-11-22T00:00:00Z"),
 ];
-const organized = groupGroceryChoices(groceryRows, groceryOffers, refreshTime);
+const organized = groupGroceryChoices(groceryRows, groceryOffers);
 const oneKilo = organized.products.find(p => p.name === "Банани" && p.package === "1 кг");
 assert(isGroceryChoice(oneKilo));
-assert.equal(organized.products.find(p => p.id === "wide").name, "Дребни банани 1 кг");
+assert.equal(organized.products.find(p => p.id === "wide"), undefined);
 assert.equal(organized.products.find(p => p.id === "tech"), groceryRows.at(-1));
 assert.equal(organized.products.find(p => p.id === "baby-food").name, "Каша с банани 190 г");
 assert.equal(organized.products.filter(p => p.name === "Банани").length, 2);
@@ -317,10 +321,81 @@ assert(organized.products.some(p => p.name === "Яйца размер M" && p.pa
 assert(organized.products.some(p => p.name === "Яйца размер M" && p.package === "10 бр."));
 assert(organized.products.some(p => p.name === "Яйца размер L" && p.package === "20 бр."));
 assert(matchesProduct(oneKilo, "био банани"));
+assert(matchesProduct(oneKilo, "банани еквадор"));
 const genericQuote = comparePublishedBasket([{ product: oneKilo, quantity: 2 }], organized.offers, [
   { retailer_code: "a", retailer_name: "A" },
   { retailer_code: "b", retailer_name: "B" },
 ], refreshTime);
-assert.deepEqual(genericQuote.quotes.map(quote => quote.total_eur), ["2.4000", "2.8000"]);
-assert.equal(indexIndicativePrices(organized.offers, undefined, refreshTime).products.get(oneKilo.id), 1.2);
+assert.deepEqual(genericQuote.quotes.map(quote => quote.total_eur), ["1.4200", "1.6000"]);
+assert.equal(indexIndicativePrices(organized.offers, undefined, refreshTime).products.get(oneKilo.id), 0.65);
 console.log("Grocery grouping checks passed: eligible variants, same package, egg size and lowest prices per chain.");
+
+const { comparePublishedProducts } = loadTS("src/catalog/productComparison.ts", {
+  "./groceryChoices": choicesModule.exports, "./model": moduleObject.exports,
+});
+const tomato = (id, name) => grocery(id, name, {
+  group_code: "produce", source_category: "Домати, червени, насипни 1кг",
+});
+const products = [
+  tomato("pink", "Розови домати 1 кг"),
+  tomato("red", "Червени домати 1 кг"),
+  tomato("cherry", "Чери домати 250 г"),
+  grocery("can", "Домати в консерва 400 г", { source_category: "Консервирани домати, от 400 гр. до 800 гр." }),
+  { id: "r1", name: "TP-Link WiFi рутер", category_code: "technology", source_category: "Мрежови адаптори" },
+  { id: "r2", name: "ASUS router", category_code: "technology", source_category: "Мрежови адаптори" },
+  { id: "a1", name: "USB адаптор", category_code: "technology", source_category: "Мрежови адаптори" },
+];
+const productQuotes = [
+  sourceOffer("pink", "lidl", "2.50"), sourceOffer("red", "lidl", "1.60"),
+  sourceOffer("cherry", "lidl", "0.70"), sourceOffer("pink", "local", "2.30"),
+  sourceOffer("red", "absent", "0.01"), sourceOffer("can", "lidl", "0.99"),
+  sourceOffer("r1", "local", "29.99"), sourceOffer("r2", "local", "28.50"),
+  sourceOffer("a1", "local", "12.50"),
+];
+const savedTomato = { id: "pink", category_code: "groceries", name: "Розови домати" };
+const byProduct = comparePublishedProducts([savedTomato, products[4]], products, productQuotes, [
+  { retailer_code: "lidl", retailer_name: "Lidl" }, { retailer_code: "local", retailer_name: "Local" },
+], refreshTime);
+const [tomatoComparison, routerComparison] = byProduct.groups;
+assert.equal(tomatoComparison.title, "Домати");
+assert.equal(tomatoComparison.rows.filter(row => row.retailerCode === "lidl").length, 3);
+assert.equal(tomatoComparison.rows.filter(row => row.lowest).length, 1);
+assert.equal(tomatoComparison.rows[0].product.id, "red");
+assert.deepEqual(tomatoComparison.rows.map(row => row.product.id), ["red", "pink", "pink", "cherry"]);
+assert.equal(tomatoComparison.rows[3].unitPrice, 2.8);
+assert.equal(routerComparison.title, "Рутери");
+assert.deepEqual(routerComparison.rows.map(row => row.product.id), ["r2", "r1"]);
+console.log("Product comparisons passed: three offers from one chain, lowest per kg, locality and router filtering.");
+
+const { merchantInk } = loadTS("src/catalog/merchantColors.ts");
+const { displayOnlinePrices, startupCatalogue } = loadTS("src/catalog/startupPrices.ts", {
+  "./startupPrices.json": { default: require("../src/catalog/startupPrices.json") },
+});
+function luminance(hex) {
+  return [...hex.slice(1).matchAll(/../g)].reduce((sum, [channel], index) => {
+    const value = parseInt(channel, 16) / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] *
+      (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  }, 0);
+}
+for (const line of fs.readFileSync("../data/retailer_source_registry.csv", "utf8").trim().split("\n").slice(1)) {
+  const [code, , category] = line.split(",");
+  if (category === "fuel") continue;
+  assert((luminance("#ffffff") + 0.05) / (luminance(merchantInk(code, false)) + 0.05) >= 4.5, code);
+  assert((luminance(merchantInk(code, true)) + 0.05) / (luminance("#161e1a") + 0.05) >= 4.5, code);
+}
+assert.equal(merchantInk("future-chain", false), merchantInk("FUTURE-CHAIN", false));
+assert.notEqual(merchantInk("lidl", false), merchantInk("kaufland", false));
+for (const category of ["groceries", "technology"]) {
+  const bundled = startupCatalogue(category, false);
+  assert(bundled.offers.length > 0);
+  assert(bundled.offers.every(offer => bundled.products.some(product => product.id === offer.product_id)));
+  const muchLater = Date.parse("2027-01-01T00:00:00Z");
+  assert(displayOnlinePrices([], bundled.offers, muchLater).every(offer => offer.reference_date));
+  const first = bundled.offers[0];
+  const current = { ...first, retailer_code: "other-chain", price_eur: "999", valid_until: "2027-01-02T00:00:00Z" };
+  const display = displayOnlinePrices([current], bundled.offers, muchLater);
+  assert.equal(indexIndicativePrices(display, undefined, muchLater).products.get(first.product_id), 999);
+  assert.equal(indexIndicativePrices(display, undefined, muchLater).referenceDates.has(first.product_id), false);
+}
+assert.equal(startupCatalogue("groceries", true).offers.length, 0);

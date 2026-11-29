@@ -55,7 +55,7 @@ async def trial(browser, locality, delay, legacy=False):
             PRICE,
         )
         if delay:
-            await expect(page.get_by_test_id("fuel-loading")).to_be_visible()
+            await expect(page.get_by_text("Последна ориентировъчна цена", exact=False).first).to_be_visible()
             await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.wait_for_function("window.fuelResult", timeout=10000)
         result = await page.evaluate("window.fuelResult")
@@ -103,8 +103,41 @@ async def check_online_and_empty_states(browser, locality):
         await expect(page.get_by_text("1 клон", exact=True)).to_be_visible()
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Дизел", exact=True).click()
-        await expect(page.get_by_text(NOTICE, exact=True)).to_be_visible()
-        await expect(page.get_by_text("Няма налична цена", exact=True).first).to_be_visible()
+        await expect(page.get_by_text("Последна ориентировъчна цена", exact=False).first).to_be_visible()
+        await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
+        await page.get_by_role("radio", name="Бензин 98+", exact=True).click()
+        await expect(page.get_by_role("button", name="Виж цените във Fuelo")).to_be_visible()
+        await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
+    finally:
+        await context.close()
+
+
+async def check_cold_offline_fallback(browser):
+    context = await browser.new_context(viewport={"width": 390, "height": 844})
+    page = await context.new_page()
+    try:
+        await page.route(API + "/api/v1/**", lambda route: route.abort())
+        await page.goto(WEB, wait_until="domcontentloaded")
+        tab = page.get_by_role("tab", name="Горива", exact=True)
+        elapsed = await tab.evaluate(
+            """el => new Promise(resolve => {
+                const started = performance.now();
+                el.click();
+                function inspect() {
+                    if (document.body.innerText.includes('1.44 €/L')) {
+                        resolve(Math.round(performance.now() - started));
+                    } else requestAnimationFrame(inspect);
+                }
+                requestAnimationFrame(inspect);
+                setTimeout(() => resolve(null), 2000);
+            })"""
+        )
+        assert elapsed is not None
+        for grade, price in [("Дизел", "1.78 €/L"), ("Автогаз", "0.78 €/L")]:
+            await page.get_by_role("radio", name=grade, exact=True).click()
+            await expect(page.get_by_text(price, exact=True).first).to_be_visible()
+        await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
+        return elapsed
     finally:
         await context.close()
 
@@ -116,7 +149,7 @@ async def main(output):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=["--no-sandbox"])
         await check_online_and_empty_states(browser, sofia)
-        results = {}
+        results = {"cold-offline": {"firstBundledPriceFromTabMs": await check_cold_offline_fallback(browser)}}
         for label, delay, legacy, count in [
             ("loopback", 0, False, 5), ("100-ms", 100, False, 5),
             ("300-ms", 300, False, 5), ("legacy-100-ms", 100, True, 1),

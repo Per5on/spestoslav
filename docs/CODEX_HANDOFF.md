@@ -1,14 +1,34 @@
 # Спестовник — ongoing project handoff
 
-Updated: **27 November 2026 (Europe/Sofia)**. Project status: **ACTIVE**.
+Updated: **29 November 2026 (Europe/Sofia)**. Project status: **ACTIVE**.
 
 This is the continuing project. Read this checkpoint, `PROJECT_STATUS.md` and the newest `ACTIVITY_LOG.md` entry first; do not restart by rereading old conversations. Handoff files preserve continuity; they do not run a background coding process by themselves.
 
+### Approved naming for the next APK
 
+The owner approved `0.6.0-alpha.1` as the user-facing release name, `020` as the artifact sequence and `20` as Android's version code. The working tree applies the name and keeps the mixed Android package and both ARM ABIs independent of the label and branch. The workflow selects `spestovnik-0.6.0-alpha.1-arm64-v8a.apk` and `spestovnik-0.6.0-alpha.1-armeabi-v7a.apk`. Dry Android prebuild retained the application ID and signing certificate from build 019. Actual install-over verification requires the signed APK and an ARM phone. Packaging still requires explicit approval. [Owner decision](PROJECT_COMMUNICATION.md) · [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+**Build 020 readiness.** The database-backed backend suite, local mobile suite, all seven browser suites, Android dry prebuild, Android JavaScript export, and workflow lint passed. The scheduled renewal on the merged retry fix passed. The combined fuel, catalogue thumbnail and barcode-reference routes still returned HTTP 404 and feedback remained unavailable. Complete the production rollout and run hosted checks on the exact candidate before requesting APK approval. [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+**Feedback.** The production API reported `available: false` on 28 November. Isolated backend checks and authenticated STARTTLS delivery to a loopback receiver passed. Production delivery requires an enabled Brevo configuration with a verified sender, followed by a controlled inbox test. [Feedback setup](FEEDBACK_SETUP.md)
+
+**Scheduled renewal follow-up.** The first post-merge scheduled run passed on `5d31b4e` at 00:35 Sofia time on 29 November. The publisher wrote one grocery and four technology offers, verified all five by source, price and timestamp, and passed both comparison checks. A later live read found all five and passed both comparisons. [Scheduled run](https://github.com/Per5on/spestoslav/actions/runs/46197289501) · [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
+
+### 28 November 2026 — alpha2M continuation checkpoint
+
+**Signed Android build.** Build 019, app 0.5.12, package `bg.spestoslav.preview.hybrid`, passed on approved source `c86efb47bcc9e38af2059cfa70991e113d37d74d`. Both APKs passed signature, ABI, version and SHA-256 checks. The follow-up is in the local working tree on `fix/alpha2m-fuel-grocery-scan`, based on that commit. A replacement APK requires explicit approval. [Build run](https://github.com/Per5on/spestoslav/actions/runs/46054704600) · [ARM64 · 31,723,009 bytes](https://github.com/Per5on/spestoslav/actions/runs/46054704600/artifacts/15225414627) · [ARMv7 · 26,003,587 bytes](https://github.com/Per5on/spestoslav/actions/runs/46054704600/artifacts/15226930257)
+
+**Candidate changes.** The tab order is „Горива“, „Храни“, „Техника“, „Сравни цените“. Product-first comparison opens from a catalogue card or saved list and shows each priced variant and model from eligible local chains. Merchant names are slightly larger and use consistent colors in light and dark modes. Grocery comparisons show package prices and comparable unit prices. Dated startup prices appear before refresh, and current quotes take priority. Re-export the grocery and technology pack with `python scripts/export_startup_prices.py` when preparing an approved release. The barcode lookup uses the verified catalogue first and shows Open Food Facts matches as attributed references. [Changelog](../CHANGELOG.md#upcoming--alpha2m-follow-up)
+
+**Thumbnail pack.** The candidate maps all 2,000 catalogue entries to representative product artwork by category and source product code. All 110 current WebP hashes match the versions stored in `spestovnik_thumbnails`. Recheck the public manifest and its versioned URLs after the backend route rolls out. [Thumbnail record](ACTIVITY_LOG.md#28-november-2026--catalogue-thumbnail-pack)
+
+**Production readback at 14:19 Sofia time.** Readiness returned HTTP 200. The national feed served six grocery offers from two merchants, eleven technology offers from three merchants, and seventeen fuel offers from six chains for A95, diesel and LPG. The combined fuel route returned HTTP 404, so clients use the independent reads. The successful scheduled renewal on 27 November cleared the build 019 gate. The next observed scheduled run failed grocery API readback on a timeout. Direct publication restored coverage after earlier prices expired. The candidate renewal and retry changes await rollout. [Successful scheduled renewal](https://github.com/Per5on/spestoslav/actions/runs/46049263266) · [Overnight failure](https://github.com/Per5on/spestoslav/actions/runs/46100379800)
+
+**Verification and next action.** Local checks passed for 164 PostgreSQL-backed tests, Ruff, strict TypeScript, mobile tests, browser suites and Android JavaScript export. Browser tests also passed barcode decoding and authenticated receipt upload with Bulgarian OCR using controlled inputs. Review the publisher rollout first, then verify a new scheduled run and both live comparisons through expiry. Expand eligible retailer coverage and validate Бензин 98+ and Дизел + once authorized Fuelo access is available. Complete the build 017/019 comparison on the same physical ARM phone, including camera, document scan, private receipt upload and startup timing. [Activity log](ACTIVITY_LOG.md#28-november-2026--handoff-reconciliation-and-release-checkpoint) · [Open tasks](PREVIEW_006_BACKLOG.md#28-november--alpha2m-fuel-grocery-and-scanning-follow-up) · [Fuelo API](https://developers.fuelo.net/) · [Fuelo terms](https://bg.fuelo.net/about/privacy?lang=bg)
 
 ### 27 November 2026 — alpha2M and the live price feed
 
-The production publisher runs every four hours. The first live run served four grocery and six technology offers. The `alpha2M` source candidate uses build 019 and app 0.5.12. Before device acceptance, roll out the additive grocery catalogue metadata and obtain explicit approval for signed ARM APK packaging. Measuring native scanner and startup performance still requires a same-device comparison. [Current verification](PROJECT_STATUS.md#current-checkpoint--27-november-2026) · [Production refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
+The production publisher runs every four hours. The first live run served four grocery and six technology offers. The `alpha2M` source candidate uses build 019 and app 0.5.12. The additive grocery catalogue metadata went live before the signed ARM packaging. Measuring native scanner and startup performance still requires a same-device comparison. [Production refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
 
 ### 26 November 2026 — hybrid pricing recovery
 

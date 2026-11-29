@@ -28,7 +28,7 @@ function loadAsset(relative) {
   return filename;
 }
 const { outputText } = ts.transpileModule(fs.readFileSync(resolver, "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 });
 const exportsObject = {};
 new Function("exports", "require", outputText)(exportsObject, loadAsset);
@@ -48,6 +48,7 @@ for (const [category_code, name, code] of known) {
 
 const baseline = { groceries: 990, technology: 436 };
 const coverage = {};
+const mapped = require(path.join(root, "data/catalogue-thumbnails/by-sku.json"));
 for (const category of Object.keys(baseline)) {
   const snapshot = require(path.join(root, "data", category, "essential-1000.json"));
   const products = snapshot.products.map(row => ({ ...row, category_code: category }));
@@ -57,6 +58,8 @@ for (const category of Object.keys(baseline)) {
   for (const product of products) {
     const { source, code } = productArtwork(product);
     assert(bundled.has(source), `Missing fallback for ${category} ${product.source_product_code}`);
+    assert(mapped[category][product.source_product_code], `Missing artwork mapping for ${category} ${product.source_product_code}`);
+    assert.notEqual(code, "unclassified", `Neutral artwork for ${category} ${product.source_product_code}`);
     if (code === product.group_code || code === category) categoryOrGroup++;
     if (code === "unclassified") neutralPlaceholder++;
   }

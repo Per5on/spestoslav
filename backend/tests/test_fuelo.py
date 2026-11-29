@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
@@ -45,6 +46,28 @@ def test_station_price_keeps_unknown_certainty_and_freshness():
         ) == timedelta(hours=48)
     finally:
         c.close()
+
+
+def test_chain_averages_keep_premium_grades_and_skip_missing_pairs():
+    now = datetime(2026, 11, 28, 11, tzinfo=timezone.utc)
+
+    def handler(request):
+        if request.url.path == "/v2/brands/1/prices/average" and request.url.params["fuel"] in (
+            "dieselplus", "gasoline98plus"
+        ):
+            return httpx.Response(200, json={"data": {
+                "date": "2026-11-28", "country": "bg", "brand_id": 1,
+                "fuel": request.url.params["fuel"], "currency": "EUR", "unit": "L", "price": 2.06,
+            }})
+        return httpx.Response(404, json={"code": "no_data"})
+
+    c = FueloClient("test-key", transport=httpx.MockTransport(handler), throttle_seconds=0)
+    try:
+        feed = c.chain_averages(now)
+    finally:
+        c.close()
+    assert datetime.fromisoformat(feed["observed_at"]) == datetime(2026, 11, 28, tzinfo=ZoneInfo("Europe/Sofia"))
+    assert {row["fuel"] for row in feed["prices"]} == {"petrol98", "dieselPlus"}
 
 
 @pytest.mark.parametrize("status", [401, 403, 429])

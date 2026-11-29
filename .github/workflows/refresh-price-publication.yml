@@ -38,9 +38,28 @@ jobs:
           read -r -a categories <<< "$PRICE_REUSE_APPROVED_CATEGORIES"
           args=()
           for category in "${categories[@]}"; do
+            if [[ "$category" == fuel ]]; then continue; fi
             args+=(--category "$category")
           done
-          python scripts/refresh_live_prices.py "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API"
+          if (( ${#args[@]} )); then
+            python scripts/refresh_live_prices.py "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API"
+          fi
+      - name: Refresh and verify fuel offers
+        if: ${{ !cancelled() }}
+        env:
+          PRICE_PUBLISH_DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
+          PRICE_REUSE_FUELO_APPROVED: ${{ vars.PRICE_REUSE_FUELO_APPROVED }}
+          FUELO_API_KEY: ${{ secrets.FUELO_API_KEY }}
+        shell: bash
+        run: |
+          export PRICE_REUSE_APPROVED_CATEGORIES="$PRICE_REUSE_APPROVED_CATEGORIES fuel"
+          args=()
+          if [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 && -n "$FUELO_API_KEY" ]]; then
+            args+=(--fuelo-api)
+          else
+            echo "::notice::Fuelo credentials and reuse approval are required for direct fuel renewal"
+          fi
+          python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API"
       - name: Verify production comparisons
         shell: bash
         if: always()

@@ -1,14 +1,34 @@
 # Спестовник — active project status
 
-Updated: 27 November 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations. The reconstructed and ongoing decisions are in the [project communication record](PROJECT_COMMUNICATION.md).
+Updated: 29 November 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations. The reconstructed and ongoing decisions are in the [project communication record](PROJECT_COMMUNICATION.md).
 
-## Current checkpoint — 27 November 2026
+## Current checkpoint — 29 November 2026
+
+The scheduled renewal passed on the merged retry fix. GitHub verified exact public readback for one grocery and four technology offers and passed both comparison checks. The later live API check found all five and both comparisons still passed. Build 020 remains gated on production rollout of the candidate routes, live feedback verification, and hosted CI on the exact source. [Scheduled run](https://github.com/Per5on/spestoslav/actions/runs/46197289501) · [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
+
+## 28 November 2026
+
+The latest scheduled publisher wrote one grocery and four technology offers. Its grocery API read timed out. All five offers were subsequently visible with timestamps from the run, and both live comparisons passed. The focused retry fix merged to `main` as `5d31b4e` after both hosted backend checks passed. The next scheduled renewal is due at 22:37 Sofia time, subject to GitHub scheduling. Build 020 still requires a successful scheduled run and exact-source hosted verification. [Renewal investigation](ACTIVITY_LOG.md#28-november-2026--scheduled-renewal-readback-timeout)
+
+The signed alpha2M build 019 passed at `c86efb4`. The follow-up is in the local working tree on `fix/alpha2m-fuel-grocery-scan` with 164 backend tests and mobile, browser and Android JavaScript checks passing. It adds product-first comparisons, merchant colors, offline startup prices and a barcode reference lookup. Physical Android acceptance and approval of a replacement APK remain pending. [Build 019](https://github.com/Per5on/spestoslav/actions/runs/46054704600) · [Handoff](CODEX_HANDOFF.md)
+
+At 14:19 Sofia time, production served six grocery, eleven technology and seventeen fuel offers. The live comparison check passed for two grocery products in Варна and two technology products across five localities. Fuel coverage is A95, diesel and LPG. Review the candidate publisher rollout and verify the next scheduled renewal through expiry. The combined fuel endpoint, premium grades and broader merchant coverage remain open. [Development log](ACTIVITY_LOG.md#28-november-2026--handoff-reconciliation-and-release-checkpoint)
+
+The owner approved `0.6.0-alpha.1` for build `020`, Android version code `20`. The working tree includes the metadata and the dry native project matched build 019's app ID and signing certificate. Local release tests passed. APK approval is pending production rollout, scheduled renewal and exact-source hosted verification. A physical upgrade check follows signed packaging. [Approved naming](CODEX_HANDOFF.md#approved-naming-for-the-next-apk) · [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+Feedback passed isolated API and authenticated SMTP checks. Production reported delivery unavailable. Verify the live Brevo configuration and confirm receipt of a controlled message before marking feedback live. [Feedback setup](FEEDBACK_SETUP.md)
+
+The 14:29 Sofia audit matched all 34 current offers against the direct sources and verified both databases, both production comparisons and all seven published image URLs. Production still lacks the combined fuel, thumbnail manifest and barcode reference routes and technology source-category values. Candidate browser and database tests passed. Production catalogue reads were around 1.2 seconds from the audit workspace. [Source, connectivity and UI audit](ACTIVITY_LOG.md#28-november-2026--source-connectivity-and-ui-audit)
+
+The thumbnail pack now covers all 2,000 grocery and technology entries. Verified the 110 current WebP hashes in Neon and the candidate's bundled rendering. The production thumbnail manifest rollout remains open. [Thumbnail record](ACTIVITY_LOG.md#28-november-2026--catalogue-thumbnail-pack)
+
+## 27 November 2026 checkpoint
 
 The production publisher is active on `main` every four hours after PR 28 merged. The first live run refreshed six offers and the public API served four grocery and six technology offers in total. Two-retailer comparisons passed for groceries in Варна and technology across three localities. T MARKET and Ardes still depend on earlier valid offers when the hosted fetch misses. Keep direct retailer sources primary and third-party sources on standby. [Production PR](https://github.com/Per5on/spestoslav/pull/28) · [First live refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
 
-The owner approved the `alpha2M` source checkpoint, Android candidate 019 and app 0.5.12. The mixed package ID remains `bg.spestoslav.preview.hybrid`. The grocery metadata is live and the candidate displayed both price comparisons in Варна using production data. The owner conditionally approved the signed build after the first scheduled renewal is verified. The follow-up watch checks that gate before dispatching the exact approved source. After packaging, compare the scanner and start-up timings against build 017 on the same ARM device. [Backend rollout](https://github.com/Per5on/spestoslav/pull/29)
+The owner approved the `alpha2M` source checkpoint, Android candidate 019 and app 0.5.12, with packaging conditional on exact-commit verification and a successful scheduled price renewal. Both gates passed and build 019 was signed. The physical follow-up compares scanner and startup timings against build 017 on the same ARM device. [Backend rollout](https://github.com/Per5on/spestoslav/pull/29) · [Hosted mobile verification](https://github.com/Per5on/spestoslav/actions/runs/46027322812) · [Scheduled renewal](https://github.com/Per5on/spestoslav/actions/runs/46049263266)
 
-The later „Моят магазин“ requirement adds a labelled brochure maximum when a local selling price is missing. The first exact-match offer is live in the API at €1.69 for 250 g Deutsche Markenbutter through 6 December. The Android fallback passed local browser verification and the owner approved the updated source. Packaging remains conditional on exact-commit CI and successful scheduled price renewal.
+The „Моят магазин“ fallback in signed build 019 uses the labelled brochure maximum when a local selling price is missing. The first exact match was €1.69 for 250 g Deutsche Markenbutter through 6 December.
 
 ## Preview 10.9.1 bug-fix release
 

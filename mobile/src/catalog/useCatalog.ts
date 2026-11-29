@@ -7,6 +7,7 @@ import {
 } from "./catalogData";
 import { publishedPriceWindow } from "./priceSchedule";
 import { sampleProducts } from "./samples";
+import { startupCatalogue } from "./startupPrices";
 
 const noProducts: Product[] = [];
 const noStores: Store[] = [];
@@ -134,7 +135,7 @@ export function useCatalog(
       if (!signal.aborted) setPublished(previous =>
         previous[category] === rows ? previous : { ...previous, [category]: rows });
     };
-    const onlineRead = includePrices && category !== "fuel"
+    const onlineRead = includePrices && (category !== "fuel" || !localityId)
       ? onlineResource.load({ category, localityId: "" }, signal, force, showPublished)
         .then(showPublished)
         .catch(() => { if (!signal.aborted) setOnlineError(true); })
@@ -161,12 +162,13 @@ export function useCatalog(
     };
   }, [warm, category, localityId]);
 
-  const real = products[category]?.rows ?? noProducts;
+  const real = products[category]?.rows.length ? products[category].rows :
+    category === "fuel" ? noProducts : startupCatalogue(category, demo).products;
   const visibleProducts = useMemo(() => demo && category !== "fuel"
     ? [...sampleProducts.filter(row => row.category_code === category), ...real]
     : real, [demo, category, real]);
   return {
-    cached: products[category]?.cached ?? false,
+    cached: products[category]?.cached ?? real.length > 0,
     retailers: chains ?? noRetailers,
     chainLoading: !chains && !loaded,
     chainError,
@@ -175,7 +177,7 @@ export function useCatalog(
     error,
     stores: data?.stores ?? noStores,
     prices: data?.prices ?? noPrices,
-    online: (category === "fuel" ? data?.online : published[category]) ?? noOnline,
+    online: (category === "fuel" && localityId ? data?.online : published[category]) ?? noOnline,
     onlineError,
     storeLoading: Boolean(localityId) && (category === "fuel" || !includePrices) && !loaded &&
       (!data?.stores || (category === "fuel" && includePrices && (!data.prices || !data.online)) ||

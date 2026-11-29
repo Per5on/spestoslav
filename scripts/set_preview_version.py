@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def synchronize(sequence,version,check=False):
     if not re.fullmatch(r'[0-9]{3}',sequence) or int(sequence)<1:raise ValueError('Use a positive three-digit sequence')
-    if not re.fullmatch(r'\d+\.\d+\.\d+',version):raise ValueError('Use a semantic app version')
+    if not re.fullmatch(r'\d+\.\d+\.\d+(?:-(?:alpha|beta)\.[1-9]\d*)?',version):raise ValueError('Use a semantic app version')
     source_path=ROOT/'mobile/preview.json'
     registry_path=ROOT/'docs/references/preview-sequence.json'
     source=json.loads(source_path.read_text())

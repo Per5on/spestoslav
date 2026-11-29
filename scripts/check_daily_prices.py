@@ -11,7 +11,7 @@ import collect_karai_fuel_offers as karai
 import collect_techmart_offers as techmart
 import collect_storefront_offers as storefront
 
-TECHMART_SKUS = ("46637", "43832", "43957", "46638", "45769")
+TECHMART_SKUS = ("46637", "43832", "43957", "46638", "45769", "18860", "2678", "333", "15720")
 SOURCE_ERRORS = (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError)
 
 
@@ -27,6 +27,7 @@ def product_offers(category, client, failed_sku):
             for sku in TECHMART_SKUS:
                 failed_sku(sku)
         yield from storefront.collect("ardes", client, failed_sku)
+        yield from storefront.collect("jar_computers", client, failed_sku)
 
 
 def check(category, client):

@@ -11,12 +11,14 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 import importlib.util
+import httpx
 from fastapi import Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, update
 import test_locality_search as fixtures
-from app.main import app
+from app.main import app, barcode_reference_request
 from app.db import get_db
+from app.grocery import GroceryIdentity
 from app.auth import current_user, Principal
 from app.models import Category, Product, Retailer, StoreBranch
 from app.marketplace import CurrentPrice, ProductBarcode, Promotion
@@ -26,6 +28,19 @@ from app.receipt_worker import process_one
 
 fixtures.setup_function()
 app.dependency_overrides[get_db] = fixtures.override_get_db
+
+
+def barcode_reference_fixture(url, **_options):
+    request = httpx.Request("GET", url)
+    if url.endswith("/3017620422003"):
+        return httpx.Response(200, request=request, json={
+            "status": 1, "product": {"code": "3017620422003", "product_name": "Nutella",
+                                     "brands": "Ferrero", "quantity": "400 g"},
+        })
+    return httpx.Response(404, request=request)
+
+
+app.dependency_overrides[barcode_reference_request] = lambda: barcode_reference_fixture
 root = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
     "grocery_import", root / "scripts/import_grocery_catalog.py"
@@ -118,6 +133,23 @@ with fixtures.TestingSessionLocal.begin() as db:
                     observed_at=now, verified_at=now, verified_by="simulation",
                     valid_until=now + timedelta(days=1),
                 ))
+
+    db.add(Retailer(code="SIM_LIDL", name="Симулация Lidl", category_code="groceries"))
+    db.flush()
+    db.add(StoreBranch(retailer_code="SIM_LIDL", locality_id=branch.locality_id, address="Тестова улица Lidl"))
+    for code, name, quantity, unit, amount in [
+        ("81589", "Червени домати", "1", "kg", "1.60"),
+        ("88589", "Розови домати", "1", "kg", "2.50"),
+        ("80871", "Чери домати", "250", "g", "0.70"),
+    ]:
+        tomato = db.scalar(select(Product).join(GroceryIdentity).where(GroceryIdentity.source_product_code == code))
+        tomato.name, tomato.normalized_name = name, name.casefold()
+        tomato.package_quantity, tomato.package_unit = Decimal(quantity), unit
+        db.add(NationalOffer(
+            product_id=tomato.id, retailer_code="SIM_LIDL", price_eur=Decimal(amount),
+            source_reference="https://supplier.example.invalid/tomatoes",
+            observed_at=now, verified_at=now, verified_by="simulation", valid_until=now + timedelta(days=1),
+        ))
 
 from preview007_fixtures import seed as seed_preview007
 seed_preview007(app, fixtures.TestingSessionLocal, root)
