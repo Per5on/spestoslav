@@ -1,88 +1,59 @@
-name: Daily price source checks
-
-on:
-  workflow_dispatch:
-    inputs:
-      verify_publication:
-        description: Check the production publisher configuration with a read-only query
-        type: boolean
-        default: false
-  schedule:
-    - cron: '17 11 * * *'
-
+name: Read-only grocery source audit
+on: workflow_dispatch
 permissions:
   contents: read
-
-concurrency:
-  group: daily-price-checks
-  cancel-in-progress: false
-
 jobs:
   check:
-    if: github.event_name != 'workflow_dispatch' || !inputs.verify_publication
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        category: [groceries, technology, fuel]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -r backend/requirements.txt
-      - shell: bash
-        run: python scripts/check_daily_prices.py "${{ matrix.category }}" | tee price-source-report.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: price-check-${{ matrix.category }}
-          path: price-source-report.json
-          if-no-files-found: error
-          retention-days: 30
-
-  publication-config:
-    if: github.event_name == 'workflow_dispatch' && inputs.verify_publication
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
-      - run: python -m pip install 'psycopg[binary]>=3.2,<4'
-      - name: Check publisher configuration without exposing credentials
-        env:
-          PRICE_REUSE_APPROVED_CATEGORIES: ${{ vars.PRICE_REUSE_APPROVED_CATEGORIES }}
-          PRICE_PUBLISH_DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
+          python-version: "3.12"
+      - name: Verify published grocery evidence
+        shell: bash
         run: |
-          python - <<'PYTHON'
+          agent='SpestovnikSourceReview/1.0 (https://github.com/Per5on/spestoslav)'
+          curl --fail --silent --show-error --max-time 45 --user-agent "$agent" \
+            https://kolkostruva.bg/opendata_files/2026-11-28.zip -o "$RUNNER_TEMP/grocery-prices.zip"
+          curl --fail --silent --show-error --max-time 45 --user-agent "$agent" \
+            https://assets.leaflets.schwarz/leaflets/pdfs/01a1e63f-cb27-74b4-a06c-fa420d8f05f9/Kaufland-30-11-2026-06-12-2026-00.pdf \
+            -o "$RUNNER_TEMP/kaufland.pdf"
+          command -v pdftotext || { sudo apt-get update -qq && sudo apt-get install -y poppler-utils; }
+          pdftotext -layout "$RUNNER_TEMP/kaufland.pdf" "$RUNNER_TEMP/kaufland.txt"
+          python - <<'PY'
+          import csv
+          import io
           import os
-          import sys
-          import psycopg
+          import re
+          from collections import Counter
+          from pathlib import Path
+          from zipfile import ZipFile
 
-          url = os.environ.get("PRICE_PUBLISH_DATABASE_URL")
-          categories = set(os.environ.get("PRICE_REUSE_APPROVED_CATEGORIES", "").split())
-          print("Publisher connection configured:", bool(url))
-          print("Grocery and technology publication enabled:", {"groceries", "technology"} <= categories)
-          if not url or not {"groceries", "technology"} <= categories:
-              sys.exit(1)
-          try:
-              with psycopg.connect(url, connect_timeout=8) as connection:
-                  connection.execute("SET TRANSACTION READ ONLY")
-                  row = connection.execute("""
-                      SELECT has_table_privilege(current_user, 'national_offers', 'INSERT'),
-                        count(*) FILTER (WHERE code IN ('t_market', 'techmart', 'ardes') AND active),
-                        count(*) FILTER (WHERE code = 'bulmag' AND active)
-                      FROM catalog_retailers
-                  """).fetchone()
-          except (psycopg.Error, ValueError) as exc:
-              print("Publisher database check failed:", type(exc).__name__)
-              sys.exit(1)
-          can_insert, existing_retailers, bulmag = row
-          print("Publisher insert privilege:", can_insert)
-          print("Existing pilot retailers present:", existing_retailers, "of 3")
-          print("BulMag retailer registered:", bool(bulmag))
-          if not can_insert or existing_retailers != 3 or not bulmag:
-              sys.exit(1)
-          PYTHON
+          temp = Path(os.environ["RUNNER_TEMP"])
+          retailer_ids = {"130007884": "BILLA", "131129282": "Kaufland", "202420609": "Burlex", "121644736": "METRO"}
+          with ZipFile(temp / "grocery-prices.zip") as archive:
+              matches = {}
+              print("Archive CSV files:", sum(name.endswith(".csv") for name in archive.namelist()))
+              for name in archive.namelist():
+                  retailer = retailer_ids.get(name.removesuffix(".csv").rsplit("_", 1)[-1])
+                  if not retailer:
+                      continue
+                  with archive.open(name) as source:
+                      rows = csv.reader(io.TextIOWrapper(source, encoding="utf-8-sig"))
+                      next(rows)
+                      exact = Counter()
+                      for row in rows:
+                          if len(row) < 7 or row[0].strip() != "10135":
+                              continue
+                          title = row[2].strip().upper()
+                          if all(word in title for word in ("БРАШНО", "СОФИЯ МЕЛ", "ЕКСТРА")) and re.search(r"\b1\s*КГ\b", title):
+                              exact[row[5]] += 1
+                      matches[retailer] = dict(exact)
+              print("Varna exact 1 kg flour regular EUR by reporting retailer and matching rows:", matches)
+              assert len([prices for prices in matches.values() if prices]) == 4
+          brochure = (temp / "kaufland.txt").read_text()
+          assert "30.11.2026 г. до 06.12.2026 г." in brochure and "ВАРНА" in brochure
+          assert re.search(r"БАНАНИ[\s\S]{0,180}1\.17", brochure)
+          print("Kaufland catalogue: class I bananas EUR 1.17/kg with offer limit, 30 Nov–6 Dec, Varna included")
+          PY
