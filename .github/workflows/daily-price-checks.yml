@@ -54,6 +54,7 @@ jobs:
               assert len([prices for prices in matches.values() if prices]) == 4
           brochure = (temp / "kaufland.txt").read_text()
           assert "30.11.2026 г. до 06.12.2026 г." in brochure and "ВАРНА" in brochure
-          assert re.search(r"БАНАНИ[\s\S]{0,180}1\.17", brochure)
+          front_page = brochure.split("\f", 1)[0]
+          assert re.search(r"Банани\b[\s\S]{0,800}Цена 1\.17 до\s+5 кг на покупка", front_page)
           print("Kaufland catalogue: class I bananas EUR 1.17/kg with offer limit, 30 Nov–6 Dec, Varna included")
           PY
