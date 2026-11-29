@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session, load_only
 
 from .db import get_db
 from .grocery import GroceryGroup, GroceryIdentity
+from .request_limits import client_address, request_limits
 from .technology import TechnologyGroup, TechnologyIdentity
 from .barcodes import gtin_aliases
 from .models import (
@@ -271,6 +273,53 @@ def product_by_barcode(barcode: str, db: Session = Depends(get_db)):
     )
 
 
+class BarcodeReferenceResponse(BaseModel):
+    name: str
+    brand: str
+    quantity: str
+
+
+def barcode_reference_request():
+    return httpx.get
+
+
+@app.get("/api/v1/products/barcode-reference/{barcode}", response_model=BarcodeReferenceResponse)
+def barcode_reference(barcode: str, request: Request, read_reference=Depends(barcode_reference_request)):
+    try:
+        aliases = gtin_aliases(barcode)
+    except ValueError:
+        raise HTTPException(422, "Invalid GTIN length or check digit") from None
+    # Open Food Facts allows 100 product lookups/minute per IP. Leave capacity
+    # for other users of the same egress IP and avoid retrying upstream errors.
+    request_limits.check("barcode-reference", 60, (client_address(request), 15), ("upstream", 60))
+    code = barcode.lstrip("0").zfill(8 if len(barcode) == 8 else 13)
+    # Open Food Facts uses EAN-13 for UPC-A and preserves genuine GTIN-14.
+    try:
+        response = read_reference(
+            f"https://world.openfoodfacts.org/api/v2/product/{code}",
+            params={"fields": "code,product_name,product_name_bg,brands,quantity"},
+            headers={"User-Agent": "Spestovnik (https://github.com/Per5on/spestoslav)"},
+            timeout=5,
+        )
+        if response.status_code == 404:
+            raise HTTPException(404, "Product reference not found")
+        response.raise_for_status()
+        payload = response.json()
+        product = payload.get("product") or {}
+        name = product.get("product_name_bg") or product.get("product_name") or ""
+        if (payload.get("status") != 1 or product.get("code") not in aliases
+                or not isinstance(name, str) or not name.strip()):
+            raise HTTPException(404, "Product reference not found")
+        brand, quantity = product.get("brands"), product.get("quantity")
+        return BarcodeReferenceResponse(
+            name=name.strip()[:200],
+            brand=brand.strip()[:160] if isinstance(brand, str) else "",
+            quantity=quantity.strip()[:80] if isinstance(quantity, str) else "",
+        )
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        raise HTTPException(503, "Product reference source unavailable") from None
+
+
 @app.get("/api/v1/stores", response_model=list[StoreBranchResponse])
 def stores_for_locality(
     locality_id: UUID | None = None,
@@ -356,6 +405,7 @@ def current_prices(
     product_id: UUID | None = None,
     branch_id: UUID | None = None,
     locality_id: UUID | None = None,
+    category_code: str | None = None,
     limit: int = Query(default=500, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -379,6 +429,8 @@ def current_prices(
         stmt = stmt.where(CurrentPrice.branch_id == branch_id)
     if locality_id:
         stmt = stmt.where(StoreBranch.locality_id == locality_id)
+    if category_code:
+        stmt = stmt.where(Product.category_code == category_code)
     now = datetime.now(timezone.utc)
     rows = db.scalars(
         stmt.where(
@@ -401,6 +453,31 @@ def current_prices(
         )
         for row in rows
     ]
+
+
+@app.get("/api/v1/fuel-snapshot")
+def fuel_snapshot(locality_id: UUID, db: Session = Depends(get_db)):
+    """Provide the selected locality's fuel view in one client round trip."""
+    from .catalog_api import national_offers
+    from .write_api import browse_products
+
+    def collect(read, size: int, **filters):
+        rows = []
+        for offset in range(0, 10000, size):
+            page = read(category_code="fuel", db=db, limit=size, offset=offset, **filters)
+            rows.extend(page)
+            if len(page) < size:
+                return rows
+        raise HTTPException(503, "Fuel snapshot capacity exceeded")
+
+    return {
+        "schema_version": 1,
+        "locality_id": str(locality_id),
+        "products": collect(browse_products, 100, q=""),
+        "stores": collect(stores_for_locality, 500, locality_id=locality_id),
+        "prices": collect(current_prices, 500, locality_id=locality_id),
+        "online": collect(national_offers, 100, locality_id=locality_id),
+    }
 
 
 @app.get("/api/v1/promotions", response_model=list[PromotionResponse])
@@ -477,6 +554,7 @@ def include_routers(application):
     from .worker_api import router as worker_router
     from .mobile_auth import router as mobile_auth_router
     from .feedback import router as feedback_router
+    from .thumbnails import router as thumbnail_router
     from .limits import ReceiptUploadLimit
 
     for router in (
@@ -487,6 +565,7 @@ def include_routers(application):
         worker_router,
         mobile_auth_router,
         feedback_router,
+        thumbnail_router,
     ):
         application.include_router(router)
     application.add_middleware(ReceiptUploadLimit)
