@@ -9,7 +9,7 @@ import test_locality_search as fixture
 from app.db import get_db
 from app.main import app
 from app.marketplace import CurrentPrice
-from app.models import Product
+from app.models import Locality, Product
 from sqlalchemy import func, select
 
 spec = importlib.util.spec_from_file_location(
@@ -57,6 +57,19 @@ def test_repeat_retains_inactive_and_barcode():
         )
         assert db.get(Product, identity).active is False
         assert db.get(Product, identity).barcode == "12345670"
+
+
+def test_fuel_snapshot_lists_all_grades_without_prices_from_other_categories():
+    with fixture.TestingSessionLocal.begin() as db:
+        importer.import_types(db, importer.load_types())
+        locality_id = db.scalar(select(Locality.id))
+    client = fixture.client
+    result = client.get("/api/v1/fuel-snapshot", params={"locality_id": str(locality_id)})
+    assert result.status_code == 200
+    snapshot = result.json()
+    assert snapshot["locality_id"] == str(locality_id)
+    assert {product["fuel_type"] for product in snapshot["products"]} == importer.CODES
+    assert snapshot["stores"] == snapshot["prices"] == snapshot["online"] == []
 
 
 def test_existing_identity_conflict_requires_review():
