@@ -93,7 +93,7 @@ def test_public_readback_retries_transient_errors_and_rejects_old_offers(monkeyp
     batch = Batch("groceries", [
         ("groceries", source, "t_market", "", "", "404031", "1.32", stamp, stamp, "NATIONAL_ONLINE"),
     ], "")
-    result = {"retailer_code": "t_market", "source_reference": source,
+    result = {"product_id": "sugar", "retailer_code": "t_market", "source_reference": source,
               "price_eur": "1.3200", "observed_at": stamp, "price_scope": "NATIONAL_ONLINE"}
 
     requests = []
@@ -111,7 +111,10 @@ def test_public_readback_retries_transient_errors_and_rejects_old_offers(monkeyp
         return httpx.Response(200, json=[result])
 
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        assert check_published_feed(client, "https://api.example", "groceries", [batch]) == {"expected": 1, "served": 1}
+        proof = {key: value for key, value in result.items() if key != "price_scope"}
+        assert check_published_feed(client, "https://api.example", "groceries", [batch]) == {
+            "expected": 1, "served": 1, "offers": [proof],
+        }
         assert [request.url for request in requests] == [requests[0].url] * 3
         assert all(request.method == "GET" for request in requests)
         assert delays == [1, 2]
@@ -143,6 +146,8 @@ def test_public_release_check_requires_two_eligible_retailers_for_the_same_produ
     ]
     results = [
         {"product_id": "flour", "retailer_code": code, "price_eur": price,
+         "source_reference": f"https://example.com/{code}/flour",
+         "observed_at": (now - timedelta(minutes=1 if code == "bulmag" else 60)).isoformat(),
          "valid_until": (now + timedelta(hours=1)).isoformat(), "price_scope": "NATIONAL_ONLINE"}
         for code, price in (("t_market", "1.15"), ("bulmag", "1.23"))
     ]
@@ -159,6 +164,16 @@ def test_public_release_check_requires_two_eligible_retailers_for_the_same_produ
         result = verify_category(client, "groceries", branches, now)
         assert result["ok"]
         assert result["sample"]["retailer_prices"] == {"bulmag": "1.23", "t_market": "1.15"}
+        assert not verify_category(
+            client, "groceries", branches, now, {coverage.publication_key(results[1])},
+        )["ok"]
+        fresh_t_market = {**results[0], "observed_at": now.isoformat()}
+        published = {coverage.publication_key(row) for row in [fresh_t_market, results[1]]}
+        assert not verify_category(client, "groceries", branches, now, published)["ok"]
+        results[0] = fresh_t_market
+        assert not verify_category(client, "groceries", branches, now, published)["ok"]
+        scoped[0] = fresh_t_market
+        assert verify_category(client, "groceries", branches, now, published)["ok"]
         assert not verify_category(client, "groceries", branches[:1], now)["ok"]
         scoped.pop()
         assert not verify_category(client, "groceries", branches, now)["ok"]

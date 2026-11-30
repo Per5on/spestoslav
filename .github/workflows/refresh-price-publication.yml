@@ -63,7 +63,7 @@ jobs:
       - name: Verify production comparisons
         shell: bash
         if: always()
-        run: python scripts/verify_price_coverage.py "$PRICE_PUBLIC_API" | tee price-comparison-report.json
+        run: python scripts/verify_price_coverage.py "$PRICE_PUBLIC_API" --publication-report catalogue-publication-report.json | tee price-comparison-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
