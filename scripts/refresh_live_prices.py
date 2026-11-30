@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 
 import httpx
 import psycopg
@@ -243,6 +244,19 @@ def check_published_feed(client, api_base, category, batches):
     return {"ok": False, "expected": total, "served": total - len(expected)}
 
 
+def read_fuelo_averages():
+    sys.path.insert(0, str(DATA.parent / "backend"))
+    from app.collectors.fuelo import FueloClient, FueloError
+
+    source = FueloClient()
+    try:
+        return source.chain_averages(datetime.now(timezone.utc))
+    except (FueloError, ValueError, KeyError, TypeError):
+        return None
+    finally:
+        source.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--category", choices=CATEGORIES, action="append")
@@ -252,6 +266,7 @@ def main():
     parser.add_argument("--sql-dir", type=Path)
     parser.add_argument("--verify-api", metavar="BASE_URL", help="Check published grocery and technology offers through the API")
     parser.add_argument("--fuelo-feed", type=Path, help="Licensed Fuelo chain averages JSON export")
+    parser.add_argument("--fuelo-api", action="store_true", help="Read licensed daily Fuelo chain averages")
     args = parser.parse_args()
     categories = tuple(dict.fromkeys(args.category or CATEGORIES))
     approved = set(os.getenv("PRICE_REUSE_APPROVED_CATEGORIES", "").split())
@@ -266,17 +281,24 @@ def main():
         ) or api_url.username or api_url.password or api_url.query or api_url.fragment:
             parser.error("API verification needs --apply and an HTTPS or loopback API base URL")
 
-    if args.fuelo_feed and ("fuel" not in categories or (
+    if (args.fuelo_feed or args.fuelo_api) and ("fuel" not in categories or (
         args.apply and os.getenv("PRICE_REUSE_FUELO_APPROVED") != "1"
     )):
         parser.error("Fuelo publication requires the fuel category and separate Fuelo reuse approval")
-    feed = json.loads(args.fuelo_feed.read_text()) if args.fuelo_feed else None
+    if args.fuelo_api and (args.fuelo_feed or not os.getenv("FUELO_API_KEY")):
+        parser.error("--fuelo-api requires FUELO_API_KEY and cannot be combined with --fuelo-feed")
 
     report = {}
     with httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": techmart.AGENT}) as client:
         for category in categories:
             def refresh(category=category):
                 failed = []
+                feed = None
+                if category == "fuel":
+                    if args.fuelo_api:
+                        feed = read_fuelo_averages()
+                    elif args.fuelo_feed:
+                        feed = json.loads(args.fuelo_feed.read_text())
                 batches = list(collect_batches(category, client, failed.append, feed))
                 cache_batches(args.cache, batches)
                 if args.sql_dir:
@@ -285,11 +307,12 @@ def main():
                         (args.sql_dir / f"{category}-{i}.sql").write_text(batch.statement + "\n")
                 written = publish_batches(database_url, batches) if args.apply else None
                 api_check = None
-                if args.verify_api and category != "fuel":
+                if args.verify_api:
                     api_check = attempt(lambda: check_published_feed(client, args.verify_api, category, batches))
                 return {
                     "collected": [len(batch.rows) for batch in batches],
                     "publication": written, "failed_skus": failed,
+                    **({"fuelo_api": "available" if feed else "unavailable"} if args.fuelo_api and category == "fuel" else {}),
                     **({"api_verification": api_check} if api_check is not None else {}),
                     **({"fuel_cross_check": batches[0].checks} if batches[0].checks is not None else {}),
                 }
