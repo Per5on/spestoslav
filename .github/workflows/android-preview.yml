@@ -21,23 +21,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  metadata:
+metadata:
     timeout-minutes: 10
-    # Manual runs only from approved preview branches (the checkbox alone is not a guard).
-    # Pull requests only from same-repo codex/preview-007.
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.confirm_build == true
-        && (startsWith(github.ref, 'refs/heads/codex/preview-')
-          || github.ref == 'refs/heads/Test_postpreview-005'))
+      github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request' && github.head_ref == 'codex/preview-007'
         && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       abis: ${{ steps.preview.outputs.abis }}
     steps:
-      # TODO: pin every action to a commit SHA: npx pin-github-action .github/workflows/android-preview.yml
+      - name: Check manual-run guard
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF: ${{ github.ref }}
+          CONFIRM: ${{ inputs.confirm_build }}
+        run: |
+          echo "ref=$REF confirm_build=$CONFIRM"
+          if [[ "$CONFIRM" != true ]]; then
+            echo "::error::Tick confirm_build when starting the run."; exit 1
+          fi
+          if [[ "$REF" != refs/heads/codex/preview-* && "$REF" != refs/heads/Test_postpreview-005 ]]; then
+            echo "::error::Run from a codex/preview-* branch (current: $REF)."; exit 1
+          fi
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
         with:
           node-version: "24"
       - id: preview
