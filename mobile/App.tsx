@@ -15,7 +15,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Linking,
   Platform,
   RefreshControl,
   ScrollView,
@@ -49,7 +48,7 @@ import {
 } from "./src/catalog/model";
 import { groupGroceryChoices, isGroceryChoice } from "./src/catalog/groceryChoices";
 import { comparePublishedProducts, type ProductComparison } from "./src/catalog/productComparison";
-import { countryFuelReference, fuelDisplayOffers, fuelIds, fuelSource } from "./src/catalog/fuelReference";
+import { countryFuelReference, fuelDisplayOffers, fuelIds } from "./src/catalog/fuelReference";
 import { displayOnlinePrices, startupCatalogue } from "./src/catalog/startupPrices";
 import { loadCatalogProducts, onlineResource, pricesResource, storesResource, type Category } from "./src/catalog/catalogData";
 import { enableCatalogSync } from "./src/catalog/backgroundSync";
@@ -690,13 +689,9 @@ function Main({ initialNotice, onErase }: {
                 <View style={s.store}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    <Text style={s.meta}>{t("fuelReference")} · {fuelReference.date} · KARAI</Text>
-                    <Button label="KARAI" onPress={() => { void Linking.openURL(fuelReference.source).catch(() => {}); }} />
+                    <Text style={s.meta}>{t("fuelReference")} · {fuelReference.date}</Text>
                   </View>
                 </View>
-              )}
-              {!hasFuelPrices && (
-                <Button label={t("openFuelo")} onPress={() => { void Linking.openURL(fuelSource).catch(() => {}); }} />
               )}
               {!locality ? <>
                 <Text style={s.notice}>{t("chainCoverage")}</Text>

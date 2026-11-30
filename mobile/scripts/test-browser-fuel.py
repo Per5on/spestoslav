@@ -104,9 +104,10 @@ async def check_online_and_empty_states(browser, locality):
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Дизел", exact=True).click()
         await expect(page.get_by_text("Последна ориентировъчна цена", exact=False).first).to_be_visible()
+        await expect(page.get_by_role("button", name="KARAI", exact=True)).to_have_count(0)
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Бензин 98+", exact=True).click()
-        await expect(page.get_by_role("button", name="Виж цените във Fuelo")).to_be_visible()
+        await expect(page.get_by_role("button", name="Виж цените във Fuelo", exact=True)).to_have_count(0)
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
     finally:
         await context.close()

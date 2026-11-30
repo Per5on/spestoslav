@@ -9,13 +9,12 @@ export const fuelIds = {
   lpg: "6e2ddbe5-e1ba-58de-9dec-3571bc66557a",
 };
 type Grade = keyof typeof fuelIds;
-export const fuelSource = "https://bg.fuelo.net/prices/date/";
 export const cachedFuelAge = 7 * 24 * 60 * 60 * 1000;
 export const fuelOfferKey = (row: OnlinePrice) => JSON.stringify([row.retailer_code, row.product_id]);
 
 export function countryFuelReference(grade: Grade) {
   const price = (reference.country as Partial<Record<Grade, number>>)[grade];
-  return price === undefined ? undefined : { price, date: reference.observed_at.slice(0, 10), source: reference.source };
+  return price === undefined ? undefined : { price, date: reference.observed_at.slice(0, 10) };
 }
 
 const bundled: OnlinePrice[] = Object.entries(reference.chains).flatMap(([retailer_code, prices]) =>
