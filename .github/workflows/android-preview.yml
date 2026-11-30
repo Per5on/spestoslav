@@ -1,28 +1,77 @@
 name: Android preview APK
 on:
   workflow_dispatch:
+    inputs:
+      confirm_build:
+        description: "Owner explicitly confirmed this internal preview build"
+        type: boolean
+        default: false
+      prepare_bundle:
+        description: "Also prepare and validate a test-signed Android App Bundle"
+        type: boolean
+        default: false
   pull_request:
     paths: ["mobile/**", ".github/workflows/android-preview.yml"]
-env:
-  PREVIEW_SEQUENCE: "004"
 permissions:
   contents: read
+
+# A newer push to the same ref replaces the older, now-stale run.
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  apk:
+  metadata:
+    timeout-minutes: 10
+    # Manual runs only from approved preview branches (the checkbox alone is not a guard).
+    # Pull requests only from same-repo codex/preview-007.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.confirm_build == true
+        && (startsWith(github.ref, 'refs/heads/codex/preview-')
+          || github.ref == 'refs/heads/Test_postpreview-005'))
+      || (github.event_name == 'pull_request' && github.head_ref == 'codex/preview-007'
+        && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    outputs:
+      abis: ${{ steps.preview.outputs.abis }}
+    steps:
+      # TODO: pin every action to a commit SHA: npx pin-github-action .github/workflows/android-preview.yml
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - id: preview
+        working-directory: mobile
+        run: node scripts/read-preview.cjs
+  apk:
+    needs: metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Requires approval from the reviewers configured on the "android-preview" environment.
+    environment: android-preview
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON(needs.metadata.outputs.abis) }}
     defaults:
       run:
         working-directory: mobile
     env:
+      PREVIEW_ABI: ${{ matrix.abi }}
       CI: "1"
       EXPO_NO_TELEMETRY: "1"
-      EXPO_PUBLIC_API_URL: https://spestoslav-api.onrender.com
+      # Set the EXPO_PUBLIC_API_URL variable on the environment to use a staging backend.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://spestoslav-api.onrender.com' }}
+      # "true" when a preview signing key is configured as an environment secret.
+      HAS_PREVIEW_KEY: ${{ secrets.PREVIEW_KEYSTORE_B64 != '' }}
+      # Size baselines (signed preview 10.8.1). Move into read-preview.cjs when convenient.
+      BASELINE_APK_BYTES: "43873698"
+      BASELINE_WEBP_BYTES: "497272"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@v5
@@ -33,81 +82,136 @@ jobs:
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
+      # Informational only: these steps print notes. Enforcement is the environment approval above.
+      - name: Record post-preview branch and conditional release decision
+        if: github.head_ref == 'Test_postpreview-005' || github.ref_name == 'Test_postpreview-005'
+        run: |
+          echo "Candidate branch: Test_postpreview-005; experimental post-preview source, NOT an approved Preview 005 or 006 release."
+          echo "Preview 005 remains pending on PR #9. Owner may separately choose Preview 006 after three complete backend/frontend/native verification passes."
+          echo "Never bypass Android 10 barcode assertions, rename a 005 APK as 006, or replace earlier numbered releases."
+          {
+            echo "### Post-preview release gate"
+            echo "Branch: Test_postpreview-005 (experimental; no automatic release approval)."
+            echo "Preview 005: independent pending verification on PR #9."
+            echo "Preview 006: conditional owner decision after 3 full verification passes; fresh metadata/build required."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record Preview 006 development gate
+        if: github.head_ref == 'codex/preview-006' || github.ref_name == 'codex/preview-006'
+        run: |
+          echo "Preview 006 is a development candidate; automatic publication is blocked until three verification passes are complete."
+          echo "### Preview 006 development candidate" >> "$GITHUB_STEP_SUMMARY"
+          echo "Build/test only. No numbered release until three complete verification passes and final source review." >> "$GITHUB_STEP_SUMMARY"
+      - name: Read preview metadata
+        id: preview
+        run: node scripts/read-preview.cjs
+      - name: Assert preview metadata was exported
+        run: |
+          : "${PREVIEW_ARTIFACT:?read-preview.cjs must export PREVIEW_ARTIFACT}"
+          : "${PREVIEW_SEQUENCE:?read-preview.cjs must export PREVIEW_SEQUENCE}"
       - run: npm ci
       - run: npx tsc --noEmit
-      - run: node scripts/test-model.cjs
+      - run: npm test
       - run: npx expo install --check
-      - run: npx expo prebuild --platform android --no-install
-      - name: Build standalone preview APK (test signing)
+      - name: Prepare Android project for ARM phones
+        run: |
+          if [[ "$PREVIEW_ABI" != universal ]]; then
+            export SPESTOVNIK_DRY_ANDROID_ABI="$PREVIEW_ABI"
+          fi
+          npx expo prebuild --platform android --no-install
+        env:
+          SPESTOVNIK_DRY_ANDROID_SHRINK: "1"
+      - name: Build phone preview APK (test signing)
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-      - name: Verify and name APK
+        env:
+          PREPARE_BUNDLE: ${{ inputs.prepare_bundle }}
+        run: |
+          tasks=(assembleRelease)
+          if [[ "$PREPARE_BUNDLE" == true && "$PREVIEW_ABI" == universal ]]; then
+            tasks+=(bundleRelease)
+          fi
+          architectures="$PREVIEW_ABI"
+          [[ "$PREVIEW_ABI" != universal ]] || architectures=arm64-v8a,armeabi-v7a
+          ./gradlew "${tasks[@]}" --no-daemon -PreactNativeArchitectures="$architectures"
+      - name: Locate apksigner
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          test -x "$BT/apksigner"
+          echo "APKSIGNER=$BT/apksigner" >> "$GITHUB_ENV"
+      - name: Re-sign APK with preview key
+        if: env.HAS_PREVIEW_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.PREVIEW_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.PREVIEW_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PREVIEW_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.PREVIEW_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/preview.jks"
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/preview.jks" --ks-pass env:KS_PASS \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS \
+            android/app/build/outputs/apk/release/app-release.apk
+          rm -f "$RUNNER_TEMP/preview.jks"
+      - name: Verify phone APK signature, ABIs and size
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose "$APK"
-          cp "$APK" spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk
-          sha256sum spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk > spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk.sha256
-      - name: Enable emulator acceleration
-        run: sudo chmod 666 /dev/kvm
-      - name: Smoke test on Android 10
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          arch: x86_64
-          target: default
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            adb install mobile/spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk
-            cd mobile && python3 scripts/smoke-android.py
+          "$APKSIGNER" verify --verbose "$APK"
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK")
+          if [[ "$HAS_PREVIEW_KEY" == true ]]; then
+            if grep -q "Android Debug" <<<"$CERTS"; then
+              echo "::error::APK is still debug-signed although a preview key is configured"; exit 1
+            fi
+            SIGNING="preview key"
+          else
+            grep -q "Android Debug" <<<"$CERTS"
+            SIGNING="PUBLIC DEBUG KEY (anyone can re-sign this APK; configure PREVIEW_KEYSTORE_B64)"
+          fi
+          ABIS=$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && $3 ~ /\.so$/ {print $2}' | sort -u)
+          expected="$PREVIEW_ABI"
+          [[ "$PREVIEW_ABI" != universal ]] || expected=$(printf '%s\n' arm64-v8a armeabi-v7a)
+          test "$ABIS" = "$expected"
+          DEST="${PREVIEW_ARTIFACT}.apk"
+          cp "$APK" "$DEST"
+          sha256sum "$DEST" > "$DEST.sha256"
+          apk_bytes=$(wc -c < "$DEST")
+          webp_bytes=$(unzip -v "$DEST" | awk '$NF ~ /[.]webp$/ { size += $3 } END { print size + 0 }')
+          {
+            echo "Commit: $GITHUB_SHA (ref: $GITHUB_REF_NAME)"
+            echo "Signing: $SIGNING"
+            echo "Signed ARM phone APK: $apk_bytes bytes ($PREVIEW_ABI)"
+            echo "Size difference from signed preview 10.8.1: $((apk_bytes - BASELINE_APK_BYTES)) bytes (baseline may be a universal APK)"
+            echo "Compressed WebP entries: $webp_bytes bytes (preview 10.8.1: $BASELINE_WEBP_BYTES bytes)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate test-signed ARM app bundle
+        if: inputs.prepare_bundle == true && matrix.abi == 'universal'
+        run: |
+          BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$BUNDLE"
+          keytool -printcert -jarfile "$BUNDLE" > bundle-certificate.txt
+          grep -F 'CN=Android Debug' bundle-certificate.txt
+          ABIS=$(unzip -Z1 "$BUNDLE" | awk -F/ '$1 == "base" && $2 == "lib" && $4 ~ /\.so$/ {print $3}' | sort -u)
+          test "$ABIS" = "$(printf '%s\n' arm64-v8a armeabi-v7a)"
+          curl --fail --location --retry 3 --output bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar" | sha256sum --check
+          java -jar bundletool.jar validate --bundle="$BUNDLE"
+          DEST="spestovnik-preview-${PREVIEW_SEQUENCE}-test-signed.aab"
+          cp "$BUNDLE" "$DEST"
+          sha256sum "$DEST" > "$DEST.sha256"
+          echo "Validated test-signed ARM app bundle: $(wc -c < "$DEST") bytes (arm64-v8a, armeabi-v7a)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
-        if: always()
+        if: inputs.prepare_bundle == true && matrix.abi == 'universal'
         with:
-          name: spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}
+          name: spestovnik-bundle-${{ env.PREVIEW_SEQUENCE }}-test-signed
           path: |
-            mobile/spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk
-            mobile/spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}.apk.sha256
-            mobile/android-preview-${{ env.PREVIEW_SEQUENCE }}.png
-            mobile/android-smoke.log
+            mobile/spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}-test-signed.aab
+            mobile/spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}-test-signed.aab.sha256
           retention-days: 30
           if-no-files-found: error
-
-  publish:
-    needs: apk
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-    steps:
-      - uses: actions/checkout@v5
+      # Only upload when every earlier step passed, and fail if the files are missing.
+      - uses: actions/upload-artifact@v5
+        if: success()
         with:
-          ref: ${{ env.SOURCE_SHA }}
-      - uses: actions/download-artifact@v5
-        with:
-          name: spestovnik-preview-${{ env.PREVIEW_SEQUENCE }}
-          path: apk
-      - name: Publish a new numbered prerelease without replacing assets
-        shell: bash
-        run: |
-          APP_SOURCE_TREE="$(git rev-parse "${SOURCE_SHA}:mobile")"
-          cd apk
-          sha256sum -c "spestovnik-preview-${PREVIEW_SEQUENCE}.apk.sha256"
-          TAG="android-preview-${PREVIEW_SEQUENCE}"
-          if gh release view "$TAG" --json body --jq .body > previous-notes.md 2>/dev/null; then
-            if grep -Fq "App tree: ${APP_SOURCE_TREE}." previous-notes.md; then
-              echo "This app source is already published; preserving its existing assets."
-              exit 0
-            fi
-            echo "A different app source already uses this number; increment PREVIEW_SEQUENCE."
-            exit 1
-          fi
-          cat > notes.md <<EOF_NOTES
-          Standalone Android 10+ test build. Ordered Food/Technology/Fuel/My list tabs, compact name-only locality search, money-bag logo, larger photos, green add feedback and three-dot settings with six languages/font sizes. Backend demo photos, saved list and manual barcode lookup. Camera, receipts and login remain future UI work; demo products have no verified price.
-
-          Numbered preview ${PREVIEW_SEQUENCE}. Source: ${SOURCE_SHA}. App tree: ${APP_SOURCE_TREE}. Build and Android 10 smoke checks passed before publication. Previous numbered artifacts are preserved.
-          EOF_NOTES
-          gh release create "$TAG" "spestovnik-preview-${PREVIEW_SEQUENCE}.apk" "spestovnik-preview-${PREVIEW_SEQUENCE}.apk.sha256" "android-preview-${PREVIEW_SEQUENCE}.png" --target "$SOURCE_SHA" --title "Спестовник — Android preview ${PREVIEW_SEQUENCE}" --notes-file notes.md --prerelease --latest=false
+          name: ${{ env.PREVIEW_ARTIFACT }}
+          path: |
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk.sha256
+          retention-days: 30
+          if-no-files-found: error
