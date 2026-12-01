@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session, load_only
 from .db import get_db
 from .request_limits import client_address, limit_locality_search, request_limits
 from .grocery import GroceryGroup, GroceryIdentity
-from .technology import TechnologyIdentity
+from .request_limits import client_address, request_limits
+from .technology import TechnologyGroup, TechnologyIdentity
 from .barcodes import gtin_aliases
 from .models import (
     Category,

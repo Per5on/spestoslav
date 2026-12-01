@@ -1,3 +1,26 @@
+## Latest verified artifact — Preview007
+
+- App/runtime source `5a1abb0a76ecc41da4c46c00f49dc3c5e22778e0`; backend CI44149787804 and Android44149787807 passed. Final native log explicitly confirms decoded Food/Technology images and five fuel choices, ordered tabs, shared location, camera permission denial/preview, synthetic barcode-image decoding, language/About metadata. No fatal app exception asserted. This is not three complete release passes.
+- [Download artifact ZIP](https://github.com/Per5on/spestoslav/actions/runs/44149787807/artifacts/14360295033). Signed test APK `spestovnik-preview-007.apk`,75567529bytes, SHA256 `36cf2c5bb17d9021bc0bf7edd0989907f9017218fc6ea9b646b235a50e9312ba`.
+- Downloaded ZIP digest verified: `363266ab7a7125d1d1e91f5f04d8ec8193ede546854988eb063447236a527081`. Safely extracted to `/workspace/work/preview007-native-pass-03/`; embedded APK checksum matched; captured Android screenshot inspected. Prior attempts/artifacts preserved. Artifact expires17December2026; keep downloaded copy.
+- Optional local browser live visual aid was blocked by this environment's Chromium trust store (`ERR_CERT_AUTHORITY_INVALID`); no TLS validation was disabled and this is not counted as a passing browser/live test. Python HTTPS asset checks and actual Android gallery tests passed. Existing mock browser checks remain separate evidence.
+- No public release/tag or Google Play upload. Email intentionally disabled. Live-price/GTIN and successful real-account/private upload acceptance limitations below remain open.
+
+## Current recheck checkpoint — 17 November 2026
+
+Live evidence: API0.6, readiness,1000+1000 snapshots, five fuel labels, nine HTTPS images and credits passed. Sofia filtering returns46 grocery branches and zero technology/fuel branches; no fabricated local availability. Disabled feedback503; unauthenticated account/receipt access401; synthetic invalid sign-in401 (not successful account acceptance). Email intentionally excluded.
+
+- Owner explicitly authorized the APK without an email provider; keep delivery disabled.
+- App source `5a1abb0a76ecc41da4c46c00f49dc3c5e22778e0`: backend CI run44149787804 passed. Fresh Android run44149787807 is in progress; previous successful APK is retained.
+- Native checks now require decoded sample images in both Food and Technology, plus all five fuel labels; these passed on Android10. Do not weaken assertions to mask deployment or image failures.
+- Backend source `557d900819d5c7194f49402ac11e09b75f37010a`:100 PostgreSQL/OCR tests and both SQLAlchemy CI legs passed; merged via PR17 as `9ba223de25942d2c1e862b49a5ca93087f24d9c9`.
+- Found/fixed raw SQL transport doubling percent signs in two isolated trial product names. Versioned renderer now uses named-parameter dialect; tests cover all1000 source identities and repeated transport preserving existing flags/barcodes/aliases/brands. Shared import used corrected SQL only.
+- Actual shared sync is complete, repeatable, and contains no price or barcode inventions. Inventory PR15 remains separate.
+
+## Latest owner instruction: rerun checks and build without email
+
+Build authorized; email provider intentionally excluded from this preview and is NOT a build blocker. Keep FEEDBACK_DELIVERY_ENABLED=false. Preserve the provider adapter for later private setup; do not ask for keys now. Rerun and inspect actual tests/native artifacts, retain previous builds and report live data limitations. Source transport audit corrected two doubled-percent catalogue names on isolated validation only; versioned renderer/regressions now pass100PostgreSQL/OCR tests. API0.6readiness and catalogue sync must remain explicit; no live-price claims from metadata.
+
 # Спестовник — ongoing project handoff
 
 Updated: **29 November 2026 (Europe/Sofia)**. Project status: **ACTIVE**.
@@ -455,7 +478,11 @@ python scripts/collect_techmart_offers.py --sku 46637 --sku 43832 --sku 43957 --
 python scripts/collect_karai_fuel_offers.py
 ```
 
+<<<<<<< HEAD
 Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index under CC BY 4.0 in „За приложението → Трети страни“. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
+=======
+Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index in the UI under CC BY 4.0. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
+>>>>>>> origin/main
 
 No recurring refresh is configured. Complete refresh scheduling, wider coverage and the remaining live workflow checks before requesting explicit beta APK approval.
 
@@ -466,6 +493,7 @@ The owner requested daily checks for „Храни“, „Техника“ and 
 Use the official „Колкострува“ open archive as an additional grocery source after matching exact merchant, branch and product and checking currency and date. The reviewed archive from 22 November has 63 retailer CSV files. Its Burlex section includes Sofia locations „Надежда“ and „Свобода“. The daily check confirms that the latest dated archive can be downloaded. It does not transfer prices between branches. [Open archives](https://kolkostruva.bg/opendata)
 
 For technology, matched Xiaomi Redmi A7 Pro 4/64 Black by GTIN 6932554493271 on Techmart and Technopolis. Technopolis disallows general automated requests. This is a manual cross-check until an authorized feed is available. For fuel, Eco Petrol publishes prices for its own chain. Fuelo offers an additional station-level channel with eligible API access and station mapping. Euro-Lev is an upstream source of KARAI, and the European Commission bulletin is a weekly national reference. [Product match](https://www.technopolis.bg/bg/Smartfoni-i-mobilni-telefoni/Smartfon-GSM--XIAOMI-REDMI-A7-PRO/p/510626) · [Eco Petrol](https://www.ecopetrol.bg/) · [Fuelo API](https://developers.fuelo.net/docs) · [EU reference](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en)
+<<<<<<< HEAD
 
 ### Public data and responsiveness audit
 
@@ -508,3 +536,5 @@ The import matched 676 regular grocery observations at Burlex Надежда and
 **Beta_10.8 delivery.** The signed ARM test APK for source `cb8d736` passed Android CI for `arm64-v8a` and `armeabi-v7a`. Both hosted PostgreSQL jobs passed. Physical installation and camera scanning are pending. [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45191123258/artifacts/14826956549) · [Android run](https://github.com/Per5on/spestoslav/actions/runs/45191123258) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45191136452) The hosted build is an internal test-signed APK. Test the installed app's camera and barcode scan, and check the managed password recovery and feedback after their respective backend rollout and mail setup. [Full changelog](../CHANGELOG.md)
 
 **Bug-fix build 015.** The APK is ready for device testing. Varna and Veliko Tarnovo received verified branch updates, and the approved KARAI feed was refreshed. Finish the staged recurring publisher and check managed recovery on the live backend. [Build and rollout notes](BUG_FIX_015.md) · [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45210084849/artifacts/14836831458) · [Android checks](https://github.com/Per5on/spestoslav/actions/runs/45210084849) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45210224790)
+=======
+>>>>>>> origin/main

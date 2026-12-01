@@ -6,6 +6,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+from pathlib import Path
 from time import sleep
 
 import httpx
@@ -52,7 +53,25 @@ def offers(client, category):
     raise ValueError("Online offer capacity exceeded")
 
 
-def verify_category(client, category, branches, now):
+def publication_key(row):
+    return (
+        row["product_id"], row["retailer_code"], row["source_reference"],
+        Decimal(row["price_eur"]), datetime.fromisoformat(row["observed_at"]),
+    )
+
+
+def eligible_offer(row, now, published):
+    if row["price_scope"] != "NATIONAL_ONLINE":
+        return False
+    amount = Decimal(row["price_eur"])
+    return (
+        amount.is_finite() and amount > 0
+        and datetime.fromisoformat(row["valid_until"]) > now
+        and (published is None or publication_key(row) in published)
+    )
+
+
+def verify_category(client, category, branches, now, published=None):
     towns_by_retailer = defaultdict(set)
     towns = {}
     for branch in branches:
@@ -64,11 +83,8 @@ def verify_category(client, category, branches, now):
 
     active_by_product = defaultdict(dict)
     for offer in offers(client, category):
-        if offer["price_scope"] != "NATIONAL_ONLINE":
-            continue
-        amount = Decimal(offer["price_eur"])
-        if amount.is_finite() and amount > 0 and datetime.fromisoformat(offer["valid_until"]) > now:
-            active_by_product[offer["product_id"]][offer["retailer_code"]] = amount
+        if eligible_offer(offer, now, published):
+            active_by_product[offer["product_id"]][offer["retailer_code"]] = Decimal(offer["price_eur"])
 
     comparable_products = 0
     comparable_towns = set()
@@ -89,7 +105,7 @@ def verify_category(client, category, branches, now):
                 row["retailer_code"]: Decimal(row["price_eur"])
                 for row in read(client, "/api/v1/national-offers", category_code=category,
                                 product_id=product, locality_id=town, limit=100)
-                if row["price_scope"] == "NATIONAL_ONLINE"
+                if eligible_offer(row, now, published)
             }
             sample = {
                 "locality": towns[town], "product_id": product,
@@ -103,15 +119,27 @@ def verify_category(client, category, branches, now):
         "comparable_products": comparable_products,
         "comparable_localities": len(comparable_towns),
         "sample": sample,
+        **({"scope": "current_publication"} if published is not None else {}),
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("api_base")
+    parser.add_argument("--publication-report", type=Path,
+                        help="Limit comparisons to quotes verified by this publication run")
     args = parser.parse_args()
+    publication = None
+    if args.publication_report is not None:
+        try:
+            publication = json.loads(args.publication_report.read_text())
+            if not isinstance(publication, dict):
+                raise ValueError("Expected a publication report object")
+        except (OSError, ValueError) as exc:
+            print(json.dumps({"publication": {"ok": False, "error": type(exc).__name__}}))
+            return 1
     with httpx.Client(base_url=args.api_base, timeout=30, follow_redirects=False) as client:
-        errors = (httpx.HTTPError, KeyError, TypeError, ValueError, ArithmeticError)
+        errors = (httpx.HTTPError, KeyError, TypeError, ValueError, ArithmeticError, AttributeError)
         try:
             branches = list(directory(client))
         except errors as exc:
@@ -121,7 +149,14 @@ def main():
             result = {}
             for category in PRODUCT_CATEGORIES:
                 try:
-                    result[category] = verify_category(client, category, branches, now)
+                    published = None
+                    if publication is not None:
+                        verification = publication.get(category, {}).get("api_verification", {})
+                        if verification.get("ok") is not True or not verification.get("offers"):
+                            result[category] = {"ok": False, "error": "NoVerifiedPublication"}
+                            continue
+                        published = {publication_key(row) for row in verification["offers"]}
+                    result[category] = verify_category(client, category, branches, now, published)
                 except errors as exc:
                     result[category] = {"ok": False, "error": type(exc).__name__}
     print(json.dumps(result, ensure_ascii=False, indent=2))
