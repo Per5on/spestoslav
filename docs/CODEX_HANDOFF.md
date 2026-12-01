@@ -478,11 +478,8 @@ python scripts/collect_techmart_offers.py --sku 46637 --sku 43832 --sku 43957 --
 python scripts/collect_karai_fuel_offers.py
 ```
 
-<<<<<<< HEAD
 Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index under CC BY 4.0 in „За приложението → Трети страни“. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
-=======
 Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index in the UI under CC BY 4.0. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
->>>>>>> origin/main
 
 No recurring refresh is configured. Complete refresh scheduling, wider coverage and the remaining live workflow checks before requesting explicit beta APK approval.
 
@@ -493,7 +490,6 @@ The owner requested daily checks for „Храни“, „Техника“ and 
 Use the official „Колкострува“ open archive as an additional grocery source after matching exact merchant, branch and product and checking currency and date. The reviewed archive from 22 November has 63 retailer CSV files. Its Burlex section includes Sofia locations „Надежда“ and „Свобода“. The daily check confirms that the latest dated archive can be downloaded. It does not transfer prices between branches. [Open archives](https://kolkostruva.bg/opendata)
 
 For technology, matched Xiaomi Redmi A7 Pro 4/64 Black by GTIN 6932554493271 on Techmart and Technopolis. Technopolis disallows general automated requests. This is a manual cross-check until an authorized feed is available. For fuel, Eco Petrol publishes prices for its own chain. Fuelo offers an additional station-level channel with eligible API access and station mapping. Euro-Lev is an upstream source of KARAI, and the European Commission bulletin is a weekly national reference. [Product match](https://www.technopolis.bg/bg/Smartfoni-i-mobilni-telefoni/Smartfon-GSM--XIAOMI-REDMI-A7-PRO/p/510626) · [Eco Petrol](https://www.ecopetrol.bg/) · [Fuelo API](https://developers.fuelo.net/docs) · [EU reference](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en)
-<<<<<<< HEAD
 
 ### Public data and responsiveness audit
 
@@ -536,5 +532,3 @@ The import matched 676 regular grocery observations at Burlex Надежда and
 **Beta_10.8 delivery.** The signed ARM test APK for source `cb8d736` passed Android CI for `arm64-v8a` and `armeabi-v7a`. Both hosted PostgreSQL jobs passed. Physical installation and camera scanning are pending. [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45191123258/artifacts/14826956549) · [Android run](https://github.com/Per5on/spestoslav/actions/runs/45191123258) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45191136452) The hosted build is an internal test-signed APK. Test the installed app's camera and barcode scan, and check the managed password recovery and feedback after their respective backend rollout and mail setup. [Full changelog](../CHANGELOG.md)
 
 **Bug-fix build 015.** The APK is ready for device testing. Varna and Veliko Tarnovo received verified branch updates, and the approved KARAI feed was refreshed. Finish the staged recurring publisher and check managed recovery on the live backend. [Build and rollout notes](BUG_FIX_015.md) · [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45210084849/artifacts/14836831458) · [Android checks](https://github.com/Per5on/spestoslav/actions/runs/45210084849) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45210224790)
-=======
->>>>>>> origin/main

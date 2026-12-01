@@ -52,7 +52,6 @@ This is the repository record of the project conversation available through 23 N
 - The backend-only fix passed both SQLAlchemy CI jobs and was merged and deployed to Render. The live Sofia check returned five Techmart offers and a two-item total of €303.99. The same comparison and offer listing returned no Techmart result for Мадан. The merchant directory now returns 285 active entries, including all 193 Sofia entries. A two-item grocery comparison produced complete local quotes from each Burlex address. [Backend PR and checks](https://github.com/Per5on/spestoslav/pull/22)
 - Sofia also returned 17 published chain-level fuel prices, covering six chains and three of the five fuel choices. The app candidate keeps a station quote when available and labels chain values as “Ориентировъчна цена за веригата”. Petrol 98+ and Diesel+ have no feed values in this pilot. [KARAI source and licence](https://karai.bg/fuel-prices/indeks#metodologiya)
 - The source refresh commands are recorded for repetition. There is no scheduled job yet. Coverage beyond the pilot and the remaining live workflow checks are beta acceptance tasks. No APK was built.
-<<<<<<< HEAD
 - The candidate was checked through a browser against the deployed API. The comparison and fuel previews show the live quote labels. The fuel selector keeps all five choices on one row at 320 px in every supported language. [Comparison](references/beta-live-sofia-comparison.png) · [Fuel](references/beta-live-sofia-fuel.png)
 
 ## Grouped fuel results
@@ -277,5 +276,3 @@ The owner supplied the scheduled renewal log showing a grocery readback timeout 
 The owner asked for explicit progress and next-action updates, including who owns the action and whether anything is needed from the owner. The instruction is now in `AGENTS.md`. The price readback fix is in PR #30 for hosted verification and rollout on `main`, ahead of a scheduled renewal check. [PR #30](https://github.com/Per5on/spestoslav/pull/30)
 
 The first scheduled renewal after the retry fix passed. Its logs and the later production readback confirmed all five newly published offers. The production candidate routes, feedback and exact-source hosted checks remain open for build 020. [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
-=======
->>>>>>> origin/main

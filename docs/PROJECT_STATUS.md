@@ -1,6 +1,5 @@
 # Спестовник — active project status
 
-<<<<<<< HEAD
 Updated: 29 November 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations. The reconstructed and ongoing decisions are in the [project communication record](PROJECT_COMMUNICATION.md).
 
 ## Current checkpoint — 29 November 2026
@@ -148,7 +147,6 @@ Recheck for missed errors and build Preview007 **without an email provider**. Bu
 
 ## Pending / limits
 
-=======
 Updated: 17 November 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations.
 
 ## Current authorized task
@@ -166,14 +164,10 @@ Recheck for missed errors and build Preview007 **without an email provider**. Bu
 
 ## Pending / limits
 
->>>>>>> origin/main
 - Fresh APK downloaded/checksummed and screenshot inspected. Artifact14360295033;75567529bytes; SHA25636cf2c5bb17d9021bc0bf7edd0989907f9017218fc6ea9b646b235a50e9312ba. Previous APKs preserved. See handoff download link.
 - No verified current prices, station-level Fuelo API access or verified GTIN coverage; catalogue identities are not live offers.
 - Real authenticated receipt upload/storage/OCR and physical-device acceptance need legitimate fixtures/account access. Mocks/local tests do not prove them live.
 - Email intentionally deferred until private Brevo setup and delivery test. No paid upgrade authorized.
 - PR15 inventory reconciliation remains separate: exact-head CI passed; proposed five-store import unapplied.
 - Optimization/header/ABI/R8 trial, three complete final-source passes, remaining privacy/operator publication details and Google Play preparation remain open. No speculative deletion/purge or bulk source replacement.
-<<<<<<< HEAD
 - Review patch of 18 November (account deletion route, auth/receipt UX fixes, tests) is unmerged. The Preview008 branch passed backend CI and the local follow-up passed direct PostgreSQL checks; see [ACCOUNT_DELETION.md](ACCOUNT_DELETION.md). It requires a new preview sequence for any APK.
-=======
->>>>>>> origin/main
