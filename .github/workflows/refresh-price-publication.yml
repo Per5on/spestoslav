@@ -42,7 +42,7 @@ jobs:
             args+=(--category "$category")
           done
           if (( ${#args[@]} )); then
-            python scripts/refresh_live_prices.py "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API"
+            python scripts/refresh_live_prices.py "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee catalogue-publication-report.json
           fi
       - name: Refresh and verify fuel offers
         if: ${{ !cancelled() }}
@@ -59,14 +59,17 @@ jobs:
           else
             echo "::notice::Fuelo credentials and reuse approval are required for direct fuel renewal"
           fi
-          python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API"
+          python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee fuel-publication-report.json
       - name: Verify production comparisons
         shell: bash
         if: always()
-        run: python scripts/verify_price_coverage.py "$PRICE_PUBLIC_API" | tee price-comparison-report.json
+        run: python scripts/verify_price_coverage.py "$PRICE_PUBLIC_API" --publication-report catalogue-publication-report.json | tee price-comparison-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: price-comparison-report
-          path: price-comparison-report.json
+          path: |
+            price-comparison-report.json
+            catalogue-publication-report.json
+            fuel-publication-report.json
           retention-days: 30

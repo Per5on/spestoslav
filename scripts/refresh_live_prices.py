@@ -20,7 +20,7 @@ import psycopg
 from check_daily_prices import attempt, product_offers
 import collect_karai_fuel_offers as karai
 import collect_techmart_offers as techmart
-from verify_price_coverage import read
+from verify_price_coverage import publication_key, read
 
 CATEGORIES = ("groceries", "technology", "fuel")
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -226,19 +226,25 @@ def check_published_feed(client, api_base, category, batches):
     total = len(expected)
     if not total:
         raise ValueError("No online offers to verify")
+    verified = []
     for offset in range(0, 10000, 100):
         rows = read(
             client,
             api_base.rstrip("/") + "/api/v1/national-offers",
             category_code=category, limit=100, offset=offset,
         )
-        expected.difference_update(
-            (row["retailer_code"], row["source_reference"], Decimal(row["price_eur"]),
-             datetime.fromisoformat(row["observed_at"]))
-            for row in rows if row["price_scope"] == "NATIONAL_ONLINE"
-        )
+        for row in rows:
+            if row["price_scope"] != "NATIONAL_ONLINE":
+                continue
+            _, *quote = publication_key(row)
+            key = tuple(quote)
+            if key in expected:
+                expected.remove(key)
+                verified.append({field: row[field] for field in (
+                    "product_id", "retailer_code", "source_reference", "price_eur", "observed_at",
+                )})
         if not expected:
-            return {"expected": total, "served": total}
+            return {"expected": total, "served": total, "offers": verified}
         if len(rows) < 100:
             break
     return {"ok": False, "expected": total, "served": total - len(expected)}

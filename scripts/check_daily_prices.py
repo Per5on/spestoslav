@@ -2,6 +2,7 @@
 """Check approved public price sources and emit a count and freshness report."""
 
 import argparse
+from collections import defaultdict
 from datetime import datetime, timezone
 import json
 
@@ -36,9 +37,16 @@ def check(category, client):
         rows = list(product_offers(category, client, failed.append))
         if not rows:
             raise ValueError("No usable online offers")
+        retailers_by_product = defaultdict(set)
+        for row in rows:
+            retailers_by_product[row["code"]].add(row["retailer"])
         return {
             "retailers": sorted({row["retailer"] for row in rows}),
             "count": len(rows), "failed_skus": failed,
+            "multi_retailer_products": {
+                code: sorted(retailers) for code, retailers in sorted(retailers_by_product.items())
+                if len(retailers) >= 2
+            },
         }
     response = client.get(karai.API)
     response.raise_for_status()
