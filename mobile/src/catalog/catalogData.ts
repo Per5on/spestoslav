@@ -4,6 +4,7 @@ import { loadProducts } from "./cache";
 import { publishedPriceWindow } from "./priceSchedule";
 import { cachedFuelAge, fuelOfferKey } from "./fuelReference";
 import type { OnlinePrice, Price, Product, Retailer, Store } from "./model";
+import { flattenCategoryPrices, type CategoryOfferRow, type CategoryPricesResponse } from "./categoryPrices";
 
 const categories = ["groceries", "technology", "fuel"] as const;
 export type Category = typeof categories[number];
@@ -116,7 +117,7 @@ function catalogResource<T>(
         latest.set(key, started);
         request = started;
       }
-      return scheduled || slot === "stores" || (scope.category === "fuel" && retainMissing) ? request.catch(error => {
+      return scheduled || slot === "stores" || slot === "category" || (scope.category === "fuel" && retainMissing) ? request.catch(error => {
         const retained = saved && prepare(saved.rows, saved.savedAt, Date.now(), scope);
         if (retained?.length) return retained;
         throw error;
@@ -221,6 +222,14 @@ export const onlineResource = catalogResource<OnlinePrice>("online",
   (row, now) => Date.parse(row.valid_until) > now,
 );
 
+// Lowest retailer prices per basket category (kolkostruva.bg). The last download stays usable for a year and is
+// kept when a refresh fails, so the most recent prices are always shown.
+export const categoryPricesResource = catalogResource<CategoryOfferRow>("category", async ({ localityId }, signal) => {
+  if (!localityId) return [];
+  return flattenCategoryPrices(await api<CategoryPricesResponse>(
+    `/api/v1/category-prices?locality_id=${encodeURIComponent(localityId)}`, { signal }));
+}, rows => rows, 400 * day);
+
 export const fuelChainsResource = catalogResource<Retailer>("retailers", async ({ category }, signal) => {
   const result = await api<{ retailers: Retailer[] }>(`/api/v1/catalog?category_code=${category}`, { signal });
   return result.retailers;
@@ -240,6 +249,7 @@ async function refreshCategory(
   }
   if (localityId) {
     reads.push(storesResource.load(scope, signal));
+    if (category === "groceries") reads.push(categoryPricesResource.load(scope, signal, force));
     if (category === "fuel") {
       reads.push(pricesResource.load(scope, signal), onlineResource.load(scope, signal));
     }
@@ -261,5 +271,5 @@ export async function warmOtherCatalogs(category: Category, localityId: string |
 }
 
 export async function clearLocalCatalogs() {
-  await Promise.all([storesResource.clear(), pricesResource.clear(), onlineResource.clear()]);
+  await Promise.all([storesResource.clear(), pricesResource.clear(), onlineResource.clear(), categoryPricesResource.clear()]);
 }

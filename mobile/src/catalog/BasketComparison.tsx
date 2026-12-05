@@ -3,15 +3,64 @@ import { View } from "react-native";
 import { Button } from "../Action";
 import { Text, useUI } from "../ui";
 import type { ProductComparison } from "./productComparison";
+import { productName } from "./model";
 import { merchantInk } from "./merchantColors";
 
 const pageSize = 15;
+type Row = ProductComparison["groups"][number]["rows"][number];
+
+function OfferRow({ row, prices, units }: {
+  row: Row;
+  prices: Intl.NumberFormat;
+  units: { kg: string; litre: string; item: string };
+}) {
+  const { t, styles: s, color, dark } = useUI();
+  const [open, setOpen] = useState(false);
+  // One product needs no fold: the category label already names it.
+  const variants = row.variants && row.variants.length > 1 ? row.variants : undefined;
+  return (
+    <View testID="product-offer" style={[s.panel, row.lowest && { borderColor: color("#267133") }]}>
+      <View style={s.headingRow}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={s.productName}>{row.categoryLabel ?? row.product.name}</Text>
+          <Text style={s.meta}>
+            <Text testID="comparison-merchant" style={{
+              fontSize: 13, fontWeight: "600", color: merchantInk(row.retailerCode, dark),
+            }}>{row.retailerName}</Text>
+            {row.packageLabel ? ` · ${row.packageLabel}` : ""}
+          </Text>
+        </View>
+        <Text style={s.price}>{prices.format(row.price)}</Text>
+      </View>
+      <View style={s.headingRow}>
+        {row.packageLabel && row.basis !== "package" && (
+          <Text style={s.meta}>{prices.format(row.unitPrice)}/{units[row.basis]}</Text>
+        )}
+        {row.lowest && <Text style={s.badge}>{t("lowestComparableOffer")}</Text>}
+      </View>
+      {row.promotionalMaximum && <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
+      {row.branchAddress && <Text testID="comparison-branch-address" style={s.meta}>{row.branchAddress}</Text>}
+      {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {row.referenceDate}</Text>}
+      {variants && (
+        <Button
+          label={`${open ? t("hideVariants") : t("showVariants")} (${variants.length})`}
+          onPress={() => setOpen(value => !value)}
+        />
+      )}
+      {variants && open && variants.map(variant => (
+        <Text key={variant.id} testID="category-variant" style={s.meta}>
+          {productName(variant)}{variant.package ? ` · ${variant.package}` : ""}
+        </Text>
+      ))}
+    </View>
+  );
+}
 
 function ProductOffers({ group, prices }: {
   group: ProductComparison["groups"][number];
   prices: Intl.NumberFormat;
 }) {
-  const { t, styles: s, color, dark } = useUI();
+  const { t, styles: s } = useUI();
   const [limit, setLimit] = useState(pageSize);
   const units = { kg: t("compareKg"), litre: t("compareLitre"), item: t("compareItem") };
   return (
@@ -19,30 +68,8 @@ function ProductOffers({ group, prices }: {
       <Text accessibilityRole="header" style={s.heading}>{group.title}</Text>
       {!group.rows.length && <Text style={s.meta}>{t("missingPrices")}</Text>}
       {group.rows.slice(0, limit).map(row => (
-        <View key={row.retailerCode + ":" + row.product.id} testID="product-offer"
-          style={[s.panel, row.lowest && { borderColor: color("#267133") }]}>
-          <View style={s.headingRow}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={s.productName}>{row.product.name}</Text>
-              <Text style={s.meta}>
-                <Text testID="comparison-merchant" style={{
-                  fontSize: 13, fontWeight: "600", color: merchantInk(row.retailerCode, dark),
-                }}>{row.retailerName}</Text>
-                {row.packageLabel ? ` · ${row.packageLabel}` : ""}
-              </Text>
-            </View>
-            <Text style={s.price}>{prices.format(row.price)}</Text>
-          </View>
-          <View style={s.headingRow}>
-            {row.packageLabel && row.basis !== "package" && (
-              <Text style={s.meta}>{prices.format(row.unitPrice)}/{units[row.basis]}</Text>
-            )}
-            {row.lowest && <Text style={s.badge}>{t("lowestComparableOffer")}</Text>}
-          </View>
-          {row.promotionalMaximum && <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
-          {row.branchAddress && <Text testID="comparison-branch-address" style={s.meta}>{row.branchAddress}</Text>}
-          {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {row.referenceDate}</Text>}
-        </View>
+        <OfferRow key={row.retailerCode + ":" + (row.categoryLabel ?? row.product.id)} row={row}
+          prices={prices} units={units} />
       ))}
       {limit < group.rows.length && (
         <Button label={t("moreProductOffers")} onPress={() => setLimit(value => value + pageSize)} />
