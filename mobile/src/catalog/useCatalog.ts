@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { MessageKey } from "../i18n";
 import type { Product, Store, Price, OnlinePrice, Retailer } from "./model";
+import type { CategoryOfferRow } from "./categoryPrices";
 import {
-  fuelChainsResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, warmOtherCatalogs, type Category,
+  categoryPricesResource, fuelChainsResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, warmOtherCatalogs, type Category,
 } from "./catalogData";
 import { publishedPriceWindow } from "./priceSchedule";
 import { sampleProducts } from "./samples";
@@ -14,8 +15,11 @@ const noStores: Store[] = [];
 const noPrices: Price[] = [];
 const noOnline: OnlinePrice[] = [];
 const noRetailers: Retailer[] = [];
+const noCategoryRows: CategoryOfferRow[] = [];
 type Products = { rows: Product[]; cached: boolean };
-type LocalData = { localityId: string; stores?: Store[]; prices?: Price[]; online?: OnlinePrice[] };
+type LocalData = {
+  localityId: string; stores?: Store[]; prices?: Price[]; online?: OnlinePrice[]; categoryPrices?: CategoryOfferRow[];
+};
 
 export function useCatalog(
   category: Category,
@@ -84,7 +88,7 @@ export function useCatalog(
         previous[category]?.rows === rows && previous[category]?.cached === cached
           ? previous : { ...previous, [category]: { rows, cached } });
     };
-    function show<K extends "stores" | "prices" | "online">(field: K, rows: LocalData[K]) {
+    function show<K extends "stores" | "prices" | "online" | "categoryPrices">(field: K, rows: LocalData[K]) {
       if (!localityId || signal.aborted) return;
       setLocals(previous => {
         const current = previous[category]?.localityId === localityId ? previous[category] : undefined;
@@ -110,6 +114,11 @@ export function useCatalog(
       const storesRead = storesResource.load(scope, signal, force, rows => show("stores", rows));
       const readPrices = () => pricesResource.load(scope, signal, force, rows => show("prices", rows))
         .then(rows => show("prices", rows));
+      // Indicative category prices never block the screen or raise an error: cached rows stay shown.
+      const categoryRead = category === "groceries" && includePrices
+        ? categoryPricesResource.load(scope, signal, force, rows => show("categoryPrices", rows))
+          .then(rows => show("categoryPrices", rows)).catch(() => undefined)
+        : Promise.resolve();
       const [stores, prices, online] = await Promise.allSettled([
         storesRead.then(rows => show("stores", rows)),
         fuelPrices ? readPrices() : category === "groceries" && includePrices
@@ -118,6 +127,7 @@ export function useCatalog(
         fuelPrices ? onlineResource.load(scope, signal, force, rows => show("online", rows))
           .then(rows => show("online", rows)) : Promise.resolve(),
       ]);
+      await categoryRead;
       if (signal.aborted) return;
       if (stores.status === "rejected") setStoreError("storesError");
       else if (prices.status === "rejected" || online.status === "rejected") setStoreError("pricesError");
@@ -177,6 +187,7 @@ export function useCatalog(
     error,
     stores: data?.stores ?? noStores,
     prices: data?.prices ?? noPrices,
+    categoryPrices: data?.categoryPrices ?? noCategoryRows,
     online: (category === "fuel" && localityId ? data?.online : published[category]) ?? noOnline,
     onlineError,
     storeLoading: Boolean(localityId) && (category === "fuel" || !includePrices) && !loaded &&

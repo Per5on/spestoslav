@@ -46,8 +46,9 @@ export type OnlinePrice = {
   reference_date?: string;
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
-  price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM";
+  price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM" | "CATEGORY_LOWEST";
   branch_address?: string;
+  category_label?: string;
 };
 
 export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.now()): ComparableOffer[] {

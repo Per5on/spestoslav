@@ -13,6 +13,9 @@ type ComparisonRow = {
   promotionalMaximum: boolean;
   referenceDate?: string;
   branchAddress?: string;
+  // Category rows are one row per chain and basket category, not one per product variant.
+  categoryLabel?: string;
+  variants?: Product[];
   lowest: boolean;
 };
 type ProductGroup = { key: string; title: string; rows: ComparisonRow[] };
@@ -61,12 +64,29 @@ export function comparePublishedProducts(
   }
   const names = new Map(stores.map(store => [store.retailer_code, store.retailer_name]));
   const { chains } = indexIndicativePrices(offers, stores, now);
+  const categoryRows = new Map<string, ComparisonRow>();
   for (const [retailerCode, retailerOffers] of chains) {
     for (const offer of retailerOffers.values()) {
       const match = matching.get(offer.product_id);
       if (!match) continue;
       const { product, group } = match;
       const price = Number(offer.price_eur);
+      if (offer.price_scope === "CATEGORY_LOWEST") {
+        // A category price is the lowest in a whole category, so it is shown once per chain with no unit price.
+        const key = JSON.stringify([group.key, retailerCode, offer.category_label]);
+        let row = categoryRows.get(key);
+        if (!row) {
+          row = {
+            product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode, price,
+            basis: "package", unitPrice: price, promotionalMaximum: false, lowest: false,
+            referenceDate: offer.reference_date, categoryLabel: offer.category_label, variants: [],
+          };
+          categoryRows.set(key, row);
+          group.rows.push(row);
+        }
+        row.variants!.push(product);
+        continue;
+      }
       group.rows.push({
         product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode, price,
         ...unitPrice(product, price), lowest: false,
@@ -76,6 +96,7 @@ export function comparePublishedProducts(
       });
     }
   }
+  for (const row of categoryRows.values()) row.variants!.sort((a, b) => a.name.localeCompare(b.name));
   for (const group of groups.values()) {
     const lowest = new Map<string, number>();
     const comparableKey = (row: ComparisonRow) => row.basis === "package" ? row.product.id : row.basis;

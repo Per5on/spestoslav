@@ -47,10 +47,13 @@ import {
   productName,
 } from "./src/catalog/model";
 import { groupGroceryChoices, isGroceryChoice } from "./src/catalog/groceryChoices";
+import { categoryOffers } from "./src/catalog/categoryPrices";
 import { comparePublishedProducts, type ProductComparison } from "./src/catalog/productComparison";
 import { countryFuelReference, fuelDisplayOffers, fuelIds } from "./src/catalog/fuelReference";
 import { displayOnlinePrices, startupCatalogue } from "./src/catalog/startupPrices";
-import { loadCatalogProducts, onlineResource, pricesResource, storesResource, type Category } from "./src/catalog/catalogData";
+import {
+  categoryPricesResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, type Category,
+} from "./src/catalog/catalogData";
 import { enableCatalogSync } from "./src/catalog/backgroundSync";
 import { useCatalog } from "./src/catalog/useCatalog";
 import { Language, languages, MessageKey } from "./src/i18n";
@@ -306,7 +309,8 @@ function Main({ initialNotice, onErase }: {
         const startup = startupCatalogue(category, SIMULATION_MODE);
         const storesRead = storesResource.load(scope, signal);
         const localPricesRead = category === "groceries" ? pricesResource.load(scope, signal).catch(() => []) : Promise.resolve([]);
-        const [offers, stores, catalogue, localPrices] = await Promise.all([
+        const categoryRead = category === "groceries" ? categoryPricesResource.load(scope, signal).catch(() => []) : Promise.resolve([]);
+        const [offers, stores, catalogue, localPrices, categoryRows] = await Promise.all([
           onlineResource.load({ category, localityId: "" }, signal).catch(async error => {
             if (startup.offers.length || (await localPricesRead).length) return [];
             throw error;
@@ -317,12 +321,14 @@ function Main({ initialNotice, onErase }: {
             throw error;
           }),
           localPricesRead,
+          categoryRead,
         ]);
         const online = displayOnlinePrices(offers, startup.offers);
+        const products = catalogue.products.length ? catalogue.products : startup.products;
         return {
-          offers: [...online, ...groceryBranchOffers(localPrices, stores, online)],
+          offers: [...online, ...groceryBranchOffers(localPrices, stores, online), ...categoryOffers(categoryRows, products)],
           stores,
-          products: catalogue.products.length ? catalogue.products : startup.products,
+          products,
         };
       }));
       const loaded = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
@@ -367,9 +373,10 @@ function Main({ initialNotice, onErase }: {
     if (category === "fuel") return { products: catalog.products, offers: fuelDisplayOffers(catalog.online) };
     const online = displayOnlinePrices(catalog.online, startupCatalogue(category, SIMULATION_MODE).offers);
     return category === "groceries" ? groupGroceryChoices(catalog.products,
-      [...online, ...moyatMagazinOffers(catalog.prices, catalog.stores)]) : { products: catalog.products, offers: online };
+      [...online, ...moyatMagazinOffers(catalog.prices, catalog.stores), ...categoryOffers(catalog.categoryPrices, catalog.products)])
+      : { products: catalog.products, offers: online };
   },
-    [catalog.products, catalog.online, catalog.prices, catalog.stores, category, priceRevision],
+    [catalog.products, catalog.online, catalog.prices, catalog.stores, catalog.categoryPrices, category, priceRevision],
   );
   const indicativePrices = useMemo(
     () => indexIndicativePrices(catalogue.offers, category === "fuel" ? catalog.stores : undefined),

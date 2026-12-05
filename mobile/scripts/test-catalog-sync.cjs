@@ -46,6 +46,7 @@ const schedule = load("priceSchedule", {});
 const fuelReference = load("fuelReference", { "./fuelReference.json": { default: require("../src/catalog/fuelReference.json") } });
 const catalogue = load("catalogData", {
   ...modules, "./cache": load("cache", modules), "./priceSchedule": schedule, "./fuelReference": fuelReference,
+  "./categoryPrices": load("categoryPrices", {}),
 });
 
 (async () => {
@@ -164,8 +165,10 @@ const catalogue = load("catalogData", {
   assert.deepEqual(registered, { name: "spestovnik-catalog-sync", minimumInterval: 60 });
   paths.length = 0;
   assert.equal(await task(), 1);
-  assert.equal(paths.length, 10);
-  assert.equal(paths.filter(path => path.includes("locality_id=sofia")).length, 5);
+  // The scheduled task now also reads the category prices of the saved place (one extra grocery request).
+  assert.equal(paths.length, 11);
+  assert.equal(paths.filter(path => path.includes("locality_id=sofia")).length, 6);
+  assert.equal(paths.filter(path => path.startsWith("/api/v1/category-prices?locality_id=sofia")).length, 1);
   assert(Array.from(saved.values()).some(value => value.includes('"fuel_type":"petrol"')));
   console.log("Catalogue sync checks passed: scoped first paint, shared reads, outage fallback, offer expiry, local reset and scheduled Android task.");
 })().catch(error => {
