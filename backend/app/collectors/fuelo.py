@@ -8,6 +8,7 @@ from decimal import Decimal
 import os
 import time
 import httpx
+from zoneinfo import ZoneInfo
 
 
 class FueloError(RuntimeError):
@@ -36,7 +37,7 @@ class FueloClient:
     def close(self):
         self.client.close()
 
-    def get(self, path, params=None):
+    def get(self, path, params=None, *, allow_missing=False):
         url = httpx.URL(path if path.startswith("https://") else self.ORIGIN + path)
         if (
             url.scheme != "https"
@@ -52,6 +53,8 @@ class FueloClient:
         self.previous = time.monotonic()
         try:
             with self.client.stream("GET", str(url), params=params) as response:
+                if allow_missing and response.status_code == 404:
+                    return None
                 if response.status_code in (401, 403):
                     raise FueloError("Fuelo key or plan does not permit this endpoint")
                 if response.status_code == 429:
@@ -69,6 +72,32 @@ class FueloClient:
                 return json.loads(body)
         except httpx.HTTPError:
             raise FueloError("Fuelo request failed; no prices imported") from None
+
+    def chain_averages(self, now):
+        brand_codes = {"eko": 1, "lukoil": 2, "omv": 3, "rompetrol": 4, "shell": 5, "petrol": 6}
+        fuel_codes = {
+            "gasoline": "petrol", "gasoline98plus": "petrol98", "diesel": "diesel",
+            "dieselplus": "dieselPlus", "lpg": "lpg",
+        }
+        local = now.astimezone(ZoneInfo("Europe/Sofia"))
+        observed = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        rows = []
+        for retailer, brand_id in brand_codes.items():
+            for fuel, grade in fuel_codes.items():
+                result = self.get(f"/v2/brands/{brand_id}/prices/average",
+                                  {"fuel": fuel}, allow_missing=True)
+                if result is None:
+                    continue
+                data = result["data"]
+                if (data["country"], data["brand_id"], data["fuel"], data["currency"], data["unit"]) != (
+                    "bg", brand_id, fuel, "EUR", "L"
+                ):
+                    raise FueloError("Unexpected chain, country, fuel, currency or unit")
+                if data["date"] == local.date().isoformat():
+                    rows.append({"retailer": retailer, "fuel": grade, "price": data["price"]})
+        if not rows:
+            raise FueloError("No Fuelo chain averages dated today")
+        return {"observed_at": observed.isoformat(), "currency": "EUR", "unit": "L", "prices": rows}
 
     def stations(self, max_pages=50):
         path = "/v2/gasstations"

@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -62,12 +62,15 @@ def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
     offer = product.get("offers")
     if isinstance(offer, list):
         offer = offer[0] if len(offer) == 1 else None
+    published_url = offer.get("url") if isinstance(offer, dict) else None
     if (
         not isinstance(offer, dict)
         or offer.get("@type") != "Offer"
         or offer.get("priceCurrency") != "EUR"
         or offer.get("availability") not in ("https://schema.org/InStock", "http://schema.org/InStock")
-        or (source_url is not None and offer.get("url", source_url) != source_url)
+        or (source_url is not None and published_url is not None and (
+            not isinstance(published_url, str) or urljoin(source_url, published_url) != source_url
+        ))
     ):
         return None
     try:

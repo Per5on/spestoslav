@@ -252,3 +252,27 @@ The owner wrote:
 - The owner clarified that when a local „Моят магазин“ price is unavailable, the app must use the current official recommended promotional maximum wherever the brochure applies. Actual branch prices take precedence. The maximum carries its own label and campaign expiry.
 
 - The owner approved the updated alpha2M APK source with the „Моят магазин“ fallback. The scheduled price renewal and exact-commit checks are still required before packaging.
+
+## 28 November 2026 — fuel startup, grouped groceries and scanning
+
+The owner reported no initial fuel prices on the installed build and reiterated Fuelo as the online primary source. Initial fuel prices must be available from a cache or as dated indicative prices. Grocery comparisons must use cumulative product families such as „банани“ across origin and organic variants, while retaining package quantities and egg sizes. The owner also reported a valid scan with no catalogue result and asked for barcode, camera and upload verification. The current work preserves the signed build 019 and requires separate approval for a replacement APK.
+
+The owner then clarified that the comparison must cover every food family and technology product type, show all priced variants from eligible chains, and make an individual product easy to compare. The tomato example uses three variants from one chain and the router example keeps the distinct model names. A saved basket is optional. The candidate opens the comparison from a product card and leads with item prices and normalized grocery unit prices.
+
+The owner requested stable merchant colors and a modest increase to merchant-name text in the comparisons for „Храни“ and „Техника“. The owner moved „Горива“ to the first tab position and asked for prices before the first refresh. The candidate uses dated bundled and saved offers until a current price is available.
+
+The owner requested a refreshed handoff, development log and changelog. The updated checkpoint records the signed build, the follow-up candidate, current production coverage and the pending release checks.
+
+The owner requested removal of old, redundant repository branches and a naming proposal starting with the next APK. Removed 13 audited GitHub branches with a verified recovery bundle and proposed `0.6.0-alpha.1` for build `020`. [Cleanup and naming record](ACTIVITY_LOG.md#28-november-2026--branch-cleanup-and-next-apk-naming)
+
+The owner asked to gather the missing WebP thumbnails and add them to the dedicated database for visualization, then asked to resume the in-progress upload. The candidate now covers all 2,000 current grocery and technology entries with representative artwork. All 110 current database hashes passed readback, and the production manifest rollout remains open.
+
+The owner approved `0.6.0-alpha.1` as the next APK name (build `020`, Android version code `20`) and requested a feedback check. The browser form, API tests and isolated SMTP delivery passed. The live API reports feedback delivery unavailable. Production inbox delivery remains open. [Verification record](ACTIVITY_LOG.md#28-november-2026--apk-naming-approval-and-feedback-verification)
+
+The owner asked to be notified once testing finishes and the APK is ready for approval. The build 020 metadata and local release checks passed. Approval remains pending production verification and hosted checks on the exact candidate. [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+The owner supplied the scheduled renewal log showing a grocery readback timeout after successful publication. Later production reads found the five offers and both comparisons passed. Prepared and tested a focused retry fix for the public API verification step. [Renewal investigation](ACTIVITY_LOG.md#28-november-2026--scheduled-renewal-readback-timeout)
+
+The owner asked for explicit progress and next-action updates, including who owns the action and whether anything is needed from the owner. The instruction is now in `AGENTS.md`. The price readback fix is in PR #30 for hosted verification and rollout on `main`, ahead of a scheduled renewal check. [PR #30](https://github.com/Per5on/spestoslav/pull/30)
+
+The first scheduled renewal after the retry fix passed. Its logs and the later production readback confirmed all five newly published offers. The production candidate routes, feedback and exact-source hosted checks remain open for build 020. [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)

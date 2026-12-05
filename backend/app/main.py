@@ -1,14 +1,15 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
 from .db import get_db
-from .request_limits import limit_locality_search
+from .request_limits import client_address, limit_locality_search, request_limits
 from .grocery import GroceryGroup, GroceryIdentity
 from .technology import TechnologyIdentity
 from .barcodes import gtin_aliases
@@ -266,6 +267,53 @@ def product_by_barcode(barcode: str, db: Session = Depends(get_db)):
             image.image_url if (image := db.get(ProductImage, product.id)) else None
         ),
     )
+
+
+class BarcodeReferenceResponse(BaseModel):
+    name: str
+    brand: str
+    quantity: str
+
+
+def barcode_reference_request():
+    return httpx.get
+
+
+@app.get("/api/v1/products/barcode-reference/{barcode}", response_model=BarcodeReferenceResponse)
+def barcode_reference(barcode: str, request: Request, read_reference=Depends(barcode_reference_request)):
+    try:
+        aliases = gtin_aliases(barcode)
+    except ValueError:
+        raise HTTPException(422, "Invalid GTIN length or check digit") from None
+    # Open Food Facts allows 100 product lookups/minute per IP. Leave capacity
+    # for other users of the same egress IP and avoid retrying upstream errors.
+    request_limits.check("barcode-reference", 60, (client_address(request), 15), ("upstream", 60))
+    code = barcode.lstrip("0").zfill(8 if len(barcode) == 8 else 13)
+    # Open Food Facts uses EAN-13 for UPC-A and preserves genuine GTIN-14.
+    try:
+        response = read_reference(
+            f"https://world.openfoodfacts.org/api/v2/product/{code}",
+            params={"fields": "code,product_name,product_name_bg,brands,quantity"},
+            headers={"User-Agent": "Spestovnik (https://github.com/Per5on/spestoslav)"},
+            timeout=5,
+        )
+        if response.status_code == 404:
+            raise HTTPException(404, "Product reference not found")
+        response.raise_for_status()
+        payload = response.json()
+        product = payload.get("product") or {}
+        name = product.get("product_name_bg") or product.get("product_name") or ""
+        if (payload.get("status") != 1 or product.get("code") not in aliases
+                or not isinstance(name, str) or not name.strip()):
+            raise HTTPException(404, "Product reference not found")
+        brand, quantity = product.get("brands"), product.get("quantity")
+        return BarcodeReferenceResponse(
+            name=name.strip()[:200],
+            brand=brand.strip()[:160] if isinstance(brand, str) else "",
+            quantity=quantity.strip()[:80] if isinstance(quantity, str) else "",
+        )
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        raise HTTPException(503, "Product reference source unavailable") from None
 
 
 @app.get("/api/v1/stores", response_model=list[StoreBranchResponse])

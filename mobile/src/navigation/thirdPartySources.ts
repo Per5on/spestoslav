@@ -21,6 +21,7 @@ export const dataCredits: Credit[] = [
   { name: "Techmart", url: "https://techmart.bg/" },
   { name: "Technopolis", url: "https://www.technopolis.bg/" },
   { name: "KARAI Fuel Index", url: "https://karai.bg/fuel-prices/indeks", license: "CC BY 4.0", licenseUrl: cc + "by/4.0/" },
+  { name: "Open Food Facts", url: "https://world.openfoodfacts.org/", license: "ODbL", licenseUrl: "https://opendatacommons.org/licenses/odbl/1-0/" },
 ];
 
 export const storeCredits: Credit[] = [

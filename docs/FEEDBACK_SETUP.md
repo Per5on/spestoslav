@@ -13,3 +13,7 @@ Owner confirmed account/key setup is not yet complete. Keep unavailable state ho
 The app form submitted one synthetic message through the actual feedback API to a local SMTP receiver. The receiver verified authenticated STARTTLS, fixed recipient, supplied Reply-To and matching message body. The API returned 202 and the app displayed the acceptance message. The local receiver did not forward mail. The live availability endpoint still returns false. Use the existing Brevo HTTPS configuration with a verified sender and private Render key for the live inbox test.
 
 For each submission the user-entered address supplies Reply-To and the Brevo-verified address supplies From. All messages go to ivo77@duck.com. A two-user regression confirms the recipient stays fixed while Reply-To changes.
+
+## Follow-up verification — 28 November 2026
+
+The public availability endpoint returned HTTP 200 with `{"available":false}` at 18:16 Sofia time. All 13 feedback API tests passed, including the simulated Brevo acceptance and rejection paths. A separate API request returned HTTP 202 after an authenticated STARTTLS transfer to a loopback inbox. The receiver verified the fixed recipient, Reply-To and Bulgarian body with the phone omitted. Live sender configuration and final inbox delivery remain unverified. [Production availability](https://spestoslav-api.onrender.com/api/v1/feedback/availability)

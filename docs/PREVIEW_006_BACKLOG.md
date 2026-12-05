@@ -228,3 +228,19 @@ Historical006 scope follows; latest owner order above wins.
 - [ ] Activate licensed Fuelo chain data and verify current primary amounts for pairs with and without secondary coverage. Keep existing branch prices where available.
 - [ ] Compare the native and existing Android scan paths on the same device, including JS startup, first usable prices, barcode latency, unrecognized images and installed size.
 - [ ] Get explicit APK approval after verifying live price coverage, regression checks, and timing. [Verification and coverage](HYBRID_PREVIEW.md#26-november--pricing-and-approval-checkpoint)
+
+## 28 November — alpha2M fuel, grocery and scanning follow-up
+
+- [x] Restore live fuel prices for A95, diesel and LPG and verify locality-scoped readback.
+- [x] Prepare the bundled fuel reference and retain last-known chain prices after an empty refresh or connection failure. Prepare authenticated Fuelo chain averages with KARAI as a fallback.
+- [x] Group grocery comparison inputs, including entries already saved as exact products. Retain package sizes and use the cheapest eligible offer from each chain.
+- [x] Add live banana offers from T MARKET and BulMag and verify the two prices for Варна.
+- [x] Verify the four live exact GTINs and add an attributed Open Food Facts fallback for valid codes outside the catalogue.
+- [ ] Activate an eligible Fuelo key with publication permission and verify real prices for Бензин 98+ and Дизел +, including restarting offline with cached offers for both grades.
+- [ ] Review and roll out the combined fuel endpoint, publication readback retry and recurring fuel publisher. Verify a scheduled renewal through expiry with public readback and both live comparisons.
+- [ ] Confirm camera and barcode recognition, document-scanner fallback and authenticated multipart upload on a physical ARM Android device. Repeat against the same receipt on build 017 for comparison.
+- [ ] Obtain explicit APK approval for the revised candidate.
+- [x] Compare by product family from the catalogue as well as the saved list. Surface every priced variant, retain package size or model, and show the lowest comparable unit price. Verify three same-chain tomato offers and router grouping.
+- [ ] Expand eligible published prices across food families, technology models and retailers. Keep a variant's source identity separate so multiple offers from one chain are visible.
+- [x] Place „Горива“ first and give each merchant a stable, contrast-checked name color in both comparison categories.
+- [x] Bundle the reviewed startup offers and preserve recent saved offers during refresh gaps. Keep quote dates visible and give current prices priority.

@@ -1,14 +1,57 @@
+## Latest verified artifact — Preview007
+
+- App/runtime source `5a1abb0a76ecc41da4c46c00f49dc3c5e22778e0`; backend CI44149787804 and Android44149787807 passed. Final native log explicitly confirms decoded Food/Technology images and five fuel choices, ordered tabs, shared location, camera permission denial/preview, synthetic barcode-image decoding, language/About metadata. No fatal app exception asserted. This is not three complete release passes.
+- [Download artifact ZIP](https://github.com/Per5on/spestoslav/actions/runs/44149787807/artifacts/14360295033). Signed test APK `spestovnik-preview-007.apk`,75567529bytes, SHA256 `36cf2c5bb17d9021bc0bf7edd0989907f9017218fc6ea9b646b235a50e9312ba`.
+- Downloaded ZIP digest verified: `363266ab7a7125d1d1e91f5f04d8ec8193ede546854988eb063447236a527081`. Safely extracted to `/workspace/work/preview007-native-pass-03/`; embedded APK checksum matched; captured Android screenshot inspected. Prior attempts/artifacts preserved. Artifact expires17December2026; keep downloaded copy.
+- Optional local browser live visual aid was blocked by this environment's Chromium trust store (`ERR_CERT_AUTHORITY_INVALID`); no TLS validation was disabled and this is not counted as a passing browser/live test. Python HTTPS asset checks and actual Android gallery tests passed. Existing mock browser checks remain separate evidence.
+- No public release/tag or Google Play upload. Email intentionally disabled. Live-price/GTIN and successful real-account/private upload acceptance limitations below remain open.
+
+## Current recheck checkpoint — 17 November 2026
+
+Live evidence: API0.6, readiness,1000+1000 snapshots, five fuel labels, nine HTTPS images and credits passed. Sofia filtering returns46 grocery branches and zero technology/fuel branches; no fabricated local availability. Disabled feedback503; unauthenticated account/receipt access401; synthetic invalid sign-in401 (not successful account acceptance). Email intentionally excluded.
+
+- Owner explicitly authorized the APK without an email provider; keep delivery disabled.
+- App source `5a1abb0a76ecc41da4c46c00f49dc3c5e22778e0`: backend CI run44149787804 passed. Fresh Android run44149787807 is in progress; previous successful APK is retained.
+- Native checks now require decoded sample images in both Food and Technology, plus all five fuel labels; these passed on Android10. Do not weaken assertions to mask deployment or image failures.
+- Backend source `557d900819d5c7194f49402ac11e09b75f37010a`:100 PostgreSQL/OCR tests and both SQLAlchemy CI legs passed; merged via PR17 as `9ba223de25942d2c1e862b49a5ca93087f24d9c9`.
+- Found/fixed raw SQL transport doubling percent signs in two isolated trial product names. Versioned renderer now uses named-parameter dialect; tests cover all1000 source identities and repeated transport preserving existing flags/barcodes/aliases/brands. Shared import used corrected SQL only.
+- Actual shared sync is complete, repeatable, and contains no price or barcode inventions. Inventory PR15 remains separate.
+
+## Latest owner instruction: rerun checks and build without email
+
+Build authorized; email provider intentionally excluded from this preview and is NOT a build blocker. Keep FEEDBACK_DELIVERY_ENABLED=false. Preserve the provider adapter for later private setup; do not ask for keys now. Rerun and inspect actual tests/native artifacts, retain previous builds and report live data limitations. Source transport audit corrected two doubled-percent catalogue names on isolated validation only; versioned renderer/regressions now pass100PostgreSQL/OCR tests. API0.6readiness and catalogue sync must remain explicit; no live-price claims from metadata.
+
 # Спестовник — ongoing project handoff
 
-Updated: **27 November 2026 (Europe/Sofia)**. Project status: **ACTIVE**.
+Updated: **29 November 2026 (Europe/Sofia)**. Project status: **ACTIVE**.
 
 This is the continuing project. Read this checkpoint, `PROJECT_STATUS.md` and the newest `ACTIVITY_LOG.md` entry first; do not restart by rereading old conversations. Handoff files preserve continuity; they do not run a background coding process by themselves.
 
+### Approved naming for the next APK
 
+The owner approved `0.6.0-alpha.1` as the user-facing release name, `020` as the artifact sequence and `20` as Android's version code. The working tree applies the name and keeps the mixed Android package and both ARM ABIs independent of the label and branch. The workflow selects `spestovnik-0.6.0-alpha.1-arm64-v8a.apk` and `spestovnik-0.6.0-alpha.1-armeabi-v7a.apk`. Dry Android prebuild retained the application ID and signing certificate from build 019. Actual install-over verification requires the signed APK and an ARM phone. Packaging still requires explicit approval. [Owner decision](PROJECT_COMMUNICATION.md) · [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+**Build 020 readiness.** The database-backed backend suite, local mobile suite, all seven browser suites, Android dry prebuild, Android JavaScript export, and workflow lint passed. The scheduled renewal on the merged retry fix passed. The combined fuel, catalogue thumbnail and barcode-reference routes still returned HTTP 404 and feedback remained unavailable. Complete the production rollout and run hosted checks on the exact candidate before requesting APK approval. [Build 020 preflight](ACTIVITY_LOG.md#28-november-2026--build-020-preflight)
+
+**Feedback.** The production API reported `available: false` on 28 November. Isolated backend checks and authenticated STARTTLS delivery to a loopback receiver passed. Production delivery requires an enabled Brevo configuration with a verified sender, followed by a controlled inbox test. [Feedback setup](FEEDBACK_SETUP.md)
+
+**Scheduled renewal follow-up.** The first post-merge scheduled run passed on `5d31b4e` at 00:35 Sofia time on 29 November. The publisher wrote one grocery and four technology offers, verified all five by source, price and timestamp, and passed both comparison checks. A later live read found all five and passed both comparisons. [Scheduled run](https://github.com/Per5on/spestoslav/actions/runs/46197289501) · [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
+
+### 28 November 2026 — alpha2M continuation checkpoint
+
+**Signed Android build.** Build 019, app 0.5.12, package `bg.spestoslav.preview.hybrid`, passed on approved source `c86efb47bcc9e38af2059cfa70991e113d37d74d`. Both APKs passed signature, ABI, version and SHA-256 checks. The follow-up is in the local working tree on `fix/alpha2m-fuel-grocery-scan`, based on that commit. A replacement APK requires explicit approval. [Build run](https://github.com/Per5on/spestoslav/actions/runs/46054704600) · [ARM64 · 31,723,009 bytes](https://github.com/Per5on/spestoslav/actions/runs/46054704600/artifacts/15225414627) · [ARMv7 · 26,003,587 bytes](https://github.com/Per5on/spestoslav/actions/runs/46054704600/artifacts/15226930257)
+
+**Candidate changes.** The tab order is „Горива“, „Храни“, „Техника“, „Сравни цените“. Product-first comparison opens from a catalogue card or saved list and shows each priced variant and model from eligible local chains. Merchant names are slightly larger and use consistent colors in light and dark modes. Grocery comparisons show package prices and comparable unit prices. Dated startup prices appear before refresh, and current quotes take priority. Re-export the grocery and technology pack with `python scripts/export_startup_prices.py` when preparing an approved release. The barcode lookup uses the verified catalogue first and shows Open Food Facts matches as attributed references. [Changelog](../CHANGELOG.md#upcoming--alpha2m-follow-up)
+
+**Thumbnail pack.** The candidate maps all 2,000 catalogue entries to representative product artwork by category and source product code. All 110 current WebP hashes match the versions stored in `spestovnik_thumbnails`. Recheck the public manifest and its versioned URLs after the backend route rolls out. [Thumbnail record](ACTIVITY_LOG.md#28-november-2026--catalogue-thumbnail-pack)
+
+**Production readback at 14:19 Sofia time.** Readiness returned HTTP 200. The national feed served six grocery offers from two merchants, eleven technology offers from three merchants, and seventeen fuel offers from six chains for A95, diesel and LPG. The combined fuel route returned HTTP 404, so clients use the independent reads. The successful scheduled renewal on 27 November cleared the build 019 gate. The next observed scheduled run failed grocery API readback on a timeout. Direct publication restored coverage after earlier prices expired. The candidate renewal and retry changes await rollout. [Successful scheduled renewal](https://github.com/Per5on/spestoslav/actions/runs/46049263266) · [Overnight failure](https://github.com/Per5on/spestoslav/actions/runs/46100379800)
+
+**Verification and next action.** Local checks passed for 164 PostgreSQL-backed tests, Ruff, strict TypeScript, mobile tests, browser suites and Android JavaScript export. Browser tests also passed barcode decoding and authenticated receipt upload with Bulgarian OCR using controlled inputs. Review the publisher rollout first, then verify a new scheduled run and both live comparisons through expiry. Expand eligible retailer coverage and validate Бензин 98+ and Дизел + once authorized Fuelo access is available. Complete the build 017/019 comparison on the same physical ARM phone, including camera, document scan, private receipt upload and startup timing. [Activity log](ACTIVITY_LOG.md#28-november-2026--handoff-reconciliation-and-release-checkpoint) · [Open tasks](PREVIEW_006_BACKLOG.md#28-november--alpha2m-fuel-grocery-and-scanning-follow-up) · [Fuelo API](https://developers.fuelo.net/) · [Fuelo terms](https://bg.fuelo.net/about/privacy?lang=bg)
 
 ### 27 November 2026 — alpha2M and the live price feed
 
-The production publisher runs every four hours. The first live run served four grocery and six technology offers. The `alpha2M` source candidate uses build 019 and app 0.5.12. Before device acceptance, roll out the additive grocery catalogue metadata and obtain explicit approval for signed ARM APK packaging. Measuring native scanner and startup performance still requires a same-device comparison. [Current verification](PROJECT_STATUS.md#current-checkpoint--27-november-2026) · [Production refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
+The production publisher runs every four hours. The first live run served four grocery and six technology offers. The `alpha2M` source candidate uses build 019 and app 0.5.12. The additive grocery catalogue metadata went live before the signed ARM packaging. Measuring native scanner and startup performance still requires a same-device comparison. [Production refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
 
 ### 26 November 2026 — hybrid pricing recovery
 
@@ -436,6 +479,7 @@ python scripts/collect_karai_fuel_offers.py
 ```
 
 Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index under CC BY 4.0 in „За приложението → Трети страни“. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
+Burlex supplied 875 regular branch prices and Techmart supplied five online prices. Both use a 12-hour observation freshness window. KARAI supplied 17 indicative chain prices for A95, diesel and LPG across six chains. That source uses a 24-hour observation window. Credit KARAI Fuel Index in the UI under CC BY 4.0. A98+ and premium diesel remain uncovered by this feed. [Burlex official table](https://burlex.bg/kolkostruva/) · [KARAI methodology](https://karai.bg/fuel-prices/indeks#metodologiya)
 
 No recurring refresh is configured. Complete refresh scheduling, wider coverage and the remaining live workflow checks before requesting explicit beta APK approval.
 

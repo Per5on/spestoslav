@@ -1,0 +1,40 @@
+{
+  "observed_at": "2026-11-28T11:33:58.571Z",
+  "source": "https://karai.bg/fuel-prices/indeks",
+  "country": {
+    "petrol": 1.44,
+    "diesel": 1.78,
+    "lpg": 0.78
+  },
+  "chains": {
+    "eko": {
+      "petrol": 1.47,
+      "diesel": 1.8,
+      "lpg": 0.79
+    },
+    "lukoil": {
+      "petrol": 1.45,
+      "diesel": 1.78,
+      "lpg": 0.79
+    },
+    "omv": {
+      "petrol": 1.47,
+      "diesel": 1.79
+    },
+    "petrol": {
+      "petrol": 1.47,
+      "diesel": 1.81,
+      "lpg": 0.79
+    },
+    "rompetrol": {
+      "petrol": 1.47,
+      "diesel": 1.81,
+      "lpg": 0.78
+    },
+    "shell": {
+      "petrol": 1.46,
+      "diesel": 1.79,
+      "lpg": 0.79
+    }
+  }
+}

@@ -10,6 +10,9 @@ import { Text, Input, useUI } from "../ui";
 import { Button } from "../Action";
 import { useSession } from "./session";
 import { validGTIN } from "./barcode";
+
+type BarcodeReference = { name: string; brand: string; quantity: string };
+
 export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
   const { t, styles: s } = useUI(),
     session = useSession();
@@ -19,6 +22,7 @@ export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
     [barcode, setBarcode] = useState(""),
     [busy, setBusy] = useState(false),
     [found, setFound] = useState<Product | null>(null),
+    [reference, setReference] = useState<BarcodeReference | null>(null),
     [notice, setNotice] = useState<
       | ""
       | "invalidBarcode"
@@ -55,6 +59,7 @@ export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
     setBarcode(code);
     setCamera(false);
     setFound(null);
+    setReference(null);
     setSent(false);
     setNotice("");
     setBusy(true);
@@ -65,9 +70,21 @@ export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
         signal: abort.signal,
       });
       if (mounted.current) setFound(product);
-    } catch (e) {
-      if (mounted.current && !abort.signal.aborted)
-        setNotice(httpStatus(e) === 404 ? "unknownBarcode" : "searchError");
+    } catch (error) {
+      if (!mounted.current || abort.signal.aborted) return;
+      if (httpStatus(error) !== 404) {
+        setNotice("searchError");
+        return;
+      }
+      try {
+        const product = await api<BarcodeReference>("/api/v1/products/barcode-reference/" + code, {
+          signal: abort.signal,
+        }, 6500);
+        if (mounted.current && !abort.signal.aborted) setReference(product);
+      } catch (failure) {
+        if (mounted.current && !abort.signal.aborted)
+          setNotice(httpStatus(failure) === 404 ? "unknownBarcode" : "searchError");
+      }
     } finally {
       lock.current = false;
       if (mounted.current) setBusy(false);
@@ -160,6 +177,7 @@ export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
         onChangeText={(value) => {
           setBarcode(value);
           setFound(null);
+          setReference(null);
           setNotice("");
           setSent(false);
         }}
@@ -195,7 +213,19 @@ export function ScanScreen({ onAdd }: { onAdd: (p: Product) => boolean }) {
           />
         </View>
       )}
-      {notice === "unknownBarcode" &&
+      {reference && (
+        <View style={s.panel}>
+          <Text style={s.productName}>{reference.name}</Text>
+          {!!(reference.brand || reference.quantity) && (
+            <Text style={s.meta}>{[reference.brand, reference.quantity].filter(Boolean).join(" · ")}</Text>
+          )}
+          <Text style={s.meta}>{t("externalBarcode")}</Text>
+          <Button label="Open Food Facts" onPress={() => {
+            void Linking.openURL("https://world.openfoodfacts.org/product/" + barcode).catch(() => {});
+          }} />
+        </View>
+      )}
+      {(notice === "unknownBarcode" || reference) &&
         !sent &&
         (session.user ? (
           <Button

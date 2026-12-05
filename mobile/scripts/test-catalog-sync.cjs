@@ -43,7 +43,11 @@ const mockApi = {
 };
 const modules = { "@react-native-async-storage/async-storage": storageModule, "../api": mockApi };
 const schedule = load("priceSchedule", {});
-const catalogue = load("catalogData", { ...modules, "./cache": load("cache", modules), "./priceSchedule": schedule });
+const fuelReference = load("fuelReference", { "./fuelReference.json": { default: require("../src/catalog/fuelReference.json") } });
+const catalogue = load("catalogData", {
+  ...modules, "./cache": load("cache", modules), "./priceSchedule": schedule, "./fuelReference": fuelReference,
+  "./categoryPrices": load("categoryPrices", {}),
+});
 
 (async () => {
   const signal = new AbortController().signal;
@@ -74,6 +78,17 @@ const catalogue = load("catalogData", { ...modules, "./cache": load("cache", mod
   await assert.rejects(pricesResource.load(scope, signal, true, rows => { cached = rows; }), /unreachable/);
   assert.deepEqual(cached, [replacement]);
   const onlineKey = Array.from(saved.keys()).find(key => key.endsWith(":online:fuel"));
+  const retained = { ...offer, valid_until: new Date(Date.now() - 60000).toISOString() };
+  const cachedFuel = JSON.parse(saved.get(onlineKey));
+  saved.set(onlineKey, JSON.stringify({ ...cachedFuel, rows: [retained] }));
+  const { fuelDisplayOffers, fuelIds } = fuelReference;
+  assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
+    retained.valid_until.slice(0, 10));
+  assert(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && row.reference_date));
+  assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
+  fetchResult = async () => [];
+  assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
+  fetchResult = async () => { throw new Error("Server unreachable"); };
   const expired = JSON.parse(saved.get(onlineKey));
   expired.rows[0].valid_until = "2020-01-01";
   saved.set(onlineKey, JSON.stringify(expired));
@@ -105,11 +120,11 @@ const catalogue = load("catalogData", { ...modules, "./cache": load("cache", mod
     assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
     assert.equal(paths.length, earlier);
     time = Date.parse(reference.valid_until);
-    assert.deepEqual(await onlineResource.load(publishedScope, signal), []);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
     earlier = paths.length;
     const recovered = { ...reference, valid_until: "2026-11-27T19:00:00.000Z" };
     fetchResult = async () => [recovered];
-    assert.deepEqual(await onlineResource.load(publishedScope, signal), []);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
     assert.equal(paths.length, earlier);
     assert.deepEqual(await onlineResource.load(publishedScope, signal, true), [recovered]);
     assert.equal(paths.length, earlier + 1);
@@ -150,8 +165,10 @@ const catalogue = load("catalogData", { ...modules, "./cache": load("cache", mod
   assert.deepEqual(registered, { name: "spestovnik-catalog-sync", minimumInterval: 60 });
   paths.length = 0;
   assert.equal(await task(), 1);
-  assert.equal(paths.length, 10);
-  assert.equal(paths.filter(path => path.includes("locality_id=sofia")).length, 5);
+  // The scheduled task now also reads the category prices of the saved place (one extra grocery request).
+  assert.equal(paths.length, 11);
+  assert.equal(paths.filter(path => path.includes("locality_id=sofia")).length, 6);
+  assert.equal(paths.filter(path => path.startsWith("/api/v1/category-prices?locality_id=sofia")).length, 1);
   assert(Array.from(saved.values()).some(value => value.includes('"fuel_type":"petrol"')));
   console.log("Catalogue sync checks passed: scoped first paint, shared reads, outage fallback, offer expiry, local reset and scheduled Android task.");
 })().catch(error => {
