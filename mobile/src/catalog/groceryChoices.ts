@@ -8,7 +8,7 @@ const units: Record<string, string> = {
   л: "л", l: "л", бр: "бр.", pcs: "бр.", unit: "бр.", units: "бр.",
 };
 
-function measure(product: Product) {
+export function groceryMeasure(product: Product) {
   // A multipack total does not make it equivalent to a single package.
   if (/\d\s*[xх×]\s*\d/iu.test(product.name)) return;
   const quantity = Number(product.package_quantity);
@@ -26,27 +26,40 @@ function measure(product: Product) {
       return [Number(amount.replace(",", ".")), units[foundUnit]] as const;
     }
   }
+  if (product.group_code === "produce" && !product.package && !product.package_quantity &&
+      /(?<!\p{L})(?:кг|kg)(?!\p{L})/iu.test(product.name)) return [1, "кг"] as const;
+}
+
+export function groceryFamilyLabel(product: Product) {
+  const source = product.source_category?.trim() ?? "";
+  const name = product.name.normalize("NFKC").trim();
+  const bananas = /^банани(?:\s|$)/iu.test(source) ||
+    (product.group_code === "produce" &&
+      /^(?:(?:био|малки|мини|дребни|органични)\s+)*банани(?=$|[^\p{L}])/iu.test(name));
+  if (bananas) return "Банани";
+  if (/^яйца(?:\s|$)/iu.test(name)) {
+    const size = /(?:^|\s)(?:размер\s+)?(xl|l|m|м|s|с)(?=\s|$)/iu.exec(name)?.[1]?.toUpperCase();
+    if (size) return "Яйца размер " + ({ М: "M", С: "S" }[size] ?? size);
+  }
+  if (!source) return;
+  const label = source.split(/\s+(?:от\s+(?=\d)|за\s+(?=\d)|\d+[.,]?\d*\s*(?:кг|гр|г|мл|л)(?![а-я]))/u)[0]
+    .replace(/[,\s]+$/u, "");
+  return product.group_code === "produce" ? label.split(",")[0].trim() : label;
+}
+
+export function comparableGroceryMeasure(product: Product) {
+  return groceryMeasure(product) ??
+    (groceryFamilyLabel(product) === "Банани" && !/\d/u.test(product.name) &&
+      !product.package && !product.package_quantity ? [1, "кг"] as const : undefined);
 }
 
 function family(product: Product) {
-  const source = product.source_category?.trim() ?? "";
-  const name = product.name;
-  const amount = measure(product);
-  if (!amount) return;
-  let label = "";
-  if (/^банани(?:\s|$)/iu.test(source) || /^(?:(?:био|малки|мини|дребни|органични)\s+)*банани(?=$|[^\p{L}])/iu.test(name)) {
-    label = "Банани";
-  } else if (/^яйца(?:\s|$)/iu.test(name)) {
-    const size = /(?:^|\s)(?:размер\s+)?(xl|l|m|м|s|с)(?=\s|$)/iu.exec(name)?.[1]?.toUpperCase();
-    if (size && amount[1] === "бр.") label = "Яйца размер " + ({ М: "M", С: "S" }[size] ?? size);
-  } else if (source && !/^(?:Каша|Колбаси|Риба|Чай|Адаптирани млека|Минерална вода|Спагети)/iu.test(source)) {
-    label = source.split(/\s+(?:от\s+(?=\d)|за\s+(?=\d)|\d+[.,]?\d*\s*(?:кг|гр|г|мл|л)(?![а-я]))/u)[0]
-      .replace(/[,\s]+$/u, "");
-    // Keep percentages in dairy and other groceries where the label alone lacks them.
-    const strength = name.match(/\d+(?:[.,]\d+)?\s*%/u)?.[0];
-    if (strength) label += " " + strength.replace(/\s+/g, "").replace(",", ".");
-  }
-  if (!label) return;
+  const amount = comparableGroceryMeasure(product);
+  let label = groceryFamilyLabel(product);
+  if (!amount || !label || /^(?:Каша|Колбаси|Риба|Чай|Адаптирани млека|Минерална вода|Спагети)/iu.test(label)) return;
+  if (/^яйца(?:\s|$)/iu.test(label) && amount[1] !== "бр.") return;
+  const strength = product.name.match(/\d+(?:[.,]\d+)?\s*%/u)?.[0];
+  if (strength) label += " " + strength.replace(/\s+/g, "").replace(",", ".");
   const [quantity, unit] = amount;
   const canonicalAmount = unit === "кг" || unit === "л" ? quantity * 1000 : quantity;
   const canonicalUnit = unit === "кг" ? "г" : unit === "л" ? "мл" : unit;
@@ -57,29 +70,19 @@ function family(product: Product) {
   };
 }
 
-export function groupGroceryChoices(products: Product[], offers: ComparableOffer[], now = Date.now()) {
+export function groupGroceryChoices(products: Product[], offers: ComparableOffer[]) {
   const definitions = new Map(products.flatMap(product => {
     if (product.category_code !== "groceries" || product.is_demo) return [];
     const match = family(product);
     if (!match) return [];
-    const variant = JSON.stringify([match.key, product.name.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ")]);
-    return [[product.id, { ...match, variant }] as const];
+    return [[product.id, match] as const];
   }));
-  const retailers = new Map<string, Set<string>>();
-  for (const offer of offers) {
-    const match = definitions.get(offer.product_id);
-    if (!match || !(Date.parse(offer.valid_until) > now) ||
-        !Number.isFinite(Number(offer.price_eur)) || Number(offer.price_eur) <= 0) continue;
-    const chains = retailers.get(match.variant) ?? new Set<string>();
-    chains.add(offer.retailer_code);
-    retailers.set(match.variant, chains);
-  }
 
   const choices = new Map<string, Product>();
   const aliases = new Map<string, string>();
   const visible = products.flatMap(product => {
     const match = definitions.get(product.id);
-    if (!match || (retailers.get(match.variant)?.size ?? 0) > 2) return [product];
+    if (!match) return [product];
     const id = prefix + match.key;
     aliases.set(product.id, id);
     const existing = choices.get(id);

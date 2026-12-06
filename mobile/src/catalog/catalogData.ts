@@ -2,7 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, API_BASE_URL, httpStatus } from "../api";
 import { loadProducts } from "./cache";
 import { publishedPriceWindow } from "./priceSchedule";
+import { cachedFuelAge, fuelOfferKey } from "./fuelReference";
 import type { OnlinePrice, Price, Product, Retailer, Store } from "./model";
+import { flattenCategoryPrices, type CategoryOfferRow, type CategoryPricesResponse } from "./categoryPrices";
 
 const categories = ["groceries", "technology", "fuel"] as const;
 export type Category = typeof categories[number];
@@ -26,8 +28,10 @@ async function allPages<T>(path: string, signal: AbortSignal, pageSize = 500): P
 function catalogResource<T>(
   slot: string,
   fetchRows: (scope: Scope, signal: AbortSignal) => Promise<T[]>,
-  prepare: (rows: T[], savedAt: number, now: number) => T[] = rows => rows,
+  prepare: (rows: T[], savedAt: number, now: number, scope: Scope) => T[] = rows => rows,
   maxAge = day,
+  retainMissing?: (fresh: T[], previous: T[], scope: Scope) => T[],
+  isCurrent = (_row: T, _now: number) => true,
 ) {
   const pending = new Map<string, Promise<T[]>>();
   const latest = new Map<string, Promise<T[]>>();
@@ -56,7 +60,7 @@ function catalogResource<T>(
           if (candidate?.localityId === scope.localityId &&
               Number.isFinite(candidate.savedAt) && candidate.savedAt <= now &&
               now - candidate.savedAt < maxAge && Array.isArray(candidate.rows)) {
-            const rows = prepare(candidate.rows, candidate.savedAt, now);
+            const rows = prepare(candidate.rows, candidate.savedAt, now, scope);
             saved = { ...candidate, rows };
             if (rows.length !== candidate.rows.length) force = true;
             if (!signal.aborted && startedIn === generation) onCached(rows);
@@ -69,9 +73,10 @@ function catalogResource<T>(
       const now = Date.now();
       if (saved) {
         const checkedAt = saved.checkedAt ?? saved.savedAt;
-        const reusable = scheduled && saved.rows.length > 0
+        const reusable = scheduled && saved.rows.some(row => isCurrent(row, now))
           ? publishedPriceWindow(checkedAt) === publishedPriceWindow(now)
-          : !force && now - checkedAt < freshFor;
+          : !force && now - checkedAt < freshFor &&
+            !(scheduled && saved.rows.some(row => isCurrent(row, checkedAt)));
         if (reusable) return saved.rows;
       }
 
@@ -86,12 +91,14 @@ function catalogResource<T>(
         const started = fetchRows(scope, controller.signal).then(async rows => {
           if (controller.signal.aborted) throw new Error("Catalogue refresh timed out");
           const savedAt = Date.now();
-          const prepared = prepare(rows, savedAt, savedAt);
+          const prepared = prepare(rows, savedAt, savedAt, scope);
           const snapshot: Snapshot<T> = { localityId: scope.localityId, savedAt, rows: prepared };
+          if (previous && retainMissing) snapshot.rows = retainMissing(
+            prepared, prepare(previous.rows, previous.savedAt, savedAt, scope), scope);
           if (scheduled && !prepared.length && previous?.rows.length) {
             // A publisher gap should not erase still-valid local prices.
             snapshot.savedAt = previous.savedAt;
-            snapshot.rows = prepare(previous.rows, previous.savedAt, savedAt);
+            snapshot.rows = prepare(previous.rows, previous.savedAt, savedAt, scope);
             snapshot.checkedAt = savedAt;
           }
           const raw = JSON.stringify(snapshot);
@@ -110,8 +117,8 @@ function catalogResource<T>(
         latest.set(key, started);
         request = started;
       }
-      return scheduled ? request.catch(error => {
-        const retained = saved && prepare(saved.rows, saved.savedAt, Date.now());
+      return scheduled || slot === "stores" || slot === "category" || (scope.category === "fuel" && retainMissing) ? request.catch(error => {
+        const retained = saved && prepare(saved.rows, saved.savedAt, Date.now(), scope);
         if (retained?.length) return retained;
         throw error;
       }) : request;
@@ -138,7 +145,7 @@ let fuelSnapshotUnavailableUntil = 0;
 async function fuelSnapshotField<K extends "products" | "stores" | "prices" | "online">(
   field: K, scope: Scope, signal: AbortSignal,
 ): Promise<FuelSnapshot[K] | undefined> {
-  if (scope.category !== "fuel" || Date.now() < fuelSnapshotUnavailableUntil) return;
+  if (scope.category !== "fuel" || !scope.localityId || Date.now() < fuelSnapshotUnavailableUntil) return;
   const localityId = scope.localityId;
   let request = fuelRequests.get(localityId);
   if (!request) {
@@ -200,11 +207,28 @@ export const onlineResource = catalogResource<OnlinePrice>("online",
   (rows, _savedAt, now) => rows.flatMap(row => {
     if (row?.price_scope !== "NATIONAL_ONLINE" || typeof row.product_id !== "string" ||
         typeof row.retailer_code !== "string" || !Number.isFinite(Number(row.price_eur)) ||
-        Number(row.price_eur) <= 0 || !(Date.parse(row.valid_until) > now)) return [];
-    const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope } = row;
-    return [{ product_id, retailer_code, price_eur, valid_until, source_reference, price_scope }];
+        Number(row.price_eur) <= 0 ||
+        !(Date.parse(row.valid_until) > now - cachedFuelAge)) return [];
+    const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope, observed_at } = row;
+    return [{ product_id, retailer_code, price_eur, valid_until, price_scope,
+      ...(source_reference ? { source_reference } : {}), ...(observed_at ? { observed_at } : {}) }];
   }),
+  cachedFuelAge,
+  (fresh, previous, { category }) => {
+    if (category !== "fuel") return fresh;
+    const keys = new Set(fresh.map(fuelOfferKey));
+    return [...fresh, ...previous.filter(row => !keys.has(fuelOfferKey(row)))];
+  },
+  (row, now) => Date.parse(row.valid_until) > now,
 );
+
+// Lowest retailer prices per basket category (kolkostruva.bg). The last download stays usable for a year and is
+// kept when a refresh fails, so the most recent prices are always shown.
+export const categoryPricesResource = catalogResource<CategoryOfferRow>("category", async ({ localityId }, signal) => {
+  if (!localityId) return [];
+  return flattenCategoryPrices(await api<CategoryPricesResponse>(
+    `/api/v1/category-prices?locality_id=${encodeURIComponent(localityId)}`, { signal }));
+}, rows => rows, 400 * day);
 
 export const fuelChainsResource = catalogResource<Retailer>("retailers", async ({ category }, signal) => {
   const result = await api<{ retailers: Retailer[] }>(`/api/v1/catalog?category_code=${category}`, { signal });
@@ -221,10 +245,11 @@ async function refreshCategory(
   if (category !== "fuel") {
     reads.push(onlineResource.load({ category, localityId: "" }, signal));
   } else if (!localityId) {
-    reads.push(fuelChainsResource.load(scope, signal));
+    reads.push(fuelChainsResource.load(scope, signal), onlineResource.load(scope, signal, force));
   }
   if (localityId) {
     reads.push(storesResource.load(scope, signal));
+    if (category === "groceries") reads.push(categoryPricesResource.load(scope, signal, force));
     if (category === "fuel") {
       reads.push(pricesResource.load(scope, signal), onlineResource.load(scope, signal));
     }
@@ -246,5 +271,5 @@ export async function warmOtherCatalogs(category: Category, localityId: string |
 }
 
 export async function clearLocalCatalogs() {
-  await Promise.all([storesResource.clear(), pricesResource.clear(), onlineResource.clear()]);
+  await Promise.all([storesResource.clear(), pricesResource.clear(), onlineResource.clear(), categoryPricesResource.clear()]);
 }

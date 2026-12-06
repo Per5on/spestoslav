@@ -1,11 +1,11 @@
 const base = require("./app.json").expo;
 const preview = require("./preview.json");
-const { validLabel, isMixedLabel } = require("./scripts/preview-label.cjs");
+const { validLabel, androidVariant, prerelease } = require("./scripts/preview-label.cjs");
 if (!/^[0-9]{3}$/.test(preview.sequence) || Number(preview.sequence) < 1)
   throw new Error("Invalid preview sequence");
 if (preview.label !== undefined && !validLabel(preview.label))
   throw new Error("Invalid preview label");
-if (!/^\d+\.\d+\.\d+$/.test(preview.version))
+if (!/^\d+\.\d+\.\d+$/.test(preview.version) && !prerelease.test(preview.version))
   throw new Error("Invalid app version");
 // Local dry builds can vary one packaging setting at a time.
 const dryAbi = process.env.SPESTOVNIK_DRY_ANDROID_ABI;
@@ -19,7 +19,7 @@ module.exports = {
   version: preview.version,
   android: {
     ...base.android,
-    package: isMixedLabel(preview.label) ? `${base.android.package}.hybrid` : base.android.package,
+    package: androidVariant(preview) === "hybrid" ? `${base.android.package}.hybrid` : base.android.package,
     versionCode: Number(preview.sequence),
   },
   plugins: base.plugins.map(plugin => {

@@ -1,10 +1,23 @@
 # Спестовник changelog
 
-This lists the recorded Android previews and pre-alpha and beta candidates through build 017. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
+This lists the recorded Android previews and upcoming fixes. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
 
-## alpha2M · second mixed-architecture alpha · candidate 019 · app 0.5.12
+## Upcoming · alpha2M follow-up
 
-- Follow-up candidate for „Моят магазин“ uses the current brochure's labelled promotional maximum for a listed branch with no local selling price. Local prices take precedence and brochure prices expire with the campaign. The initial exact catalogue match is Deutsche Markenbutter 250 g at €1.69 through 6 December 2026.
+The approved release name is `0.6.0-alpha.1` (build `020`, Android version code `20`). The local candidate is based on build 019. Verified locally with 164 backend tests, mobile and browser checks, and Android JavaScript export. Replacement APK approval and device acceptance are pending. [Development log](docs/ACTIVITY_LOG.md#28-november-2026--handoff-reconciliation-and-release-checkpoint)
+
+- Give all 2,000 grocery and technology catalogue entries representative artwork keyed by source product code. The 160 × 140 WebP pack is bundled for offline visibility and mirrored in the thumbnail database.
+- Move „Горива“ to the first tab position. Use stable, slightly larger merchant colors in each grocery and technology offer, with separate contrast-checked colors for light and dark modes.
+- Bundle dated grocery and technology prices for the first offline launch. Keep recent saved prices through refresh gaps and give current quotes priority. The initial bundle includes the reviewed JAR Computers price for the TP-Link TL-WR820N.
+- Show dated fuel estimates from the bundled snapshot on a cold start. Refresh from published online prices, retain last-known chain estimates through short outages, and keep individual station prices where available. Prepared Fuelo's authenticated chain feed as primary and the KARAI fallback for supported grades.
+- Compare one product family directly from a catalogue card in „Храни“ or „Техника“. List the priced variants from each eligible chain, retain package sizes and model names, and highlight the lowest comparable amount. Grocery rows show the package price and the normalized unit price where known. Added direct T MARKET and BulMag banana prices and Techmart router prices.
+- Look up valid barcodes in the verified catalogue first and Open Food Facts second. External identities appear with attribution and can be submitted for review.
+
+## alpha2M · second mixed-architecture alpha · build 019 · app 0.5.12
+
+- Signed and verified separate ARM64 and ARMv7 internal APKs from `c86efb47bcc9e38af2059cfa70991e113d37d74d` after scheduled renewal and hosted mobile verification passed. [Android build](https://github.com/Per5on/spestoslav/actions/runs/46054704600) · [Scheduled renewal](https://github.com/Per5on/spestoslav/actions/runs/46049263266)
+
+- „Моят магазин“ uses the current brochure's labelled promotional maximum for a listed branch with no local selling price. Local prices take precedence and brochure prices expire with the campaign. The initial exact catalogue match is Deutsche Markenbutter 250 g at €1.69 through 6 December 2026.
 
 - In the grocery candidate, variants carried by up to two chains can appear under one descriptive name. Package quantities and egg sizes remain separate. Each retailer quote uses its lowest eligible published offer.
 - Selecting a suggestion shows the exact product in „Храни“ or „Техника“. Enter shows all matches. Basket actions stay on catalogue cards.

@@ -14,8 +14,11 @@ from sqlalchemy.orm import Session
 from .auth import admin_user, current_user
 from .db import get_db
 from .models import (
+    CategoryPriceObservation,
     Category,
+    KolkostruvaCategory,
     Locality,
+    LocalityEkatte,
     PriceObservation,
     Product,
     Retailer,
@@ -416,6 +419,54 @@ def national_offers(
         }
         for o in rows
     ]
+
+
+@router.get("/category-prices")
+def category_prices(locality_id: UUID, db: Session = Depends(get_db)):
+    """Lowest retailer prices per basket category (kolkostruva.bg) for one locality.
+
+    Only the latest observation per retailer and category is kept, and every offer carries its own
+    observed_on so the app can show how old a cached price is. A locality without a registered EKATTE
+    code, or with no data, returns an empty list rather than an error.
+    """
+    ekatte = db.scalar(
+        select(LocalityEkatte.ekatte_code).where(LocalityEkatte.locality_id == locality_id)
+    )
+    categories = {}
+    if ekatte is not None:
+        rows = db.execute(
+            select(CategoryPriceObservation, KolkostruvaCategory.label)
+            .join(
+                KolkostruvaCategory,
+                KolkostruvaCategory.category_code == CategoryPriceObservation.category_code,
+            )
+            .where(CategoryPriceObservation.ekatte_code == ekatte)
+            .order_by(
+                CategoryPriceObservation.category_code,
+                CategoryPriceObservation.price_eur,
+                CategoryPriceObservation.retailer_code,
+            )
+        ).all()
+        for row, label in rows:
+            entry = categories.setdefault(
+                row.category_code,
+                {"category_code": row.category_code, "label": label, "offers": []},
+            )
+            entry["offers"].append(
+                {
+                    "retailer_code": row.retailer_code,
+                    "price_eur": str(row.price_eur),
+                    "promo_price_eur": None if row.promo_price_eur is None else str(row.promo_price_eur),
+                    "item_count": row.item_count,
+                    "observed_on": row.observed_on.isoformat(),
+                    "source": row.source,
+                }
+            )
+    return {
+        "locality_id": str(locality_id),
+        "ekatte_code": ekatte,
+        "categories": list(categories.values()),
+    }
 
 
 @router.get("/prices/history")

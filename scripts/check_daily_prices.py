@@ -2,6 +2,7 @@
 """Check approved public price sources and emit a count and freshness report."""
 
 import argparse
+from collections import defaultdict
 from datetime import datetime, timezone
 import json
 
@@ -11,7 +12,7 @@ import collect_karai_fuel_offers as karai
 import collect_techmart_offers as techmart
 import collect_storefront_offers as storefront
 
-TECHMART_SKUS = ("46637", "43832", "43957", "46638", "45769")
+TECHMART_SKUS = ("46637", "43832", "43957", "46638", "45769", "18860", "2678", "333", "15720")
 SOURCE_ERRORS = (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError)
 
 
@@ -27,6 +28,7 @@ def product_offers(category, client, failed_sku):
             for sku in TECHMART_SKUS:
                 failed_sku(sku)
         yield from storefront.collect("ardes", client, failed_sku)
+        yield from storefront.collect("jar_computers", client, failed_sku)
 
 
 def check(category, client):
@@ -35,9 +37,16 @@ def check(category, client):
         rows = list(product_offers(category, client, failed.append))
         if not rows:
             raise ValueError("No usable online offers")
+        retailers_by_product = defaultdict(set)
+        for row in rows:
+            retailers_by_product[row["code"]].add(row["retailer"])
         return {
             "retailers": sorted({row["retailer"] for row in rows}),
             "count": len(rows), "failed_skus": failed,
+            "multi_retailer_products": {
+                code: sorted(retailers) for code, retailers in sorted(retailers_by_product.items())
+                if len(retailers) >= 2
+            },
         }
     response = client.get(karai.API)
     response.raise_for_status()

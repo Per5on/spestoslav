@@ -21,7 +21,7 @@ with sync_playwright() as playwright:
     toolbar = page.get_by_test_id("catalog-toolbar")
     expect(tabs).to_have_count(4, timeout=30000)
     assert [tab.get_attribute("aria-label") for tab in tabs.all()] == [
-        "Храни", "Техника", "Горива", "Сравни цените",
+        "Горива", "Храни", "Техника", "Сравни цените",
     ]
 
     def geometry(fuel=False):
@@ -86,7 +86,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Отказ", exact=True).click(position={"x": 5, "y": 5})
     expect(page.get_by_role("menu")).to_have_count(0)
     page.screenshot(path=args.output_dir / "food.png")
-    tabs.nth(1).click()
+    page.get_by_role("tab", name="Техника", exact=True).click()
     geometry()
     expect(page.get_by_test_id("thumbnail-loaded-demo-laptop")).to_be_visible(timeout=20000)
     groups = page.get_by_test_id("category-groups")
@@ -108,7 +108,7 @@ with sync_playwright() as playwright:
     expect(menu).to_have_count(0)
     expect(overflow).to_have_attribute("aria-expanded", "false")
     page.screenshot(path=args.output_dir / "technology.png")
-    tabs.nth(2).click()
+    page.get_by_role("tab", name="Горива", exact=True).click()
     geometry(fuel=True)
     assert [radio.get_attribute("aria-label") for radio in toolbar.get_by_role("radio").all()] == [
         "Бензин 95", "Бензин 98+", "Дизел", "Дизел +", "Автогаз",
@@ -125,9 +125,9 @@ with sync_playwright() as playwright:
         page.evaluate("""language => localStorage.setItem(
             "spestovnik-preferences", JSON.stringify({language, fontScale: 1.3}))""", language)
         page.reload()
-        for index in range(3):
+        for index in (1, 2, 0):
             tabs.nth(index).click()
-            geometry(fuel=index == 2)
+            geometry(fuel=index == 0)
         if language == "bg":
             page.screenshot(path=args.output_dir / "fuel-narrow.png")
     page.evaluate("""localStorage.setItem("spestovnik-preferences",

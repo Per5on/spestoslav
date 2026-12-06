@@ -42,9 +42,13 @@ export type OnlinePrice = {
   valid_until: string;
   source_reference?: string;
   price_scope: "NATIONAL_ONLINE";
+  observed_at?: string;
+  reference_date?: string;
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
-  price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM";
+  price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM" | "CATEGORY_LOWEST";
+  branch_address?: string;
+  category_label?: string;
 };
 
 export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.now()): ComparableOffer[] {
@@ -61,6 +65,23 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
   });
 }
 
+export function groceryBranchOffers(rows: Price[], stores: Store[], online: ComparableOffer[], now = Date.now()): ComparableOffer[] {
+  const branches = new Map(stores.map(store => [store.id, store]));
+  const currentOnline = new Set(online.filter(row => !row.reference_date && Date.parse(row.valid_until) > now)
+    .map(row => JSON.stringify([row.retailer_code, row.product_id])));
+  const local = rows.flatMap((row): ComparableOffer[] => {
+    if (row.source !== "KZP_OPEN_ARCHIVE" || !row.expires_at ||
+        !(Date.parse(row.verified_at) <= now && Date.parse(row.expires_at) > now) ||
+        !Number.isFinite(row.price_eur) || row.price_eur <= 0) return [];
+    const branch = branches.get(row.branch_id);
+    if (!branch?.retailer_code || branch.retailer_code === "moyat_magazin" ||
+        currentOnline.has(JSON.stringify([branch.retailer_code, row.product_id]))) return [];
+    return [{ product_id: row.product_id, retailer_code: branch.retailer_code, price_eur: String(row.price_eur),
+      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address }];
+  });
+  return [...moyatMagazinOffers(rows, stores, now), ...local];
+}
+
 export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[], now = Date.now()) {
   const retailers = stores && new Set(stores.map(store => store.retailer_code));
   const products = new Map<string, number>();
@@ -68,28 +89,37 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
   for (const row of offers) {
     const price = Number(row.price_eur);
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || !(Date.parse(row.valid_until) > now)) continue;
+        !Number.isFinite(price) || price <= 0 || (!row.reference_date && !(Date.parse(row.valid_until) > now))) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousMaximum = previous?.price_scope === "PROMOTIONAL_MAXIMUM";
-    if (!previous || (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur))) {
+    const reference = Boolean(row.reference_date);
+    const previousReference = Boolean(previous?.reference_date);
+    if (!previous || (previousReference !== reference ? !reference :
+      (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur)))) {
       chain.set(row.product_id, row);
     }
     chains.set(row.retailer_code, chain);
   }
   const promotionalMaxima = new Set<string>();
+  const referenceDates = new Map<string, string>();
   chains.forEach(chain => chain.forEach((row, id) => {
     const price = Number(row.price_eur);
     const previous = products.get(id) ?? Infinity;
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
-    if (price < previous || (price === previous && !maximum)) {
+    const previousReference = referenceDates.has(id);
+    const reference = Boolean(row.reference_date);
+    if (!products.has(id) || (previousReference !== reference ? !reference :
+      price < previous || (price === previous && !maximum))) {
       products.set(id, price);
+      if (row.reference_date) referenceDates.set(id, row.reference_date);
+      else referenceDates.delete(id);
       if (maximum) promotionalMaxima.add(id);
       else promotionalMaxima.delete(id);
     }
   }));
-  return { products, chains, promotionalMaxima };
+  return { products, chains, promotionalMaxima, referenceDates };
 }
 
 type OnlineQuoteItem = {
