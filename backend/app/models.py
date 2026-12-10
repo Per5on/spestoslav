@@ -1,13 +1,16 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Index,
     ForeignKey,
+    Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -48,6 +51,64 @@ class Locality(Base):
     __table_args__ = (
         UniqueConstraint("source", "source_id", name="uq_inhabited_locality_source"),
         Index("ix_localities_name_lower", func.lower(name)),
+    )
+
+
+class LocalityEkatte(Base):
+    __tablename__ = "locality_ekatte"
+    locality_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inhabited_localities.id"), primary_key=True
+    )
+    ekatte_code: Mapped[str] = mapped_column(String(5), nullable=False)
+    source_reference: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_as_of: Mapped[date] = mapped_column(Date, nullable=False)
+    __table_args__ = (
+        UniqueConstraint("ekatte_code", name="uq_locality_ekatte_code"),
+        CheckConstraint("length(ekatte_code) = 5", name="ck_locality_ekatte_length"),
+    )
+
+
+class KolkostruvaCategory(Base):
+    """Basket category number used by kolkostruva.bg, with the app's category label."""
+
+    __tablename__ = "kolkostruva_categories"
+    category_code: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    label: Mapped[str] = mapped_column(String(300), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("label", name="uq_kolkostruva_category_label"),
+        CheckConstraint("category_code > 0", name="ck_kolkostruva_category_positive"),
+    )
+
+
+class CategoryPriceObservation(Base):
+    """Lowest shelf and promo price of one retailer in one settlement for one basket category.
+
+    Only the latest observation is kept per key; observed_on tells how old it is.
+    """
+
+    __tablename__ = "category_price_observations"
+    retailer_code: Mapped[str] = mapped_column(
+        ForeignKey("catalog_retailers.code"), primary_key=True
+    )
+    ekatte_code: Mapped[str] = mapped_column(String(5), primary_key=True)
+    category_code: Mapped[int] = mapped_column(
+        ForeignKey("kolkostruva_categories.category_code"), primary_key=True
+    )
+    price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    promo_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    item_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    observed_on: Mapped[date] = mapped_column(Date, nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(80), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
+    )
+    __table_args__ = (
+        CheckConstraint("price_eur > 0", name="ck_category_price_positive"),
+        CheckConstraint(
+            "promo_price_eur IS NULL OR promo_price_eur > 0", name="ck_category_promo_positive"
+        ),
+        CheckConstraint("item_count > 0", name="ck_category_items_positive"),
+        CheckConstraint("length(ekatte_code) = 5", name="ck_category_ekatte_length"),
+        Index("category_price_by_place", "ekatte_code", "observed_on"),
     )
 
 
