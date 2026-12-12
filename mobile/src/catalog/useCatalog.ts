@@ -1,3 +1,4 @@
+import { missingMiniBranches } from "./minimart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { MessageKey } from "../i18n";
@@ -170,6 +171,12 @@ export function useCatalog(
     };
   }, [warm, category, localityId]);
 
+  const stores = useMemo(() => {
+    const rows = data?.stores ?? noStores;
+    return !demo && localityId && category === "groceries"
+      ? [...rows, ...missingMiniBranches(rows, localityId)] : rows;
+  }, [data?.stores, demo, localityId, category]);
+
   const real = products[category]?.rows.length ? products[category].rows :
     category === "fuel" ? noProducts : startupCatalogue(category, demo).products;
   const visibleProducts = useMemo(() => demo && category !== "fuel"
@@ -183,7 +190,7 @@ export function useCatalog(
     products: visibleProducts,
     loading: category !== "fuel" && !products[category] && visibleProducts.length === 0 && !loaded,
     error,
-    stores: data?.stores ?? noStores,
+    stores,
     prices: data?.prices ?? noPrices,
     categoryPrices: data?.categoryPrices ?? noCategoryRows,
     online: (category === "fuel" && localityId ? data?.online : published[category]) ?? noOnline,
@@ -192,6 +199,7 @@ export function useCatalog(
       (!data?.stores || (category === "fuel" && includePrices && (!data.prices || !data.online)) ||
         (category === "fuel" && !products.fuel)),
     storeError,
+    pricesLoading: includePrices && !loaded,
     fuelLoading: Boolean(localityId) && !loaded,
     revision,
     refreshing,

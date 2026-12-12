@@ -27,6 +27,7 @@ function OfferRow({ row, prices, units }: {
             <Text testID="comparison-merchant" style={{
               fontSize: 13, fontWeight: "600", color: merchantInk(row.retailerCode, dark),
             }}>{row.retailerName}</Text>
+            {row.online ? " · Online" : ""}
             {row.packageLabel ? ` · ${row.packageLabel}` : ""}
           </Text>
         </View>

@@ -1,0 +1,116 @@
+{
+  "32010": {
+    "locality_id": "2b4c0603-d235-4d8d-b3b4-6458f93549ca",
+    "locality_name": "Ивайло",
+    "municipality": "Пазарджик",
+    "region": "Пазарджик"
+  },
+  "37914": {
+    "locality_id": "43b4ec01-875b-40a3-ac7b-a7526b31d08a",
+    "locality_name": "Кокаляне",
+    "municipality": "Столична",
+    "region": "София (столица)"
+  },
+  "38978": {
+    "locality_id": "836313ca-2089-46e0-a7fd-8d27604daef4",
+    "locality_name": "Костинброд",
+    "municipality": "Костинброд",
+    "region": "София"
+  },
+  "50245": {
+    "locality_id": "4a41b713-0f83-4c28-a1b3-527a1d36b0a9",
+    "locality_name": "Момин проход",
+    "municipality": "Костенец",
+    "region": "София"
+  },
+  "52012": {
+    "locality_id": "3d7b0847-2546-40b1-bf84-91623a6ebeef",
+    "locality_name": "Нови хан",
+    "municipality": "Елин Пелин",
+    "region": "София"
+  },
+  "55155": {
+    "locality_id": "ac9b7806-a14c-4065-b2a6-5ca14f461a95",
+    "locality_name": "Пазарджик",
+    "municipality": "Пазарджик",
+    "region": "Пазарджик"
+  },
+  "55871": {
+    "locality_id": "4178dbb0-bf8b-4b26-92ff-24201225aa2d",
+    "locality_name": "Перник",
+    "municipality": "Перник",
+    "region": "Перник"
+  },
+  "56722": {
+    "locality_id": "c63ee518-42a4-43a1-a045-d075079dff80",
+    "locality_name": "Плевен",
+    "municipality": "Плевен",
+    "region": "Плевен"
+  },
+  "56784": {
+    "locality_id": "1b35d334-feda-41d1-b953-7192b19e98c5",
+    "locality_name": "Пловдив",
+    "municipality": "Пловдив",
+    "region": "Пловдив"
+  },
+  "61577": {
+    "locality_id": "8d015da8-cedb-41ac-a4e7-ff877a494b7b",
+    "locality_name": "Радомир",
+    "municipality": "Радомир",
+    "region": "Перник"
+  },
+  "67338": {
+    "locality_id": "1709cc3d-1893-496c-8208-6f3eaa1c7f5c",
+    "locality_name": "Сливен",
+    "municipality": "Сливен",
+    "region": "Сливен"
+  },
+  "68134": {
+    "locality_id": "ab7a643f-dca5-4374-9b57-b92324c11370",
+    "locality_name": "София",
+    "municipality": "Столична",
+    "region": "София (столица)"
+  },
+  "68850": {
+    "locality_id": "fe4772c6-fb65-4d82-b9c0-e843a63d3949",
+    "locality_name": "Стара Загора",
+    "municipality": "Стара Загора",
+    "region": "Стара Загора"
+  },
+  "77195": {
+    "locality_id": "dc6179c3-41d5-411c-8cfc-965857681114",
+    "locality_name": "Хасково",
+    "municipality": "Хасково",
+    "region": "Хасково"
+  },
+  "87374": {
+    "locality_id": "67e3f46c-454a-459b-b081-a2faafc5f88b",
+    "locality_name": "Ямбол",
+    "municipality": "Ямбол",
+    "region": "Ямбол"
+  },
+  "00702": {
+    "locality_id": "b01a2e47-e194-4d19-9a2c-1c35b9bf263f",
+    "locality_name": "Асеновград",
+    "municipality": "Асеновград",
+    "region": "Пловдив"
+  },
+  "04279": {
+    "locality_id": "96eddb37-a7da-417e-b1f0-64d017ba7f54",
+    "locality_name": "Благоевград",
+    "municipality": "Благоевград",
+    "region": "Благоевград"
+  },
+  "06286": {
+    "locality_id": "b40de040-0af5-48f2-a7ef-09c6eb344459",
+    "locality_name": "Брезник",
+    "municipality": "Брезник",
+    "region": "Перник"
+  },
+  "07079": {
+    "locality_id": "eff88aa3-1ae3-4b88-9abe-34741dd8b41a",
+    "locality_name": "Бургас",
+    "municipality": "Бургас",
+    "region": "Бургас"
+  }
+}

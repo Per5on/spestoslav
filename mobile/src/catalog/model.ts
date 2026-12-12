@@ -134,12 +134,18 @@ type OnlineQuote = {
   retailer_name: string;
   complete: boolean;
   total_eur: string | null;
+  subtotal_eur: string;
+  indicative: boolean;
+  oldest_reference?: string;
   items: OnlineQuoteItem[];
 };
 export type Comparison = { quotes: OnlineQuote[]; cheapest: OnlineQuote | null; quoted_at: string };
 
 export function comparePublishedBasket(basket: BasketItem[], offers: ComparableOffer[], localStores: Store[], now = Date.now()): Comparison {
-  const { chains } = indexIndicativePrices(offers, localStores, now);
+  const technology = basket.length > 0 && basket.every(item => item.product.category_code === "technology");
+  const { chains } = technology
+    ? indexIndicativePrices(offers.filter(row => row.price_scope === "NATIONAL_ONLINE"), undefined, now)
+    : indexIndicativePrices(offers, localStores, now);
   const names = new Map(localStores.map(store => [store.retailer_code, store.retailer_name]));
   // National offers have at most four decimal places. Multiply in integer
   // units so each line and basket total preserve the published amount.
@@ -149,6 +155,9 @@ export function comparePublishedBasket(basket: BasketItem[], offers: ComparableO
     let total = BigInt(0);
     let complete = true;
     let priced = false;
+    let indicative = false;
+    let oldest_reference: string | undefined;
+    const addresses = new Set<string>();
     const items = basket.map(({ product, quantity }) => {
       const offer = retailerOffers.get(product.id);
       const match = offer && /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(offer.price_eur);
@@ -157,6 +166,12 @@ export function comparePublishedBasket(basket: BasketItem[], offers: ComparableO
         return { product_id: product.id, quantity, unit_price_eur: null, subtotal_eur: null };
       }
       priced = true;
+      if (offer.price_scope === "CATEGORY_LOWEST" || offer.price_scope === "PROMOTIONAL_MAXIMUM" ||
+          offer.reference_date || product.id.startsWith("grocery-choice:")) indicative = true;
+      if (offer.branch_address) addresses.add(offer.branch_address);
+      if (offer.reference_date && (!oldest_reference || offer.reference_date < oldest_reference)) {
+        oldest_reference = offer.reference_date;
+      }
       const amount = BigInt(match[1]) * scale + BigInt((match[2] ?? "").padEnd(4, "0"));
       const subtotal = amount * BigInt(quantity);
       total += subtotal;
@@ -167,13 +182,15 @@ export function comparePublishedBasket(basket: BasketItem[], offers: ComparableO
       };
     });
     const quote: OnlineQuote = {
-      retailer_code, retailer_name: names.get(retailer_code) ?? retailer_code, complete,
+      retailer_code, retailer_name: names.get(retailer_code) ?? retailer_code.replace(/_/g, " ").toUpperCase(), complete,
+      subtotal_eur: toEUR(total), indicative: indicative || addresses.size > 1, oldest_reference,
       total_eur: complete ? toEUR(total) : null, items,
     };
     return { total, quote, priced };
   });
   const quotes = candidates.filter(row => row.priced).sort((a, b) => {
     if (a.quote.complete !== b.quote.complete) return a.quote.complete ? -1 : 1;
+    if (a.quote.indicative !== b.quote.indicative) return a.quote.indicative ? 1 : -1;
     if (a.quote.complete && a.total !== b.total) return a.total < b.total ? -1 : 1;
     return a.quote.retailer_code.localeCompare(b.quote.retailer_code);
   }).map(row => row.quote);

@@ -1,3 +1,4 @@
+import { ShoppingListTotals } from "./src/catalog/ShoppingListTotals";
 import { BasketComparison } from "./src/catalog/BasketComparison";
 import { contrastingInk } from "./src/appearance";
 import { CategoryGroups } from "./src/catalog/CategoryGroups";
@@ -15,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Platform,
   RefreshControl,
   ScrollView,
@@ -37,7 +39,6 @@ import {
   Product,
   type Retailer,
   changeQuantity,
-  groceryBranchOffers,
   restoreBasket,
   indexLowestPrices, indexIndicativePrices, groupFuelResults,
   prioritizePricedProducts,
@@ -45,11 +46,10 @@ import {
   duplicateProductQualifiers,
   productName,
 } from "./src/catalog/model";
-import { groupGroceryChoices, isGroceryChoice } from "./src/catalog/groceryChoices";
-import { categoryOffers } from "./src/catalog/categoryPrices";
+import { isGroceryChoice } from "./src/catalog/groceryChoices";
+import { pricedCatalogue } from "./src/catalog/pricedCatalogue";
 import { comparePublishedProducts } from "./src/catalog/productComparison";
 import { countryFuelReference, fuelDisplayOffers, fuelIds } from "./src/catalog/fuelReference";
-import { displayOnlinePrices, startupCatalogue } from "./src/catalog/startupPrices";
 import {
   type Category,
 } from "./src/catalog/catalogData";
@@ -287,12 +287,7 @@ function Main({ initialNotice, onErase }: {
   );
   const catalogue = useMemo(() => {
     if (category === "fuel") return { products: catalog.products, offers: fuelDisplayOffers(catalog.online) };
-    const online = displayOnlinePrices(catalog.online, startupCatalogue(category, SIMULATION_MODE).offers);
-    if (category !== "groceries") return { products: catalog.products, offers: online };
-    return groupGroceryChoices(catalog.products, [
-      ...online, ...groceryBranchOffers(catalog.prices, catalog.stores, online),
-      ...categoryOffers(catalog.categoryPrices, catalog.products),
-    ]);
+    return pricedCatalogue(category, catalog);
   },
     [catalog.products, catalog.online, catalog.prices, catalog.stores, catalog.categoryPrices, category, priceRevision],
   );
@@ -650,6 +645,8 @@ function Main({ initialNotice, onErase }: {
   );
   const bodyFooter = (
     <View style={{ gap: 11 }}>
+      {screen === "basket" && basket.length > 0 &&
+        <ShoppingListTotals basket={basket} localityId={locality?.id} displayName={displayName} />}
       {screen === "merchants" && <MerchantDirectoryScreen />}
       {screen === "scan" && (
         <ScanScreen onAdd={(product) => change(product, 1)} />
@@ -707,7 +704,11 @@ function Main({ initialNotice, onErase }: {
       <View testID="app-header" style={s.header} onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
         <View style={{ flex: 1 }}>
           <AutoFitLabel label="Спестовник" baseSize={19} style={[s.brand, { color: headerInk, width: "100%" }]} />
-          <Text style={[s.tagline, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <Image accessible={false} source={require("./assets/money-bag-logo.png")}
+              resizeMode="contain" style={{ width: 20, height: 20 }} />
+            <Text style={[s.tagline, { flexShrink: 1 }, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
+          </View>
         </View>
         <OverflowMenu iconColor={headerInk} top={insets.top + headerHeight} onSelect={(next) => {
           setExpandedId(undefined);

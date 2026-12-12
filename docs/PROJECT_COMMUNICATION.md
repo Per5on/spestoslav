@@ -284,3 +284,39 @@ ACTIVE. The owner requested inline product comparisons and private guest receipt
 ## 12 December 2026 — Preview 023 Experimental
 
 The owner requested hosted verification and a commit. Prepared 0.6.0-alpha.4, versionCode 23 on experiment/three-tab-comparison. Strict TypeScript and npm test passed locally. GitHub rejected the credential with HTTP 401. Next push this branch with authenticated access and run Mobile verification at its tip. Hosted checks and physical device testing are pending.
+
+### 2026-12-12 — Preview 023 price recovery
+
+Local work on `fix/preview-023-price-recovery`. HTTPS API reachable through workspace proxy. Neon preview/bgprices read-only counts were 5,224 locality links and 17,862 observations through Dec 9, including 343 in Велико Търново. Public category endpoint returned 404. PR #44 remains draft. Dec 11 dry run produced 75 categories and 17,846 prices.
+Mobile tests and strict unused checks passed for HTTPS enforcement, manual refresh and cache retention changes. Draft daily job at proposed 06:00 Sofia passed YAML, shell syntax and sample public response checks only. Requires loader on main and CATEGORY_PRICE_DATABASE_URL. Pending owner approval for rollout, hosted tests, public readback and Android verification. No production writes or APK build.
+
+### 2026-12-12 — Live API and yoghurt verification
+
+PR #44 deployed on Render (8891451). Neon preview / bgprices, Велико Търново 10447, 343 public rows matched database category, retailer, both prices and date by checksum. Replayed 3.6% 400 g yoghurt with live snapshots. Escaped percent signs caused zero vendors. Local normalization restored five category references. Mobile tests and TypeScript passed. Device refresh error still unconfirmed. No new APK.
+
+### 2026-12-12 — Technology comparison recovery
+
+Local only. Restored follow-up snapshot after checking 942 IDs, model names and source codes against the API. National technology offers labelled Online independently of local stores. Live replay of 1,000 products returned 8 with current prices, 934 with dated references only and 58 without prices. Mobile tests, TypeScript and diff checks passed. Basket totals assessed only. No APK or deployment.
+
+### 2026-12-12 — Shopping list comparison
+
+Local fix/preview-023-price-recovery adds Сравни цените to the nonempty list footer. Separate grocery and national technology totals share catalogue offers. Partial quotes show subtotals and missing lines. Dated references, grouped groceries and capped offers are estimates. Current complete totals rank ahead of estimates. Mobile tests, strict unused TypeScript checks and diff checks passed. Mocked React rendering with API snapshots exercised open/close, two yoghurts (five estimates) and three technology units (€53.97). Native Android pending. No push, build or deployment.
+
+### 2026-12-12 — ACTIVE · Preview 023 follow-up held locally
+
+Owner requested pre-publication logging and checks. See ACTIVITY_LOG.md for evidence and outstanding integrations. Extended browser workflow passed with the new password label, basket expansion, €5.50 changing to €6.75 on quantity increase, separate €1.00 partial subtotal, missing product and exclusion of out-of-town merchants. Scanner retained based on four confirmed product mappings. Logo, loader mapping and CI consolidation are local. Next engineering work is store reconciliation, backend recovery, fuel and technology renewal, feedback configuration checks, and private signing preparation. Owner approval remains separate for publication and packaging. No new build or production writes.
+
+### 2026-12-12 — ACTIVE · Single-source pricing reassessment
+
+Owner accepts attributable prices from one source including Fuelo and brochures. Keep product identity, location, units, validity, promotions and source dates. Live Sofia returned 9 mini_mart stores and 0 category offers. Scheduled Techmart scope on main is 9 SKUs. Live technology response was 9 offers across 8 products. Fuelo’s 12 December public table covered 29 of 30 chain-grade pairs for six supported chains, missing OMV LPG. Live Велико Търново fuel snapshot still had 0 offers. Scheduled run 48939596961 failed fuel and comparison steps. Feedback disabled and recovery routes missing in production. Isolated auth, Fuelo and loader tests passed 24, skipped one database test. No production changes.
+Next local work is email-code recovery integration, Mini Mart address reconciliation, wider technology renewal and Fuelo ingestion with last-known-price retention. Verify feedback delivery and signing migration separately. Require approved rollout and scheduled readback before requesting APK approval.
+
+### 2026-12-12 · Owner phases 1–7
+
+Local work only. Recommend isolated hosted checks before packaging or taking on more scope. Verify deployed recovery and controlled Brevo delivery, source access and real renewal readback, locality coverage, private certificate and side-by-side installation. Approval remains separate for publication, deployment, production changes and APK dispatch. Preserve Preview 023.
+
+### 2026-12-12 · Owner decision for Preview 024 and later
+
+The owner accepts prices from kolkostruva.bg, retailer listings, broshura.bg and Fuelo as already verified at source. One identified source is sufficient. Drop the earlier requirement for independent confirmation or a second matching quote. This includes indicative Mini Mart and technology offers. Use Fuelo first for fuel and KARAI as a fallback. A missing second source never blocks display or renewal.
+
+Keep the source, observation date, applicable location, product model or pack, currency and promotion conditions. Show cached prices with their dates until refreshed. Label chain averages and sample offers as indicative. Continue checking import accuracy and app delivery. Release approvals and source access requirements remain in place.

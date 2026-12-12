@@ -52,7 +52,8 @@ export function AccountScreen() {
     setRecovery(next);
   }
   async function recover() {
-    if (!recovery) return;
+    if (!recovery || busy) return;
+    const accountEmail = (user?.email ?? email).trim();
     setBusy(true);
     setNotice("");
     try {
@@ -60,9 +61,10 @@ export function AccountScreen() {
       await api<void>(resetting ? "/api/v1/auth/reset-password" : "/api/v1/auth/request-password-reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(resetting ? { email: email.trim(), otp, password } : { email: email.trim() }),
+        body: JSON.stringify(resetting ? { email: accountEmail, otp, password } : { email: accountEmail }),
       });
       changeRecovery(resetting ? null : "code");
+      if (resetting && user && !(await signOut())) { setNotice("signOutPending"); return; }
       setNotice(resetting ? "passwordResetDone" : "passwordCodeSent");
     } catch (error) {
       const status = httpStatus(error);
@@ -107,9 +109,14 @@ export function AccountScreen() {
   if (!ready) return <ActivityIndicator />;
   return (
     <View style={s.panel}>
-      {user ? (
+      {user && !recovery ? (
         <>
           <Text style={s.productName}>{user.email}</Text>
+          <Button label={t("forgotPassword")} disabled={busy} onPress={() => {
+            setEmail(user.email);
+            setRegister(false);
+            changeRecovery("email");
+          }} />
           <Button label={t("signOut")} disabled={busy} onPress={leave} />
           <Button label={t("deleteAccount")} disabled={busy} onPress={confirmErase} />
         </>
@@ -128,7 +135,7 @@ export function AccountScreen() {
             placeholder={t("email")}
             value={email}
             onChangeText={setEmail}
-            editable={!busy && recovery !== "code"}
+            editable={!user && !busy && recovery !== "code"}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -164,7 +171,7 @@ export function AccountScreen() {
             {recovery === "code" && (
               <Button label={t("requestNewPasswordCode")} disabled={busy} onPress={() => changeRecovery("email")} />
             )}
-            <Button label={t("backToSignIn")} disabled={busy} onPress={() => changeRecovery(null)} />
+            <Button label={t(user ? "back" : "backToSignIn")} disabled={busy} onPress={() => changeRecovery(null)} />
           </> : <>
           <Button
             primary

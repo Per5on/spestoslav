@@ -19,7 +19,7 @@ module.exports = {
   version: preview.version,
   android: {
     ...base.android,
-    package: androidVariant(preview) === "hybrid" ? `${base.android.package}.hybrid` : base.android.package,
+    package: base.android.package,
     versionCode: Number(preview.sequence),
   },
   plugins: base.plugins.map(plugin => {

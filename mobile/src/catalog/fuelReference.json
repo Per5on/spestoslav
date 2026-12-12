@@ -1,40 +1,54 @@
 {
-  "observed_at": "2026-11-28T11:33:58.571Z",
-  "source": "https://karai.bg/fuel-prices/indeks",
+  "observed_at": "2026-12-12T00:00:00+02:00",
+  "source": "https://bg.fuelo.net/prices/date/2026-12-12",
   "country": {
-    "petrol": 1.44,
-    "diesel": 1.78,
-    "lpg": 0.78
+    "petrol": 1.43,
+    "diesel": 1.73,
+    "lpg": 0.77,
+    "dieselPlus": 1.96,
+    "petrol98": 1.65
   },
   "chains": {
-    "eko": {
-      "petrol": 1.47,
-      "diesel": 1.8,
-      "lpg": 0.79
-    },
     "lukoil": {
-      "petrol": 1.45,
-      "diesel": 1.78,
-      "lpg": 0.79
-    },
-    "omv": {
-      "petrol": 1.47,
-      "diesel": 1.79
+      "petrol": 1.42,
+      "diesel": 1.73,
+      "lpg": 0.76,
+      "dieselPlus": 1.92,
+      "petrol98": 1.59
     },
     "petrol": {
-      "petrol": 1.47,
-      "diesel": 1.81,
-      "lpg": 0.79
-    },
-    "rompetrol": {
-      "petrol": 1.47,
-      "diesel": 1.81,
-      "lpg": 0.78
+      "petrol": 1.43,
+      "diesel": 1.74,
+      "lpg": 0.77,
+      "dieselPlus": 1.89,
+      "petrol98": 1.63
     },
     "shell": {
+      "petrol": 1.44,
+      "diesel": 1.74,
+      "lpg": 0.77,
+      "dieselPlus": 2.01,
+      "petrol98": 1.71
+    },
+    "eko": {
+      "petrol": 1.45,
+      "diesel": 1.77,
+      "lpg": 0.77,
+      "dieselPlus": 2.03,
+      "petrol98": 1.71
+    },
+    "omv": {
       "petrol": 1.46,
-      "diesel": 1.79,
-      "lpg": 0.79
+      "diesel": 1.74,
+      "dieselPlus": 2.05,
+      "petrol98": 1.72
+    },
+    "rompetrol": {
+      "petrol": 1.45,
+      "diesel": 1.76,
+      "lpg": 0.77,
+      "dieselPlus": 1.97,
+      "petrol98": 1.6
     }
   }
 }

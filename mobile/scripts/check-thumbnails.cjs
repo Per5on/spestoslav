@@ -3,7 +3,7 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createRequire } = require("node:module");
-const ts = require("typescript");
+const loadTS = require("./load-typescript.cjs");
 
 const root = path.resolve(__dirname, "../..");
 const resolver = path.join(root, "mobile/src/catalog/samples.ts");
@@ -27,12 +27,7 @@ function loadAsset(relative) {
   bundled.set(filename, { digest, bytes: bytes.length });
   return filename;
 }
-const { outputText } = ts.transpileModule(fs.readFileSync(resolver, "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-});
-const exportsObject = {};
-new Function("exports", "require", outputText)(exportsObject, loadAsset);
-const { productArtwork, sampleProducts } = exportsObject;
+const { productArtwork, sampleProducts } = loadTS(resolver, loadAsset, { compiler: { esModuleInterop: true } });
 const known = [
   ["groceries", "БИСКВИТИ АКЦЕНТ 120ГР", "biscuits"],
   ["groceries", "ОБИКНОВЕНИ БИСКВИТИ 120ГР", "biscuits"],

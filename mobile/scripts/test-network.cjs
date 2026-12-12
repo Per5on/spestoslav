@@ -1,7 +1,6 @@
-const fs = require('node:fs'), ts = require('typescript'), assert = require('node:assert/strict');
-const output = ts.transpileModule(fs.readFileSync('src/network.ts', 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const mod={exports:{}};new Function('exports','module',output)(mod.exports,mod);
-const {fetchWithRetry}=mod.exports;
+const loadTS = require("./load-typescript.cjs");
+const assert = require("node:assert/strict");
+const { fetchWithRetry } = loadTS("src/network.ts");
 const original=global.fetch, ok={status:200,ok:true};
 async function main(){
  let calls=0;

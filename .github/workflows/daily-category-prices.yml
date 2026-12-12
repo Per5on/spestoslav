@@ -1,0 +1,53 @@
+name: Daily category prices
+on:
+  schedule:
+    - cron: "0 6 * * *"
+      timezone: Europe/Sofia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-category-prices
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'psycopg[binary]>=3.2,<4'
+      - name: Download yesterday's archive and validate before loading
+        run: |
+          day=$(TZ=Europe/Sofia date -d yesterday +%F)
+          archive="$RUNNER_TEMP/$day.zip"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 180 \
+            "https://kolkostruva.bg/opendata_files/$day.zip" -o "$archive"
+          python scripts/load_kolkostruva_prices.py "$archive" --dry-run
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Import category prices
+        env:
+          DATABASE_URL: ${{ secrets.CATEGORY_PRICE_DATABASE_URL }}
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+        run: |
+          set -o pipefail
+          python scripts/load_kolkostruva_prices.py "$ARCHIVE" | tee "$RUNNER_TEMP/import.log"
+          if grep -q 'Skipped retailers' "$RUNNER_TEMP/import.log"; then
+            exit 1
+          fi
+      - name: Check public prices for Veliko Tarnovo
+        run: |
+          day=$(basename "$ARCHIVE" .zip)
+          curl -fsS --retry 3 --max-time 30 \
+            'https://spestoslav-api.onrender.com/api/v1/category-prices?locality_id=edbc55f0-3fbf-4b29-8ff0-ba2a76b13114' |
+            jq -e --arg day "$day" '.ekatte_code == "10447" and
+              ([.categories[] | select(.category_code == 12 or .category_code == 52)
+                | select(any(.offers[]; .observed_on >= $day and (.price_eur | tonumber) > 0))
+                | .category_code] | unique == [12, 52])'

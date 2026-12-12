@@ -1,6 +1,5 @@
-const ts = require("typescript"),
-  fs = require("node:fs"),
-  assert = require("node:assert/strict");
+const loadTS = require("./load-typescript.cjs");
+const assert = require("node:assert/strict");
 let saved = null,
   calls = 0,
   fail = false,
@@ -29,16 +28,8 @@ const mockApi = {
     throw new Error("Unexpected path");
   },
 };
-const code = ts.transpileModule(
-  fs.readFileSync("src/catalog/cache.ts", "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: false } },
-).outputText;
-const m = { exports: {} };
-new Function("exports", "require", "module", code)(
-  m.exports,
-  (name) => (name.includes("async-storage") ? { default: storage } : mockApi),
-  m,
-);
+const m = { exports: loadTS("src/catalog/cache.ts", name =>
+  name.includes("async-storage") ? { default: storage } : mockApi) };
 (async () => {
   const { loadProducts, parseCatalogCache } = m.exports;
   const signal = new AbortController().signal;

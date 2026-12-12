@@ -1,15 +1,5 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const ts = require("typescript");
-
-function load(path, dependencies = {}) {
-  const code = ts.transpileModule(fs.readFileSync(path, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-  }).outputText;
-  const m = { exports: {} };
-  new Function("exports", "require", "module", code)(m.exports, name => (name in dependencies ? dependencies[name] : require(name)), m);
-  return m.exports;
-}
+const load = require("./load-typescript.cjs");
 const model = load("src/catalog/model.ts");
 const categoryPrices = load("src/catalog/categoryPrices.ts");
 const choices = load("src/catalog/groceryChoices.ts", { "./model": model });
@@ -119,7 +109,7 @@ const catalogData = load("src/catalog/catalogData.ts", {
   const scope = { category: "groceries", localityId: "veliko-tarnovo" };
   const { categoryPricesResource } = catalogData;
   const first = await categoryPricesResource.load(scope, signal);
-  assert.equal(first.length, 6);
+  assert.deepEqual(first.map(row => row.retailer_code), ["billa", "lidl", "kaufland", "billa"]);
   assert.deepEqual(paths, ["/api/v1/category-prices?locality_id=veliko-tarnovo"]);
 
   // A month later the server is unreachable: the last download is still returned.
@@ -131,8 +121,12 @@ const catalogData = load("src/catalog/catalogData.ts", {
   fetchResult = async () => { throw new Error("Server unreachable"); };
   let shown;
   const kept = await categoryPricesResource.load(scope, signal, true, rows => { shown = rows; });
-  assert.equal(shown.length, 6);
+  assert.deepEqual(shown, first);
   assert.deepEqual(kept, first);
+
+  fetchResult = async () => ({ categories: [] });
+  assert.deepEqual(await categoryPricesResource.load(scope, signal, true), first);
+  fetchResult = async () => { throw new Error("Server unreachable"); };
 
   // Another place never sees these rows, and a failure with nothing saved is still an error.
   await assert.rejects(categoryPricesResource.load({ ...scope, localityId: "plovdiv" }, signal), /unreachable/);
@@ -140,3 +134,18 @@ const catalogData = load("src/catalog/catalogData.ts", {
   assert.equal(saved.size, 0);
   console.log("Category price cache checks passed: shown immediately, a month-old download kept, failed refresh keeps the latest prices.");
 })();
+
+{
+  const label = "Кисело мляко от 2 % до 3.6 % в кофички от 370 гр. до 500 гр.";
+  const yogurt = grocery("y400", "КИС МЛЯКО 3.6%% 400ГР", label.replaceAll("%", "%%"),
+    { package_quantity: "400", package_unit: "g" });
+  const retailers = ["kaufland", "lidl", "billa", "metro", "burlex"];
+  const rows = retailers.map(retailer_code => ({ retailer_code, category_code: 7, label,
+    price_eur: "0.45", promo_price_eur: null, observed_on: "2026-12-09", item_count: 1 }));
+  const grouped = choices.groupGroceryChoices([yogurt], categoryOffers(rows, [yogurt]));
+  const compared = comparison.comparePublishedProducts(grouped.products, grouped.products, grouped.offers,
+    retailers.map(retailer_code => ({ retailer_code, retailer_name: retailer_code })), Date.now());
+  assert.equal(compared.groups[0].rows.length, 5);
+  assert(compared.groups[0].rows.every(row => row.categoryLabel === label));
+  assert.equal(categoryOffers(rows, [{ ...yogurt, source_category: label.replace("3.6", "4") }]).length, 0);
+}

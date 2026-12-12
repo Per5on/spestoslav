@@ -1,26 +1,13 @@
-const ts = require("typescript"),
-  fs = require("node:fs"),
-  assert = require("node:assert/strict");
-const code = ts.transpileModule(fs.readFileSync("src/api.ts", "utf8"), {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    esModuleInterop: false,
-  },
-}).outputText;
+const loadTS = require("./load-typescript.cjs");
+const assert = require("node:assert/strict");
 let status = 200;
 const mockNetwork = {
   fetchWithRetry: async (_url, _init, _opts, read) =>
     read({ ok: status < 400, status, json: async () => ({ ok: true }) }),
 };
-const m = { exports: {} };
-new Function("exports", "require", "module", "process", code)(
-  m.exports,
-  () => mockNetwork,
-  m,
-  { env: {} },
-);
-const { api, ApiError, httpStatus } = m.exports;
+const loadApi = env => loadTS("src/api.ts", () => mockNetwork, { globals: { process: { env } } });
+assert.throws(() => loadApi({ EXPO_PUBLIC_API_URL: "http://example.org" }), /requires HTTPS/);
+const { api, ApiError, httpStatus } = loadApi({});
 (async () => {
   status = 409;
   const error = await api("/x").catch((e) => e);

@@ -16,9 +16,10 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 35
     env:
       PRICE_REUSE_APPROVED_CATEGORIES: ${{ vars.PRICE_REUSE_APPROVED_CATEGORIES }}
+      TECHNOLOGY_ROTATION: daily
       PRICE_PUBLIC_API: ${{ vars.PRICE_PUBLIC_API || 'https://spestoslav-api.onrender.com' }}
     steps:
       - uses: actions/checkout@v5
@@ -56,10 +57,13 @@ jobs:
           args=()
           if [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 && -n "$FUELO_API_KEY" ]]; then
             args+=(--fuelo-api)
+          elif [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 ]]; then
+            echo "Using the dated Fuelo table with KARAI fallback."
           else
-            echo "::notice::Fuelo credentials and reuse approval are required for direct fuel renewal"
+            echo "Only KARAI enabled."
           fi
           python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee fuel-publication-report.json
+          jq -e '(.fuel.grades | length) == 5' fuel-publication-report.json
       - name: Verify production comparisons
         shell: bash
         if: always()

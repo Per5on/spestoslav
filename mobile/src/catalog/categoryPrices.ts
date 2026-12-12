@@ -32,6 +32,9 @@ function indicativePrice(row: CategoryOfferRow) {
   return promo > 0 && promo < shelf ? row.promo_price_eur! : row.price_eur;
 }
 
+// Older catalogue snapshots escaped percentage signs twice. Keep the published label for display.
+const categoryKey = (label: string) => label.trim().replace(/%%/g, "%");
+
 // One dated reference offer per retailer for every grocery product of the category. Reference offers never expire
 // and rank below exact offers, so the latest downloaded prices stay visible until newer ones replace them.
 export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): ComparableOffer[] {
@@ -39,12 +42,12 @@ export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): C
   for (const row of rows) {
     const price = indicativePrice(row);
     if (price === undefined || typeof row.label !== "string" || typeof row.retailer_code !== "string") continue;
-    const label = row.label.trim();
+    const label = categoryKey(row.label);
     byLabel.set(label, [...(byLabel.get(label) ?? []), { row, price }]);
   }
   return products.flatMap(product => {
     if (product.category_code !== "groceries" || product.is_demo || !product.source_category) return [];
-    return (byLabel.get(product.source_category.trim()) ?? []).map(({ row, price }): ComparableOffer => ({
+    return (byLabel.get(categoryKey(product.source_category)) ?? []).map(({ row, price }): ComparableOffer => ({
       product_id: product.id,
       retailer_code: row.retailer_code,
       price_eur: price,

@@ -62,6 +62,8 @@ def csv_members(archive):
 
 def retailer_code(member):
     name = member.rsplit("/", 1)[-1].lower()
+    if name == "минимарт (бгк ад)_207064349.csv":
+        return "mini_mart"
     return next((code for prefix, code in RETAILERS if name.startswith(prefix)), None)
 
 

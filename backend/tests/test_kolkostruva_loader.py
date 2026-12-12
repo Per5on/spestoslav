@@ -70,6 +70,11 @@ def test_category_map_joins_burlex_codes_and_skips_unmatched_labels(tmp_path):
         }
 
 
+def test_minimart_uses_registered_entity_and_existing_retailer_code():
+    assert loader.retailer_code("daily/МИНИМАРТ (БГК АД)_207064349.csv") == "mini_mart"
+    assert loader.retailer_code("МИНИМАРТ (ДРУГ)_123.csv") is None
+
+
 def test_settlement_codes_are_padded_and_invalid_ones_rejected():
     assert loader.settlement_code("7702") == "07702"
     assert loader.settlement_code("702") == "00702"

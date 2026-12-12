@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, API_BASE_URL, httpStatus } from "../api";
 import { loadProducts } from "./cache";
 import { publishedPriceWindow } from "./priceSchedule";
-import { cachedFuelAge, fuelOfferKey } from "./fuelReference";
+import { fuelOfferKey } from "./fuelReference";
 import type { OnlinePrice, Price, Product, Retailer, Store } from "./model";
 import { flattenCategoryPrices, type CategoryOfferRow, type CategoryPricesResponse } from "./categoryPrices";
 
@@ -73,7 +73,7 @@ function catalogResource<T>(
       const now = Date.now();
       if (saved) {
         const checkedAt = saved.checkedAt ?? saved.savedAt;
-        const reusable = scheduled && saved.rows.some(row => isCurrent(row, now))
+        const reusable = !force && scheduled && saved.rows.some(row => isCurrent(row, now))
           ? publishedPriceWindow(checkedAt) === publishedPriceWindow(now)
           : !force && now - checkedAt < freshFor &&
             !(scheduled && saved.rows.some(row => isCurrent(row, checkedAt)));
@@ -104,8 +104,7 @@ function catalogResource<T>(
           const raw = JSON.stringify(snapshot);
           if (latest.get(key) === started) {
             // Leave room for Android's per-entry cursor limit.
-            const write = raw.length < 750000 ? AsyncStorage.setItem(key, raw) : AsyncStorage.removeItem(key);
-            await write.catch(() => undefined);
+            if (raw.length < 750000) await AsyncStorage.setItem(key, raw).catch(() => undefined);
           }
           return snapshot.rows;
         }).finally(() => {
@@ -204,31 +203,45 @@ export const pricesResource = catalogResource<Price>("prices",
 
 export const onlineResource = catalogResource<OnlinePrice>("online",
   async (scope, signal) => await fuelSnapshotField("online", scope, signal) ?? allPages(localPath("national-offers", scope), signal, 100),
-  (rows, _savedAt, now) => rows.flatMap(row => {
+  rows => rows.flatMap(row => {
     if (row?.price_scope !== "NATIONAL_ONLINE" || typeof row.product_id !== "string" ||
         typeof row.retailer_code !== "string" || !Number.isFinite(Number(row.price_eur)) ||
         Number(row.price_eur) <= 0 ||
-        !(Date.parse(row.valid_until) > now - cachedFuelAge)) return [];
+        !Number.isFinite(Date.parse(row.valid_until))) return [];
     const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope, observed_at } = row;
     return [{ product_id, retailer_code, price_eur, valid_until, price_scope,
       ...(source_reference ? { source_reference } : {}), ...(observed_at ? { observed_at } : {}) }];
   }),
-  cachedFuelAge,
-  (fresh, previous, { category }) => {
-    if (category !== "fuel") return fresh;
-    const keys = new Set(fresh.map(fuelOfferKey));
-    return [...fresh, ...previous.filter(row => !keys.has(fuelOfferKey(row)))];
+  Infinity,
+  (fresh, previous) => {
+    const latest = new Map<string, OnlinePrice>();
+    for (const row of [...fresh, ...previous]) {
+      const key = fuelOfferKey(row);
+      const current = latest.get(key);
+      if (!current || Date.parse(row.observed_at ?? row.valid_until) >
+          Date.parse(current.observed_at ?? current.valid_until)) latest.set(key, row);
+    }
+    return [...latest.values()];
   },
   (row, now) => Date.parse(row.valid_until) > now,
 );
 
-// Lowest retailer prices per basket category (kolkostruva.bg). The last download stays usable for a year and is
+// Lowest retailer prices per basket category (kolkostruva.bg). The last download is
 // kept when a refresh fails, so the most recent prices are always shown.
 export const categoryPricesResource = catalogResource<CategoryOfferRow>("category", async ({ localityId }, signal) => {
   if (!localityId) return [];
   return flattenCategoryPrices(await api<CategoryPricesResponse>(
     `/api/v1/category-prices?locality_id=${encodeURIComponent(localityId)}`, { signal }));
-}, rows => rows, 400 * day);
+}, rows => rows.filter(row => Number(row?.price_eur) > 0 && Number.isFinite(Date.parse(row.observed_on))),
+Infinity, (fresh, previous) => {
+  const key = (row: CategoryOfferRow) => JSON.stringify([row.category_code, row.retailer_code]);
+  const latest = new Map(previous.map(row => [key(row), row]));
+  for (const row of fresh) {
+    const saved = latest.get(key(row));
+    if (!saved || saved.observed_on <= row.observed_on) latest.set(key(row), row);
+  }
+  return [...latest.values()];
+});
 
 export const fuelChainsResource = catalogResource<Retailer>("retailers", async ({ category }, signal) => {
   const result = await api<{ retailers: Retailer[] }>(`/api/v1/catalog?category_code=${category}`, { signal });

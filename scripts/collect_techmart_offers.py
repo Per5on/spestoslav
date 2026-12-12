@@ -84,13 +84,14 @@ def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
 
 def collect(codes, client, *, on_failed_sku=None):
     source = json.loads(CATALOGUE.read_text())
-    by_code = {row["source_product_code"]: row["source_url"] for row in source["products"]}
+    by_code = {row["source_product_code"]: row for row in source["products"]}
     robots_response = client.get(BASE + "/robots.txt")
     robots_response.raise_for_status()
     robots = RobotFileParser()
     robots.parse(robots_response.text.replace("\\r\\n", "\n").splitlines())
     for code in codes:
-        url = by_code.get(code)
+        item = by_code.get(code)
+        url = item["source_url"] if item else None
         if url is None and on_failed_sku is not None:
             on_failed_sku(code)
             continue
@@ -98,12 +99,15 @@ def collect(codes, client, *, on_failed_sku=None):
             raise ValueError(f"SKU {code} is absent from the imported catalogue")
         parsed = urlsplit(url)
         if parsed.scheme != "https" or parsed.netloc != "techmart.bg" or not robots.can_fetch(AGENT, url):
+            if on_failed_sku is not None:
+                on_failed_sku(code)
+                continue
             raise ValueError(f"Catalogue URL is outside the allowed source for SKU {code}")
         time.sleep(1)
         try:
             response = client.get(url)
             response.raise_for_status()
-            price = offer_price(response.text, code)
+            price = offer_price(response.text, code, source_url=url, product_name=item["name"])
         except (httpx.HTTPError, ValueError):
             if on_failed_sku is None:
                 raise

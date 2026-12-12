@@ -1,15 +1,6 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const ts = require("typescript");
-
-function load(name, dependencies) {
-  const code = ts.transpileModule(fs.readFileSync("src/catalog/" + name + ".ts", "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const exports = {};
-  new Function("exports", "require", code)(exports, name => dependencies[name]);
-  return exports;
-}
+const loadTS = require("./load-typescript.cjs");
+const load = (name, dependencies) => loadTS("src/catalog/" + name + ".ts", dependencies);
 
 const saved = new Map();
 const storage = {
@@ -92,8 +83,8 @@ const catalogue = load("catalogData", {
   const expired = JSON.parse(saved.get(onlineKey));
   expired.rows[0].valid_until = "2020-01-01";
   saved.set(onlineKey, JSON.stringify(expired));
-  await assert.rejects(onlineResource.load(scope, signal, false, rows => { cached = rows; }), /unreachable/);
-  assert.deepEqual(cached, []);
+  await onlineResource.load(scope, signal, true, rows => { cached = rows; });
+  assert.deepEqual(cached, expired.rows);
 
   const dateNow = Date.now;
   let time = Date.parse("2026-11-26T15:59:59Z"); // 17:59:59 in Sofia
@@ -107,8 +98,10 @@ const catalogue = load("catalogData", {
     fetchResult = async () => [reference];
     await onlineResource.load(publishedScope, signal);
     let earlier = paths.length;
-    assert.deepEqual(await onlineResource.load(publishedScope, signal, true), [reference]);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal, false), [reference]);
     assert.equal(paths.length, earlier);
+    await onlineResource.load(publishedScope, signal, true);
+    assert.equal(paths.length, earlier + 1);
     time += 1000;
     assert.equal(schedule.publishedPriceWindow(time), "2026-11-26:18");
     fetchResult = async () => { throw new Error("Server unreachable"); };
@@ -128,7 +121,7 @@ const catalogue = load("catalogData", {
     assert.equal(paths.length, earlier);
     assert.deepEqual(await onlineResource.load(publishedScope, signal, true), [recovered]);
     assert.equal(paths.length, earlier + 1);
-    assert.deepEqual(await onlineResource.load(publishedScope, signal, true), [recovered]);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal, false), [recovered]);
     assert.equal(paths.length, earlier + 1);
   } finally {
     Date.now = dateNow;

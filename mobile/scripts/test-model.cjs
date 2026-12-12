@@ -1,16 +1,7 @@
-const ts = require("typescript");
+const loadTS = require("./load-typescript.cjs");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const source = ts.transpileModule(
-  fs.readFileSync("src/catalog/model.ts", "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
-).outputText;
-const moduleObject = { exports: {} };
-new Function("exports", "require", "module", source)(
-  moduleObject.exports,
-  require,
-  moduleObject,
-);
+const moduleObject = { exports: loadTS("src/catalog/model.ts") };
 const {
   changeQuantity,
   comparePublishedBasket,
@@ -189,35 +180,17 @@ assert.deepEqual(
   restoreBasket([{ product: { ...p, category_code: "home" }, quantity: 1 }]),
   [],
 );
-const i18nSource = ts.transpileModule(fs.readFileSync("src/i18n.ts", "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS },
-}).outputText;
-const translations = { exports: {} };
-new Function("exports", "require", "module", i18nSource)(
-  translations.exports,
+const translations = { exports: loadTS("src/i18n.ts",
   (name) =>
     name === "./workflows/messages"
       ? loadTS("src/workflows/messages.ts")
       : name === "./experienceMessages" ? loadTS("src/experienceMessages.ts") : require(name),
-  translations,
-);
+) };
 const keys = Object.keys(translations.exports.messages.bg).sort();
 assert.equal(translations.exports.languages.length, 6);
 for (const value of Object.values(translations.exports.messages))
   assert.deepEqual(Object.keys(value).sort(), keys);
 
-function loadTS(path, dependencies = {}) {
-  const code = ts.transpileModule(fs.readFileSync(path, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-  }).outputText;
-  const m = { exports: {} };
-  new Function("exports", "require", "module", code)(
-    m.exports,
-    (name) => (name in dependencies ? dependencies[name] : require(name)),
-    m,
-  );
-  return m.exports;
-}
 const { validGTIN, scannedGTIN } = loadTS("src/workflows/barcode.ts");
 for (const value of [
   "4006381333931",
@@ -244,8 +217,7 @@ assert(matchesProduct({id:'milk',name:'Мляко',category_code:'groceries',pac
 assert(!matchesProduct({id:'milk',name:'Мляко 2% 1Л',category_code:'groceries'},'мляко 3.6%'));
 console.log('Search checks passed: reordered words, Cyrillic/Latin units, separated quantities and decimal fat content.');
 
-const fontModule = { exports: {} };
-new Function("exports", ts.transpileModule(fs.readFileSync("src/font.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(fontModule.exports);
+const fontModule = { exports: loadTS("src/font.ts") };
 for (const scale of [0.9, 1, 1.15, 1.3]) {
   for (const base of [10, 13, 14, 16, 20, 28]) {
     assert.equal(fontModule.exports.appFontSize(base, scale, 11), Math.max(11, base * scale) + 1);
@@ -289,10 +261,7 @@ assert.deepEqual(anotherTown.quotes.map(q => q.retailer_code), ["local", "outsid
 assert.deepEqual(anotherTown.quotes[0], compared.quotes[0]);
 assert.equal(anotherTown.quotes[1].items[0].unit_price_eur, "0.1000");
 
-const choicesModule = { exports: {} };
-new Function("exports", ts.transpileModule(fs.readFileSync("src/catalog/groceryChoices.ts", "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS },
-}).outputText)(choicesModule.exports);
+const choicesModule = { exports: loadTS("src/catalog/groceryChoices.ts") };
 const { groupGroceryChoices, isGroceryChoice } = choicesModule.exports;
 const grocery = (id, name, rest = {}) => ({ id, name, category_code: "groceries", ...rest });
 const groceryRows = [
@@ -411,3 +380,50 @@ for (const category of ["groceries", "technology"]) {
   assert.equal(indexIndicativePrices(display, undefined, muchLater).referenceDates.has(first.product_id), false);
 }
 assert.equal(startupCatalogue("groceries", true).offers.length, 0);
+
+{
+  const tech = startupCatalogue("technology", false);
+  const later = Date.parse("2027-01-01T00:00:00Z");
+  const references = displayOnlinePrices([], tech.offers, later);
+  assert(new Set(references.map(row => row.product_id)).size >= 942);
+  const product = tech.products.find(p => p.id === references[0].product_id);
+  const national = { ...references[0], price_eur: "42", reference_date: undefined, valid_until: "2027-01-02T00:00:00Z" };
+  const shown = displayOnlinePrices([national], tech.offers, later);
+  const rows = comparePublishedProducts([product], [product], shown, [], later).groups[0].rows;
+  assert(rows.some(row => row.online && row.price === 42 && !row.referenceDate));
+  const offline = comparePublishedProducts([product], [product], references, [], later).groups[0].rows;
+  assert(offline.some(row => row.online && row.referenceDate));
+  const branch = { ...national, price_scope: "BRANCH" };
+  assert.equal(comparePublishedProducts([product], [product], [branch], [], later).groups[0].rows.length, 0);
+}
+
+{
+  const partial = compared.quotes[1];
+  assert.equal(partial.subtotal_eur, "1.5000");
+  assert.deepEqual(partial.items.filter(i => i.subtotal_eur === null).map(i => i.product_id), ["second"]);
+  assert.equal(comparePublishedBasket(basketForComparison, sold, local.slice(-1), refreshTime).cheapest, null);
+  const tech = [{ product: { id: "router", category_code: "technology" }, quantity: 2 }];
+  const current = sourceOffer("router", "jar_computers", "18.95");
+  const cached = { ...sourceOffer("router", "techmart", "10"), reference_date: "2026-11-18" };
+  const branch = { ...sourceOffer("router", "outside", "1"), price_scope: "BRANCH" };
+  const result = comparePublishedBasket(tech, [cached, current, branch], [], refreshTime);
+  assert.equal(result.quotes.length, 2);
+  assert.equal(result.cheapest.total_eur, "37.9000");
+  assert.equal(result.cheapest.indicative, false);
+  assert.equal(result.quotes[1].oldest_reference, "2026-11-18");
+  assert.equal(result.quotes[1].indicative, true);
+  assert.equal(comparePublishedBasket([{ ...tech[0], quantity: 3 }], [cached], [], refreshTime).cheapest.total_eur, "30.0000");
+  assert(genericQuote.quotes.every(q => q.indicative));
+  assert(comparePublishedBasket([{ product: { id: "p1" }, quantity: 2 }], maxima, franchiseStores, refreshTime).cheapest.indicative);
+  console.log("Vendor totals passed: partial lines, changed quantity, online vendors, dated estimates and promotional caps.");
+}
+
+{
+  const { miniBranches, missingMiniBranches } = loadTS("src/catalog/minimart.ts", {
+    "../../assets/catalogue/minimart.json": { default: require("../assets/catalogue/minimart.json") },
+  });
+  assert.equal(miniBranches.length, 373);
+  assert.equal(missingMiniBranches(miniBranches).length, 0);
+  assert.equal(missingMiniBranches([], "unlinked").length, 0);
+  assert.equal(missingMiniBranches([]).some(b => b.locality_name === "Костенец"), false);
+}

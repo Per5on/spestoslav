@@ -4,6 +4,7 @@ import { indexIndicativePrices, searchText, type ComparableOffer, type Product, 
 type Basis = "kg" | "litre" | "item" | "package";
 type ComparisonRow = {
   product: Product;
+  online?: boolean;
   retailerCode: string;
   retailerName: string;
   price: number;
@@ -63,7 +64,10 @@ export function comparePublishedProducts(
     if (group) matching.set(product.id, { product, group });
   }
   const names = new Map(stores.map(store => [store.retailer_code, store.retailer_name]));
-  const { chains } = indexIndicativePrices(offers, stores, now);
+  // Physical branches are local. National technology quotes do not imply local stock.
+  const eligible = offers.filter(offer => names.has(offer.retailer_code) ||
+    (offer.price_scope === "NATIONAL_ONLINE" && matching.get(offer.product_id)?.product.category_code === "technology"));
+  const { chains } = indexIndicativePrices(eligible, undefined, now);
   const categoryRows = new Map<string, ComparisonRow>();
   for (const [retailerCode, retailerOffers] of chains) {
     for (const offer of retailerOffers.values()) {
@@ -77,7 +81,7 @@ export function comparePublishedProducts(
         let row = categoryRows.get(key);
         if (!row) {
           row = {
-            product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode, price,
+            product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode.replace(/_/g, " ").toUpperCase(), price,
             basis: "package", unitPrice: price, promotionalMaximum: false, lowest: false,
             referenceDate: offer.reference_date, categoryLabel: offer.category_label, variants: [],
           };
@@ -88,7 +92,8 @@ export function comparePublishedProducts(
         continue;
       }
       group.rows.push({
-        product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode, price,
+        product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode.replace(/_/g, " ").toUpperCase(), price,
+        online: product.category_code === "technology" && offer.price_scope === "NATIONAL_ONLINE",
         ...unitPrice(product, price), lowest: false,
         referenceDate: offer.reference_date,
         branchAddress: offer.branch_address,

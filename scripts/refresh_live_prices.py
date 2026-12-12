@@ -19,6 +19,7 @@ import psycopg
 
 from check_daily_prices import attempt, product_offers
 import collect_karai_fuel_offers as karai
+import fuelo_daily
 import collect_techmart_offers as techmart
 from verify_price_coverage import publication_key, read
 
@@ -303,8 +304,13 @@ def main():
                 if category == "fuel":
                     if args.fuelo_api:
                         feed = read_fuelo_averages()
+                        api_available = feed is not None
                     elif args.fuelo_feed:
                         feed = json.loads(args.fuelo_feed.read_text())
+                    if feed is None and not args.fuelo_feed and os.getenv("PRICE_REUSE_FUELO_APPROVED") == "1":
+                        daily = attempt(lambda: {"snapshot": fuelo_daily.fetch(client, datetime.now(timezone.utc))})
+                        if daily["ok"]:
+                            feed = fuelo_daily.feed(daily["snapshot"])
                 batches = list(collect_batches(category, client, failed.append, feed))
                 cache_batches(args.cache, batches)
                 if args.sql_dir:
@@ -317,8 +323,9 @@ def main():
                     api_check = attempt(lambda: check_published_feed(client, args.verify_api, category, batches))
                 return {
                     "collected": [len(batch.rows) for batch in batches],
+                    **({"grades": sorted({r[5] for batch in batches for r in batch.rows})} if category == "fuel" else {}),
                     "publication": written, "failed_skus": failed,
-                    **({"fuelo_api": "available" if feed else "unavailable"} if args.fuelo_api and category == "fuel" else {}),
+                    **({"fuelo_api": "available" if api_available else "unavailable"} if args.fuelo_api and category == "fuel" else {}),
                     **({"api_verification": api_check} if api_check is not None else {}),
                     **({"fuel_cross_check": batches[0].checks} if batches[0].checks is not None else {}),
                 }

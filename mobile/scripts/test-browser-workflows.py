@@ -41,6 +41,19 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
  page.get_by_role('menuitem',name='Списък за пазаруване',exact=True).click()
  expect(comparison).to_have_count(0)
+ totals=page.get_by_role('button',name='Сравни цените',exact=True)
+ totals.click()
+ expect(page.get_by_text('Най-ниска обща цена',exact=True)).to_be_visible(timeout=15000)
+ expect(page.get_by_text('Общо за кошницата · 5,50',exact=False)).to_be_visible()
+ expect(page.get_by_text('Междинна сума · 1,00',exact=False)).to_be_visible()
+ expect(page.get_by_text('липсват цени · SIM Олио 1 L',exact=False)).to_be_visible()
+ expect(page.get_by_text('Симулация извън града',exact=False)).to_have_count(0)
+ page.get_by_role('button',name='+',exact=True).first.click()
+ expect(page.get_by_text('Общо за кошницата · 6,75',exact=False)).to_be_visible()
+ page.get_by_role('button',name='−',exact=True).first.click()
+ totals.click()
+ expect(page.get_by_text('Най-ниска обща цена',exact=True)).to_have_count(0)
+ proof['basket_totals_quantities_missing_and_locality']=True
  page.get_by_role('tab',name='Храни',exact=True).click()
  search=page.get_by_label('Търси продукт…',exact=True)
  search.fill('домати');search.press('Enter')
@@ -56,7 +69,7 @@ with sync_playwright() as p:
  page.get_by_label('Търсене по баркод',exact=True).fill('')
  with page.expect_file_chooser() as picker:page.get_by_role('button',name='Баркод от снимка',exact=True).click()
  picker.value.set_files(root/'simulation-ean13.png');expect(page.get_by_label('Търсене по баркод',exact=True)).to_have_value('4006381333931',timeout=30000);proof['image_decoding']=True
- menu('Вход');page.get_by_label('Имейл',exact=True).fill('alice@example.invalid');page.get_by_label('Парола (поне 8 знака)',exact=True).fill('simulation-password');page.get_by_role('button',name='Вход',exact=True).click();expect(page.get_by_text('alice@example.invalid',exact=True)).to_be_visible(timeout=15000)
+ menu('Вход');expect(page.get_by_text('Забравена парола/Смени парола',exact=True)).to_be_visible();page.get_by_label('Имейл',exact=True).fill('alice@example.invalid');page.get_by_label('Парола (поне 8 знака)',exact=True).fill('simulation-password');page.get_by_role('button',name='Вход',exact=True).click();expect(page.get_by_text('alice@example.invalid',exact=True)).to_be_visible(timeout=15000)
  menu('Сканирай');page.get_by_label('Търсене по баркод',exact=True).fill('3017620422003');page.get_by_role('button',name='Намери продукт',exact=True).click();expect(page.get_by_text('Nutella',exact=True)).to_be_visible();expect(page.get_by_role('button',name='Добави',exact=True)).to_have_count(0);proof['external_barcode_reference_without_basket_offer']=True
  page.get_by_label('Търсене по баркод',exact=True).fill('1234567890128')
  with page.expect_response(lambda r: r.url.endswith('/barcode-reference/1234567890128')) as missing_reference:
@@ -97,6 +110,22 @@ with sync_playwright() as p:
  stored=page.evaluate('JSON.stringify(Object.fromEntries(Object.entries(localStorage)))')
  assert 'simulation-jwt-' not in stored and 'alice@example.invalid' not in stored
  proof['private_session_not_in_public_storage']=True
+ menu('Вход')
+ sent=[]
+ def recovery_mock(route):
+  sent.append(route.request.post_data_json)
+  route.fulfill(status=204)
+ page.route('**/api/v1/auth/request-password-reset',recovery_mock)
+ page.route('**/api/v1/auth/reset-password',recovery_mock)
+ page.get_by_role('button',name='Забравена парола/Смени парола',exact=True).click()
+ expect(page.get_by_label('Имейл',exact=True)).not_to_be_editable()
+ page.get_by_role('button',name='Изпрати код',exact=True).click()
+ page.get_by_label('Код от имейла',exact=True).fill('123456')
+ page.get_by_label('Нова парола (поне 8 знака)',exact=True).fill('new-test-only')
+ page.get_by_role('button',name='Запази новата парола',exact=True).click()
+ expect(page.get_by_text('Паролата е сменена. Влезте с новата парола.',exact=True)).to_be_visible()
+ assert sent==[{'email':'alice@example.invalid'},{'email':'alice@example.invalid','otp':'123456','password':'new-test-only'}]
+ proof['signed_in_reset_uses_account_email']=True
  page.get_by_role('tab',name='Храни',exact=True).click();before=len([u for u in calls if '/catalog/groceries' in u]);page.reload();page.get_by_role('button',name='Добави SIM Мляко 1 L',exact=True).wait_for(timeout=20000);after=len([u for u in calls if '/catalog/groceries' in u]);assert after==before;proof['catalogue_restores_without_refetch']=True
  route=page.request.get(args.api_url+'/__simulation/route').json();assert route['is_simulation'] and route['distance_km']==4 and not route['real_directions_available'];proof['free_route_mock_matrix']=True
  page.screenshot(path=str(args.output_dir/'preview005-step1-catalogue.png'),full_page=False)

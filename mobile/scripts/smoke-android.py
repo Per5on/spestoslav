@@ -80,7 +80,7 @@ def save_diagnostics():
 
 atexit.register(save_diagnostics)
 adb("logcat", "-c")
-adb("shell", "am", "start", "-W", "-n", "bg.spestoslav.preview/.MainActivity")
+adb("shell", "am", "start", "-W", "-n", "bg.spestoslav.alpha/.MainActivity")
 wait_text("Спестовник", 20)
 initial = nodes()
 order = ["Храни", "Горива", "Техника"]
@@ -125,7 +125,7 @@ tap("Отвори менюто")
 tap("Сканирай")
 wait_text("Търсене по баркод", 20)
 # Exercise actual Android permission denial and a camera preview, not just its menu.
-adb("shell", "pm", "revoke", "bg.spestoslav.preview", "android.permission.CAMERA")
+adb("shell", "pm", "revoke", "bg.spestoslav.alpha", "android.permission.CAMERA")
 tap("Отвори камерата")
 deadline=time.monotonic()+15
 while time.monotonic()<deadline:
@@ -138,7 +138,7 @@ else:
     raise AssertionError("Android camera permission dialog did not appear")
 wait_text("Камерата е забранена. Разрешете достъп в настройките или въведете кода.", 15)
 wait_text("Търсене по баркод", 15)
-adb("shell", "pm", "grant", "bg.spestoslav.preview", "android.permission.CAMERA")
+adb("shell", "pm", "grant", "bg.spestoslav.alpha", "android.permission.CAMERA")
 tap("Отвори камерата")
 wait_text("Отказ", 15)
 time.sleep(2)
@@ -202,7 +202,7 @@ assert names.issubset(seen), names - seen
 tap("Отвори менюто")
 tap("За приложението")
 wait_text("© 2026 Vimp. All rights reserved.")
-package=adb("shell","dumpsys","package","bg.spestoslav.preview")
+package=adb("shell","dumpsys","package","bg.spestoslav.alpha")
 installed_version=re.search(r"versionName=(\S+)",package).group(1)
 installed_code=re.search(r"versionCode=(\d+)",package).group(1)
 metadata=json.loads(Path("preview.json").read_text())
@@ -225,7 +225,7 @@ wait_text("Данните на това устройство са изтрити
 assert label(wait_resource("location-search")) != "София"
 capture_visual("guest-data-reset")
 tap("Храни")
-assert adb("shell", "pidof", "bg.spestoslav.preview").strip()
+assert adb("shell", "pidof", "bg.spestoslav.alpha").strip()
 logs = adb("logcat", "-d")
 assert "FATAL EXCEPTION" not in logs, logs
 Path("android-smoke.log").write_text(logs)

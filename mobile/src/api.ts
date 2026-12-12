@@ -3,6 +3,9 @@ export const SIMULATION_MODE = process.env.EXPO_PUBLIC_SIMULATION_MODE === "true
 export const API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL ?? "https://spestoslav-api.onrender.com"
 ).replace(/\/$/, "");
+if (!SIMULATION_MODE && new URL(API_BASE_URL).protocol !== "https:") {
+  throw new Error("The live API requires HTTPS");
+}
 if (SIMULATION_MODE && (!['127.0.0.1', 'localhost'].includes(new URL(API_BASE_URL).hostname) || new URL(API_BASE_URL).protocol !== 'http:')) {
   throw new Error('Simulation mode requires a localhost-only API');
 }

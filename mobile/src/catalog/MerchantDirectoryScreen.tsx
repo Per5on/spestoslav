@@ -1,7 +1,8 @@
+import { missingMiniBranches } from "./minimart";
 import directorySnapshot from "../../assets/catalogue/merchant-directory.json";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { api, httpStatus } from "../api";
+import { api, SIMULATION_MODE } from "../api";
 import { Button } from "../Action";
 import { Text, useUI } from "../ui";
 import type { Store } from "./model";
@@ -39,9 +40,9 @@ export function MerchantDirectoryScreen() {
           next_offset: result.next_offset,
         }));
       })
-      .catch(error => {
+      .catch(() => {
         if (controller.signal.aborted) return;
-        if (request.offset === 0 && httpStatus(error) === 404) {
+        if (request.offset === 0) {
           setPage({ branches: directorySnapshot.branches, next_offset: null });
           setSnapshot(true);
         } else {
@@ -53,12 +54,15 @@ export function MerchantDirectoryScreen() {
   }, [request]);
 
   const categories = new Map<string, Map<string, Branch[]>>();
-  for (const branch of page.branches) {
+  const additions = !SIMULATION_MODE && !loading && page.next_offset === null
+    ? missingMiniBranches(page.branches) : [];
+  for (const branch of [...page.branches, ...additions]) {
     const category = branch.category_code === "FOOD" ? "groceries" : branch.category_code;
     const localities = categories.get(category) ?? new Map<string, Branch[]>();
-    const branches = localities.get(branch.locality_id) ?? [];
+    const key = snapshot ? [branch.locality_name, branch.municipality, branch.region].join("|") : branch.locality_id;
+    const branches = localities.get(key) ?? [];
     branches.push(branch);
-    localities.set(branch.locality_id, branches);
+    localities.set(key, branches);
     categories.set(category, localities);
   }
 

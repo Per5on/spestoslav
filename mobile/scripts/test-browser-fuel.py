@@ -125,7 +125,7 @@ async def check_cold_offline_fallback(browser):
                 const started = performance.now();
                 el.click();
                 function inspect() {
-                    if (document.body.innerText.includes('1.44 €/L')) {
+                    if (document.body.innerText.includes('1.43 €/L')) {
                         resolve(Math.round(performance.now() - started));
                     } else requestAnimationFrame(inspect);
                 }
@@ -134,7 +134,7 @@ async def check_cold_offline_fallback(browser):
             })"""
         )
         assert elapsed is not None
-        for grade, price in [("Дизел", "1.78 €/L"), ("Автогаз", "0.78 €/L")]:
+        for grade, price in [("Дизел", "1.73 €/L"), ("Автогаз", "0.77 €/L"), ("Дизел +", "1.96 €/L"), ("Бензин 98+", "1.65 €/L")]:
             await page.get_by_role("radio", name=grade, exact=True).click()
             await expect(page.get_by_text(price, exact=True).first).to_be_visible()
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)

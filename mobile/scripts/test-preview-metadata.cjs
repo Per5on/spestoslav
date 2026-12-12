@@ -18,8 +18,8 @@ assert.equal(androidVariant({ label: "0.6.0-alpha.1", androidVariant: "hybrid" }
 assert.equal(validLabel("0.6.0-beta.1"), true);
 assert.equal(validLabel("0.6.0-alpha.0"), false);
 assert.equal(validLabel("alpha2M/invalid"), false);
-const hybrid = androidVariant(source) === "hybrid";
-assert.equal(config.android.package, base.android.package + (hybrid ? ".hybrid" : ""));
+assert.equal(config.android.package, "bg.spestoslav.alpha");
+assert.equal(config.android.allowBackup, false);
 assert.equal(config.version, source.version);
 assert.equal(require("../package.json").version, source.version);
 assert.equal(base.name, undefined);

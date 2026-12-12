@@ -198,6 +198,12 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Обратна връзка',exact=True).click()
  expect(page.get_by_role('button',name='Изпрати',exact=True)).to_be_disabled()
  proof['feedback_unconfigured_state_disables_sending']=True
+ page.get_by_label('Текст на запитването',exact=True).fill('Проверка за запазване на черновата.')
+ page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'available'})
+ page.get_by_role('button',name='Опитайте отново',exact=True).click()
+ expect(page.get_by_role('button',name='Изпрати',exact=True)).to_be_enabled()
+ expect(page.get_by_label('Текст на запитването',exact=True)).to_have_value('Проверка за запазване на черновата.')
+ proof['feedback_retry_preserves_draft']=True
  page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'available'})
  assert not errors,errors
  proof['javascript_errors']=errors

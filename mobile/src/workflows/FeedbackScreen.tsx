@@ -11,14 +11,16 @@ export function FeedbackScreen() {
     [email, setEmail] = useState(""), [message, setMessage] = useState(""),
     [available, setAvailable] = useState(false), [checking, setChecking] = useState(true),
     [busy, setBusy] = useState(false), [notice, setNotice] = useState<"feedbackAccepted" | "feedbackUnavailable" | "feedbackInvalid" | "feedbackWait" | "">("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setChecking(true);
     const controller = new AbortController();
     api<{ available: boolean }>("/api/v1/feedback/availability", { signal: controller.signal })
       .then(r => { if (!controller.signal.aborted) setAvailable(r.available); })
       .catch(() => { if (!controller.signal.aborted) setAvailable(false); })
       .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
   async function send() {
     if (busy || !available) return;
     if (!name.trim() || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email.trim()) || message.trim().length < 10) {
@@ -52,7 +54,10 @@ export function FeedbackScreen() {
           padding: 8, minHeight: f.key === "feedbackMessage" ? 110 : 44, textAlignVertical: "top" }} />
     </View>)}
     {checking && <ActivityIndicator color={color("#267133")} />}
-    {!checking && !available && <Text style={{ color: "#606a73" }}>{t("feedbackUnavailable")}</Text>}
+    {!checking && !available && <>
+      <Text style={{ color: "#606a73" }}>{t("feedbackUnavailable")}</Text>
+      <Button label={t("retry")} onPress={() => setAttempt(n => n + 1)} />
+    </>}
     {notice && <Text accessibilityRole="alert" style={{ color: notice === "feedbackAccepted" ? "#267133" : "#8a4200" }}>{t(notice)}</Text>}
     <Text style={{ color: "#606a73", fontSize: 12 }}>{t("feedbackPrivacy")}</Text>
     <Pressable accessibilityRole="link" onPress={() => setPrivacyOpen(true)} style={{ minHeight: 44, justifyContent: "center" }}>
