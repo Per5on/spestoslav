@@ -1,5 +1,9 @@
 export const workflowMessages = {
   "bg": {
+    "localPrivacy": "Само на този телефон. Снимките се изтриват при изчистване на данните или деинсталиране.",
+    "saveLocal": "Запази на телефона",
+    "deleteLocalPhoto": "Изтриване на снимката от телефона?",
+    "localError": "Проверете достъпа до снимките и свободното място.",
     "signOut": "Изход",
     "accountPurpose": "Влезте за лични касови бележки и заявки за непознати баркодове. Сравнението остава безплатно.",
     "email": "Имейл",
@@ -103,6 +107,10 @@ export const workflowMessages = {
     "groupSpices": "Подправки и напитки"
   },
   "en": {
+    "localPrivacy": "On this phone only. Clearing app data or uninstalling removes photos.",
+    "saveLocal": "Save on phone",
+    "deleteLocalPhoto": "Delete photo from phone?",
+    "localError": "Check photo access and free space.",
     "signOut": "Sign out",
     "accountPurpose": "Sign in for private receipts and unknown barcode requests. Comparison stays free.",
     "email": "Email",
@@ -206,6 +214,10 @@ export const workflowMessages = {
     "groupSpices": "Spices and drinks"
   },
   "de": {
+    "localPrivacy": "Nur lokal. Löschen der App-Daten oder Deinstallation entfernt Fotos.",
+    "saveLocal": "Lokal speichern",
+    "deleteLocalPhoto": "Foto vom Gerät löschen?",
+    "localError": "Fotozugriff und Speicherplatz prüfen.",
     "signOut": "Abmelden",
     "accountPurpose": "Für private Belege und unbekannte Barcodes anmelden. Vergleiche bleiben kostenlos.",
     "email": "E-Mail",
@@ -309,6 +321,10 @@ export const workflowMessages = {
     "groupSpices": "Gewürze und Getränke"
   },
   "es": {
+    "localPrivacy": "Solo en este teléfono. Borrar datos o desinstalar elimina las fotos.",
+    "saveLocal": "Guardar en el teléfono",
+    "deleteLocalPhoto": "¿Eliminar la foto del teléfono?",
+    "localError": "Comprueba el acceso y el espacio disponible.",
     "signOut": "Cerrar sesión",
     "accountPurpose": "Inicia sesión para recibos privados y códigos desconocidos. Comparar es gratis.",
     "email": "Correo electrónico",
@@ -412,6 +428,10 @@ export const workflowMessages = {
     "groupSpices": "Especias y bebidas"
   },
   "fr": {
+    "localPrivacy": "Sur ce téléphone uniquement. Effacer les données ou désinstaller supprime les photos.",
+    "saveLocal": "Enregistrer sur le téléphone",
+    "deleteLocalPhoto": "Supprimer la photo du téléphone ?",
+    "localError": "Vérifiez les autorisations et l’espace disponible.",
     "signOut": "Se déconnecter",
     "accountPurpose": "Connectez-vous pour vos reçus privés et codes inconnus. La comparaison reste gratuite.",
     "email": "E-mail",
@@ -515,6 +535,10 @@ export const workflowMessages = {
     "groupSpices": "Épices et boissons"
   },
   "ru": {
+    "localPrivacy": "Только на телефоне. Очистка данных или удаление приложения удалит фото.",
+    "saveLocal": "Сохранить на телефоне",
+    "deleteLocalPhoto": "Удалить фото с телефона?",
+    "localError": "Проверьте доступ и свободное место.",
     "signOut": "Выйти",
     "accountPurpose": "Войдите для личных чеков и запросов неизвестных штрихкодов. Сравнение бесплатно.",
     "email": "Электронная почта",

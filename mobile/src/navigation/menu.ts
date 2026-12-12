@@ -1,4 +1,5 @@
 export const overflowMenu = [
+  { id: "basket", label: "list", icon: "list-outline" },
   { id: "merchants", label: "merchants", icon: "storefront-outline" },
   { id: "scan", label: "scan", icon: "scan-outline" },
   { id: "receipts", label: "receipts", icon: "receipt-outline" },
@@ -8,7 +9,6 @@ export const overflowMenu = [
 ] as const;
 export type Screen =
   | "catalog"
-  | "basket"
   | "font"
   | "deleteData"
   | "appearance"

@@ -121,9 +121,7 @@ export function useCatalog(
         : Promise.resolve();
       const [stores, prices, online] = await Promise.allSettled([
         storesRead.then(rows => show("stores", rows)),
-        fuelPrices ? readPrices() : category === "groceries" && includePrices
-          ? storesRead.then(rows => rows.some(row => row.retailer_code === "moyat_magazin") ? readPrices() : undefined)
-          : Promise.resolve(),
+        includePrices && category !== "technology" ? readPrices() : Promise.resolve(),
         fuelPrices ? onlineResource.load(scope, signal, force, rows => show("online", rows))
           .then(rows => show("online", rows)) : Promise.resolve(),
       ]);
@@ -132,7 +130,7 @@ export function useCatalog(
       if (stores.status === "rejected") setStoreError("storesError");
       else if (prices.status === "rejected" || online.status === "rejected") setStoreError("pricesError");
     };
-    const localRead = localityId && (category !== "technology" || !includePrices)
+    const localRead = localityId
       ? loadLocal(localityId)
       : category === "fuel"
         ? fuelChainsResource.load({ category, localityId: "" }, signal, force, showChains)

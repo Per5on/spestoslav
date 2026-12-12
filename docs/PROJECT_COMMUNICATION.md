@@ -276,3 +276,7 @@ The owner supplied the scheduled renewal log showing a grocery readback timeout 
 The owner asked for explicit progress and next-action updates, including who owns the action and whether anything is needed from the owner. The instruction is now in `AGENTS.md`. The price readback fix is in PR #30 for hosted verification and rollout on `main`, ahead of a scheduled renewal check. [PR #30](https://github.com/Per5on/spestoslav/pull/30)
 
 The first scheduled renewal after the retry fix passed. Its logs and the later production readback confirmed all five newly published offers. The production candidate routes, feedback and exact-source hosted checks remain open for build 020. [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
+
+## 12 December 2026 — Three-tab experiment
+
+ACTIVE. The owner requested inline product comparisons and private guest receipt storage on a separate Preview 022 branch. The local experiment moves the shopping list into the menu. TypeScript and the mobile unit suite passed, including filesystem simulation. Browser and physical Android checks remain pending. Next verify merchant filtering, expansion and guest capture, restart and deletion on Android before packaging.

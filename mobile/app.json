@@ -4,6 +4,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
+      "allowBackup": false,
       "package": "bg.spestoslav.preview",
       "icon": "./assets/money-bag-logo.png",
       "permissions": [

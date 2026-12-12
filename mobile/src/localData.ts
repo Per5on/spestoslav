@@ -1,3 +1,4 @@
+import { clearSavedReceipts } from "./workflows/localReceipts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
@@ -15,6 +16,7 @@ export const sessionKey =
 export async function eraseLocalData() {
   const work = [AsyncStorage.multiRemove([savedListKey, preferencesKey]), clearLocalCatalogs()];
   if (Platform.OS !== "web") {
+    work.push(clearSavedReceipts());
     work.push(SecureStore.deleteItemAsync(sessionKey));
     if (FileSystem.cacheDirectory) {
       for (const folder of ["ImagePicker", "receipt-scans"]) {

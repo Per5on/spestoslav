@@ -19,9 +19,9 @@ with sync_playwright() as playwright:
     page.goto(args.base_url)
     tabs = page.get_by_role("tab")
     toolbar = page.get_by_test_id("catalog-toolbar")
-    expect(tabs).to_have_count(4, timeout=30000)
+    expect(tabs).to_have_count(3, timeout=30000)
     assert [tab.get_attribute("aria-label") for tab in tabs.all()] == [
-        "Горива", "Храни", "Техника", "Сравни цените",
+        "Храни", "Горива", "Техника",
     ]
 
     def geometry(fuel=False):
@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
       const style = getComputedStyle(el);
       return style.paddingTop === "8px" && style.paddingBottom === "8px";
     }""")
-    for index in range(4):
+    for index in range(3):
         icon = tabs.nth(index).get_by_test_id(re.compile("^tab-icon-"))
         expect(icon).to_be_visible()
         assert icon.evaluate("(el) => getComputedStyle(el).fontSize") == "20px"
@@ -118,8 +118,6 @@ with sync_playwright() as playwright:
     expect(selected_fuel).to_have_attribute("aria-checked", "true")
     expect(toolbar.get_by_role("radio")).to_have_count(5)
     page.screenshot(path=args.output_dir / "fuel.png")
-    tabs.nth(3).click()
-    page.screenshot(path=args.output_dir / "compare.png")
     page.set_viewport_size({"width": 320, "height": 844})
     for language in ("bg", "en", "de", "es", "fr", "ru"):
         page.evaluate("""language => localStorage.setItem(
@@ -127,7 +125,7 @@ with sync_playwright() as playwright:
         page.reload()
         for index in (1, 2, 0):
             tabs.nth(index).click()
-            geometry(fuel=index == 0)
+            geometry(fuel=index == 1)
         if language == "bg":
             page.screenshot(path=args.output_dir / "fuel-narrow.png")
     page.evaluate("""localStorage.setItem("spestovnik-preferences",

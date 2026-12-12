@@ -20,33 +20,35 @@ with sync_playwright() as p:
  expect(milk.locator("..").get_by_text("от 0.10 €",exact=True)).to_be_visible()
  page.get_by_label('Търси населено място…',exact=True).fill('Sofia');page.get_by_text('София',exact=True).click()
  milk.click();milk.click();page.get_by_role('button',name='Добави SIM Олио 1 L',exact=True).click()
- page.get_by_role('tab',name='Сравни цените',exact=True).click()
- page.get_by_role('button',name='Сравни цени',exact=True).click()
+ card=page.get_by_role('button',name='SIM Мляко 1 L',exact=True)
+ card.click()
  comparison=page.get_by_test_id("basket-comparison")
  expect(comparison.get_by_text("Симулация извън града",exact=True)).to_have_count(0)
  expect(comparison.get_by_text("Онлайн цена на търговеца",exact=True)).to_have_count(0)
- expect(comparison.get_by_test_id("product-offers")).to_have_count(2)
- expect(comparison.get_by_test_id("product-offer")).to_have_count(5)
+ expect(comparison.get_by_test_id("product-offers")).to_have_count(1)
+ expect(comparison.get_by_test_id("product-offer")).to_have_count(3)
  merchant_rows=comparison.get_by_test_id("comparison-merchant")
  colors=merchant_rows.evaluate_all("(rows) => Object.fromEntries(rows.map(r => [r.textContent, getComputedStyle(r).color]))")
  assert len(colors)==3 and len(set(colors.values()))==3, colors
- expect(comparison.get_by_text("Най-ниска сравнима цена",exact=True)).to_have_count(2)
+ expect(comparison.get_by_text("Най-ниска сравнима цена",exact=True)).to_have_count(1)
  expect(comparison.get_by_text("Общо за кошницата",exact=False)).to_have_count(0)
  page.screenshot(path=str(args.output_dir/"itemized-comparison.png"),full_page=True)
  proof['product_first_comparison_with_no_basket_totals']=True
+ card.click()
+ expect(comparison).to_have_count(0)
+ page.get_by_role('button',name='SIM Олио 1 L',exact=True).click()
+ expect(comparison.get_by_test_id("product-offer")).to_have_count(2)
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Списък за пазаруване',exact=True).click()
+ expect(comparison).to_have_count(0)
  page.get_by_role('tab',name='Храни',exact=True).click()
  search=page.get_by_label('Търси продукт…',exact=True)
  search.fill('домати');search.press('Enter')
- page.get_by_role('button',name='Сравни цени: Домати · 1 кг',exact=True).click()
- expect(comparison.get_by_test_id("product-offer")).to_have_count(3)
- expect(comparison.get_by_text("Симулация Lidl",exact=False)).to_have_count(3)
- assert len(set(comparison.get_by_test_id("comparison-merchant").evaluate_all(
-     "(rows) => rows.map(r => getComputedStyle(r).color)"
-  )))==1
- expect(comparison.get_by_test_id("product-offer").first).to_contain_text("Червени домати")
- expect(comparison.get_by_text("Чери домати",exact=True)).to_be_visible()
- page.screenshot(path=str(args.output_dir/"tomato-comparison.png"),full_page=True)
- proof['direct_tomato_comparison_keeps_three_offers_from_one_chain']=True
+ page.get_by_role('button',name='Домати · 1 кг',exact=True).click()
+ expect(comparison.get_by_test_id("product-offer")).to_have_count(1)
+ expect(comparison.get_by_text("Симулация Lidl",exact=False)).to_have_count(1)
+ expect(comparison.get_by_text("Чери домати",exact=True)).to_have_count(0)
+ proof['only_selected_pack_per_chain']=True
  def menu(name):
   page.get_by_role('button',name='Отвори менюто',exact=True).click();page.get_by_role('menuitem',name=name,exact=True).click()
  # Existing overflow items use menuitem accessibility roles.

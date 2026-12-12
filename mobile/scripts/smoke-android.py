@@ -83,7 +83,7 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "bg.spestoslav.preview/.MainActivity")
 wait_text("Спестовник", 20)
 initial = nodes()
-order = ["Горива", "Храни", "Техника", "Сравни цените"]
+order = ["Храни", "Горива", "Техника"]
 positions = [bounds(next(n for n in initial if label(n) == name))[0] for name in order]
 assert positions == sorted(positions)
 assert not any(label(n) == "Дом" or label(n) == "МЕСТОПОЛОЖЕНИЕ" for n in initial)
@@ -111,9 +111,11 @@ wait_resource("thumbnail-loaded-demo-laptop")
 assert not any(n.get("resource-id", "").endswith("thumbnail-fallback-demo-laptop") for n in nodes())
 tap("Храни")
 assert not any("Примерни снимки" in label(n) for n in nodes())
-for tab in ["Техника", "Горива", "Сравни цените"]:
+for tab in ["Техника", "Горива"]:
     tap(tab)
     assert label(wait_resource("location-search")) == "София"
+tap("Отвори менюто")
+tap("Списък за пазаруване")
 assert any("Списъкът е празен" in label(n) for n in nodes())
 tap("Горива")
 for grade in ("Бензин 95", "Бензин 98+", "Дизел", "Дизел +", "Автогаз"):

@@ -1,3 +1,4 @@
+import { savedReceipts, saveReceipt } from "./localReceipts";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -41,10 +42,13 @@ export function ReceiptsScreen({
   localityId: string | undefined;
   onLogin: () => void;
 }) {
-  const catalogue = useCatalog("groceries", localityId, false, { includePrices: false });
-  const stores = catalogue.stores;
   const session = useSession(),
     { t, styles: s } = useUI();
+  const catalogue = useCatalog("groceries", localityId, false, { active: !!session.user, includePrices: false });
+  const stores = catalogue.stores;
+  const guest = session.ready && !session.user && Platform.OS !== "web";
+  const [files, setFiles] = useState<string[]>([]);
+  const [opened, setOpened] = useState<string>();
   const [rows, setRows] = useState<Summary[]>([]),
     [selected, setSelected] = useState<Receipt | null>(null),
     [draft, setDraft] = useState<ImagePicker.ImagePickerAsset | null>(null),
@@ -110,8 +114,21 @@ export function ReceiptsScreen({
     setSelected(null);
     setSubmittedReceipt(null);
     discard();
+    setOpened(undefined);
+    setFiles([]);
     if (session.user) void load();
-  }, [session.user?.id]);
+    if (!guest) return;
+    let active = true;
+    setBusy(true);
+    savedReceipts().then(result => {
+      if (active) setFiles(result);
+    }).catch(() => {
+      if (active) setError(true);
+    }).finally(() => {
+      if (active) setBusy(false);
+    });
+    return () => { active = false; };
+  }, [session.user?.id, guest]);
   useEffect(() => {
     if (branch && !stores.some((s) => s.id === branch)) setBranch(null);
   }, [stores, branch]);
@@ -166,6 +183,43 @@ export function ReceiptsScreen({
       setError(true);
     }
   }
+  async function saveLocal() {
+    if (!guest || !draft || busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const uri = await saveReceipt(draft.uri);
+      if (mounted.current) {
+        setFiles(current => [uri, ...current]);
+        setOpened(uri);
+        discard();
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function deleteLocal(uri: string) {
+    Alert.alert(t("deleteReceipt"), t("deleteLocalPhoto"), [
+      { text: t("cancel"), style: "cancel" },
+      { text: t("deleteReceipt"), style: "destructive", onPress: async () => {
+        setBusy(true);
+        setError(false);
+        try {
+          await FileSystem.deleteAsync(uri, { idempotent: true });
+          setFiles(current => current.filter(file => file !== uri));
+          setOpened(undefined);
+        } catch {
+          setError(true);
+        } finally {
+          setBusy(false);
+        }
+      } },
+    ]);
+  }
+
   async function upload() {
     if (!draft || busy || scanning) return;
     setBusy(true);
@@ -260,7 +314,7 @@ export function ReceiptsScreen({
               : "receiptQueued",
     );
   if (!session.ready) return <ActivityIndicator />;
-  if (!session.user)
+  if (!session.user && !guest)
     return (
       <View style={s.panel}>
         <Text style={s.meta}>{t("receiptLogin")}</Text>
@@ -269,7 +323,7 @@ export function ReceiptsScreen({
     );
   return (
     <View style={{ gap: 12 }}>
-      <Text style={s.meta}>{t("receiptPrivacy")}</Text>
+      <Text style={s.meta}>{t(guest ? "localPrivacy" : "receiptPrivacy")}</Text>
       {SIMULATION_MODE && Platform.OS === "web" && <ReceiptCaptureMock />}
       {scanner && <Button primary label={t("scanDocument")} disabled={busy || scanning} onPress={scanDocument} />}
       {scanning && <ActivityIndicator />}
@@ -292,52 +346,67 @@ export function ReceiptsScreen({
             source={{ uri: draft.uri }}
             style={{ height: 220, width: "100%", resizeMode: "contain" }}
           />
-          <Text style={s.meta}>{t("receiptBranch")}</Text>
-          <Pressable
-            style={s.choice}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: !branch }}
-            aria-checked={!branch}
-            onPress={() => setBranch(null)}
-          >
-            <Text>{t("branchUnknown")}</Text>
-          </Pressable>
-          {stores.map((store) => (
+          {!guest && <>
+            <Text style={s.meta}>{t("receiptBranch")}</Text>
             <Pressable
-              key={store.id}
-              style={[s.choice, branch === store.id && s.selectedChoice]}
+              style={s.choice}
               accessibilityRole="radio"
-              accessibilityState={{ checked: branch === store.id }}
-              aria-checked={branch === store.id}
-              onPress={() => setBranch(store.id)}
+              accessibilityState={{ checked: !branch }}
+              aria-checked={!branch}
+              onPress={() => setBranch(null)}
             >
-              <Text>
-                {store.retailer_name} · {store.address}
-              </Text>
+              <Text>{t("branchUnknown")}</Text>
             </Pressable>
-          ))}
+            {stores.map((store) => (
+              <Pressable
+                key={store.id}
+                style={[s.choice, branch === store.id && s.selectedChoice]}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: branch === store.id }}
+                aria-checked={branch === store.id}
+                onPress={() => setBranch(store.id)}
+              >
+                <Text>
+                  {store.retailer_name} · {store.address}
+                </Text>
+              </Pressable>
+            ))}
+          </>}
           <Button
             primary
-            label={t("uploadReceipt")}
+            label={t(guest ? "saveLocal" : "uploadReceipt")}
             disabled={busy}
-            onPress={upload}
+            onPress={guest ? saveLocal : upload}
           />
           <Button label={t("cancel")} disabled={busy} onPress={discard} />
         </View>
       )}
-      <Button
+      {guest ? files.map(uri => {
+        const date = new Date(Number(uri.split("/").pop()!.split("-")[0]));
+        return (
+          <View key={uri} style={s.panel}>
+            <Button label={date.toLocaleString()} disabled={busy}
+              onPress={() => setOpened(opened === uri ? undefined : uri)} />
+            {opened === uri && <>
+              <Image accessibilityLabel={t("receiptPreview")} source={{ uri }}
+                style={{ height: 420, width: "100%", resizeMode: "contain" }} />
+              <Button label={t("deleteReceipt")} disabled={busy} onPress={() => deleteLocal(uri)} />
+            </>}
+          </View>
+        );
+      }) : <Button
         label={t("refresh")}
         disabled={busy}
         onPress={() => {
           if (selected) void detail(selected.id);
           else void load();
         }}
-      />
+      />}
       {submittedReceipt !== null && submittedReceipt === selected?.id && <Text style={s.notice}>{t("receiptSubmitted")}</Text>}
       {busy && <ActivityIndicator />}
       {error && (
         <Text accessibilityRole="alert" style={s.notice}>
-          {t("receiptError")}
+          {t(guest ? "localError" : "receiptError")}
         </Text>
       )}
       {note !== "" && (
@@ -407,7 +476,7 @@ export function ReceiptsScreen({
           />
         </View>
       )}
-      {!rows.length && !busy && <Text style={s.meta}>{t("noReceipts")}</Text>}
+      {!(guest ? files : rows).length && !busy && <Text style={s.meta}>{t("noReceipts")}</Text>}
       {rows.map((row) => (
         <Button
           key={row.id}

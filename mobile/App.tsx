@@ -38,7 +38,6 @@ import {
   type Retailer,
   changeQuantity,
   groceryBranchOffers,
-  moyatMagazinOffers,
   restoreBasket,
   indexLowestPrices, indexIndicativePrices, groupFuelResults,
   prioritizePricedProducts,
@@ -48,11 +47,11 @@ import {
 } from "./src/catalog/model";
 import { groupGroceryChoices, isGroceryChoice } from "./src/catalog/groceryChoices";
 import { categoryOffers } from "./src/catalog/categoryPrices";
-import { comparePublishedProducts, type ProductComparison } from "./src/catalog/productComparison";
+import { comparePublishedProducts } from "./src/catalog/productComparison";
 import { countryFuelReference, fuelDisplayOffers, fuelIds } from "./src/catalog/fuelReference";
 import { displayOnlinePrices, startupCatalogue } from "./src/catalog/startupPrices";
 import {
-  categoryPricesResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, type Category,
+  type Category,
 } from "./src/catalog/catalogData";
 import { enableCatalogSync } from "./src/catalog/backgroundSync";
 import { useCatalog } from "./src/catalog/useCatalog";
@@ -77,10 +76,9 @@ if (Platform.OS !== "web") {
 }
 
 const tabs = [
-  { id: "fuel", label: "fuel", icon: "car-outline" },
   { id: "groceries", label: "food", icon: "cart-outline" },
+  { id: "fuel", label: "fuel", icon: "car-outline" },
   { id: "technology", label: "technology", icon: "laptop-outline" },
-  { id: "basket", label: "list", icon: "list-outline" },
 ] as const;
 function AddButton({
   name,
@@ -176,15 +174,10 @@ function Main({ initialNotice, onErase }: {
     [searchOpen, setSearchOpen] = useState(false),
     [suggestionLimit, setSuggestionLimit] = useState(tabBatchSize),
     [group, setGroup] = useState<string | null>(null);
-  const [notice, setNotice] = useState<MessageKey | "">(initialNotice),
-    [comparing, setComparing] = useState(false);
-  const [comparisonTarget, setComparisonTarget] = useState<Product>();
-  const comparisonRequest = useRef<AbortController>(null);
-  const [quote, setQuote] = useState<{ key: string; data: ProductComparison } | null>(
-    null,
-  );
+  const [notice, setNotice] = useState<MessageKey | "">(initialNotice);
+  const [expandedId, setExpandedId] = useState<string>();
   const catalog = useCatalog(category, locality?.id, SIMULATION_MODE, {
-    active: restored && (screen === "catalog" || screen === "basket"),
+    active: restored && screen === "catalog",
   });
   const thumbnailUrls = useThumbnailManifest(catalog.revision, restored);
   useEffect(() => {
@@ -194,10 +187,6 @@ function Main({ initialNotice, onErase }: {
     contentRef.current?.scrollTo({ y: 0, animated: false });
     tabList.current?.scrollToOffset({ offset: 0, animated: false });
   }, [screen, category]);
-  const selectedForComparison = comparisonTarget ? [comparisonTarget] : basket.map(({ product }) => product);
-  const quoteKey = (products: Product[]) => JSON.stringify([locality?.id, ...products.map(product => product.id)]);
-  const comparisonKey = quoteKey(selectedForComparison);
-  const comparison = quote?.key === comparisonKey ? quote.data : null;
   useEffect(() => {
     let alive = true;
     AsyncStorage.getItem(storageKey)
@@ -258,16 +247,11 @@ function Main({ initialNotice, onErase }: {
     }
     const qualifier = qualifiers.get(p.id) ?? p.identityQualifier;
     setBasket((items) => changeQuantity(items, qualifier ? { ...p, identityQualifier: qualifier } : p, delta));
-    setQuote(null);
     return true;
   }
-  function switchTab(id: Category | "basket") {
+  function switchTab(id: Category) {
     setNotice("");
-    if (id === "basket") {
-      setComparisonTarget(undefined);
-      setScreen("basket");
-      return;
-    }
+    setExpandedId(undefined);
     if (category !== id) {
       setGroup(null);
       setQuery("");
@@ -278,75 +262,7 @@ function Main({ initialNotice, onErase }: {
     setCategory(id);
     setScreen("catalog");
   }
-  async function compare(product?: Product) {
-    if (product) {
-      setComparisonTarget(product);
-      setScreen("basket");
-      setQuote(null);
-    }
-    if (!locality) {
-      setNotice("compareLocation");
-      return;
-    }
-    const selected = product ? [product] : selectedForComparison;
-    if (selected.some(item => item.is_demo)) {
-      setNotice("demoCompare");
-      return;
-    }
-    const categories = new Set(selected.map(item => item.category_code)
-      .filter((value): value is "groceries" | "technology" => value === "groceries" || value === "technology"));
-    if (!categories.size) return;
-    const key = quoteKey(selected);
-    comparisonRequest.current?.abort();
-    const controller = new AbortController();
-    comparisonRequest.current = controller;
-    const { signal } = controller;
-    setComparing(true);
-    setNotice("");
-    try {
-      const results = await Promise.allSettled([...categories].map(async category => {
-        const scope = { category, localityId: locality.id };
-        const startup = startupCatalogue(category, SIMULATION_MODE);
-        const storesRead = storesResource.load(scope, signal);
-        const localPricesRead = category === "groceries" ? pricesResource.load(scope, signal).catch(() => []) : Promise.resolve([]);
-        const categoryRead = category === "groceries" ? categoryPricesResource.load(scope, signal).catch(() => []) : Promise.resolve([]);
-        const [offers, stores, catalogue, localPrices, categoryRows] = await Promise.all([
-          onlineResource.load({ category, localityId: "" }, signal).catch(async error => {
-            if (startup.offers.length || (await localPricesRead).length) return [];
-            throw error;
-          }),
-          storesRead,
-          loadCatalogProducts({ category }, signal, false, () => {}).catch(error => {
-            if (startup.products.length) return { products: startup.products, cached: true };
-            throw error;
-          }),
-          localPricesRead,
-          categoryRead,
-        ]);
-        const online = displayOnlinePrices(offers, startup.offers);
-        const products = catalogue.products.length ? catalogue.products : startup.products;
-        return {
-          offers: [...online, ...groceryBranchOffers(localPrices, stores, online), ...categoryOffers(categoryRows, products)],
-          stores,
-          products,
-        };
-      }));
-      const loaded = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-      if (!loaded.length) throw new Error("No comparison data");
-      const data = comparePublishedProducts(selected,
-        loaded.flatMap(value => value.products), loaded.flatMap(value => value.offers), loaded.flatMap(value => value.stores));
-      if (!signal.aborted) setQuote({ key, data });
-    } catch {
-      if (!signal.aborted) setNotice("compareError");
-    } finally {
-      if (comparisonRequest.current === controller) {
-        comparisonRequest.current = null;
-        setComparing(false);
-      }
-    }
-  }
-  const active =
-    screen === "basket" ? "basket" : screen === "catalog" ? category : null;
+  const active = screen === "catalog" ? category : null;
   const title = screen === "basket" ? "list" : screen === "catalog" ? "products" : screen;
   const fuelProductId = catalog.products.find(p => p.fuel_type === fuel)?.id ?? fuelIds[fuel];
   const [priceRevision, setPriceRevision] = useState(0);
@@ -372,9 +288,11 @@ function Main({ initialNotice, onErase }: {
   const catalogue = useMemo(() => {
     if (category === "fuel") return { products: catalog.products, offers: fuelDisplayOffers(catalog.online) };
     const online = displayOnlinePrices(catalog.online, startupCatalogue(category, SIMULATION_MODE).offers);
-    return category === "groceries" ? groupGroceryChoices(catalog.products,
-      [...online, ...moyatMagazinOffers(catalog.prices, catalog.stores), ...categoryOffers(catalog.categoryPrices, catalog.products)])
-      : { products: catalog.products, offers: online };
+    if (category !== "groceries") return { products: catalog.products, offers: online };
+    return groupGroceryChoices(catalog.products, [
+      ...online, ...groceryBranchOffers(catalog.prices, catalog.stores, online),
+      ...categoryOffers(catalog.categoryPrices, catalog.products),
+    ]);
   },
     [catalog.products, catalog.online, catalog.prices, catalog.stores, catalog.categoryPrices, category, priceRevision],
   );
@@ -412,7 +330,7 @@ function Main({ initialNotice, onErase }: {
     setAppliedQuery("");
     setSelectedProductId(undefined);
     setSearchOpen(false);
-    setQuote(null);
+    setExpandedId(undefined);
   }
   const groups = useMemo(() => [...new Set(
     catalogue.products.map(p => p.group_code).filter((code): code is string => Boolean(code)),
@@ -431,40 +349,54 @@ function Main({ initialNotice, onErase }: {
       uri={p.image_url} representativeUri={art.code ? thumbnailUrls[art.code] : undefined}
       fallback={art.source} symbolic={art.symbolic} />;
   }
+  const comparison = useMemo(() => {
+    if (!expandedId || !locality || category === "fuel") return null;
+    const product = catalogue.products.find(item => item.id === expandedId);
+    if (!product) return null;
+    return comparePublishedProducts([product], [product], catalogue.offers, catalog.stores);
+  }, [expandedId, locality, category, catalogue, catalog.stores]);
   function productCard(p: Product) {
+    const expanded = p.id === expandedId;
     const price = p.is_demo ? null : indicativePrices.products.get(p.id) ?? null;
     const referenceDate = indicativePrices.referenceDates.get(p.id);
     return (
-      <View key={p.id} style={s.card}>
-        {thumbnail(p)}
-
-        <View style={{ flex: 1, gap: 4 }}>
-          {p.is_demo && <Text style={s.badge}>{t("demo")}</Text>}
-          <Text style={s.productName}>{displayName(p)}</Text>
-          <Text style={s.meta}>
-            {p.package ||
-              [p.package_quantity, p.package_unit].filter(Boolean).join(" ")}
-          </Text>
-          <Text style={price === null ? s.meta : s.price}>
-            {price === null
-              ? t(catalog.onlineError ? "priceUnavailable" : "noPrice")
-              : `${t("from")} ${price.toFixed(2)} €`}
-          </Text>
-          {!!referenceDate && <Text style={s.meta}>{t("fuelReference")} · {referenceDate}</Text>}
-          {price !== null && indicativePrices.promotionalMaxima.has(p.id) &&
-            <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
-          {!p.is_demo && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${t("compare")}: ${displayName(p)}`}
-              onPress={() => void compare(p)} style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center" }}>
-              <Text style={s.meta}>{t("compare")}</Text>
-            </Pressable>
-          )}
+      <View key={p.id}>
+        <View style={[s.card, { paddingVertical: 6, minHeight: 108 }]}>
+          {thumbnail(p)}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={displayName(p)}
+            accessibilityState={{ expanded }}
+            style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}
+            disabled={p.is_demo}
+            onPress={() => setExpandedId(expanded ? undefined : p.id)}
+          >
+            <View style={{ flex: 1, gap: 4 }}>
+              {p.is_demo && <Text style={s.badge}>{t("demo")}</Text>}
+              <Text style={s.productName}>{displayName(p)}</Text>
+              <Text style={s.meta}>
+                {p.package ||
+                  [p.package_quantity, p.package_unit].filter(Boolean).join(" ")}
+              </Text>
+              <Text style={price === null ? s.meta : s.price}>
+                {price === null
+                  ? t(catalog.onlineError ? "priceUnavailable" : "noPrice")
+                  : `${t("from")} ${price.toFixed(2)} €`}
+              </Text>
+              {!!referenceDate && <Text style={s.meta}>{t("fuelReference")} · {referenceDate}</Text>}
+              {price !== null && indicativePrices.promotionalMaxima.has(p.id) &&
+                <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
+            </View>
+            {!p.is_demo && <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={color("#19562a")} />}
+          </Pressable>
+          <AddButton
+            name={displayName(p)}
+            disabled={!restored}
+            onAdd={() => change(p, 1)}
+          />
         </View>
-        <AddButton
-          name={displayName(p)}
-          disabled={!restored}
-          onAdd={() => change(p, 1)}
-        />
+        {expanded && (!locality ? <Text style={s.notice}>{t("compareLocation")}</Text> :
+          comparison && <BasketComparison comparison={comparison} />)}
       </View>
     );
   }
@@ -474,7 +406,7 @@ function Main({ initialNotice, onErase }: {
     (catalog.storeError || (category === "fuel" && !locality && catalog.chainError ? "storesError" : ""));
   const tabRows = useMemo<TabRow[]>(() => {
     if (screen === "basket") {
-      return comparisonTarget ? [] : basket.map(value => ({ kind: "basket", key: value.product.id, value }));
+      return basket.map(value => ({ kind: "basket", key: value.product.id, value }));
     }
     if (screen !== "catalog") return [];
     if (category !== "fuel") {
@@ -483,7 +415,7 @@ function Main({ initialNotice, onErase }: {
     return locality
       ? fuelResults.map(value => ({ kind: "fuel", key: value.key, value }))
       : catalog.retailers.map(value => ({ kind: "retailer", key: value.code, value }));
-  }, [screen, basket, comparisonTarget, category, visible, locality, fuelResults, catalog.retailers]);
+  }, [screen, basket, category, visible, locality, fuelResults, catalog.retailers]);
   function renderTabRow({ item }: { item: TabRow }) {
     switch (item.kind) {
       case "product":
@@ -552,7 +484,6 @@ function Main({ initialNotice, onErase }: {
             <View style={s.row}>
               <Button
                 label="−"
-                disabled={comparing}
                 onPress={() => change(p, -1)}
               />
               <Text
@@ -563,17 +494,15 @@ function Main({ initialNotice, onErase }: {
               </Text>
               <Button
                 label="+"
-                disabled={comparing}
                 onPress={() => change(p, 1)}
               />
               <Button
                 label={t("remove")}
-                disabled={comparing}
                 onPress={() => {
                   setBasket((items) =>
                     items.filter((i) => i.product.id !== p.id),
                   );
-                  setQuote(null);
+                  setExpandedId(undefined);
                 }}
               />
             </View>
@@ -616,7 +545,6 @@ function Main({ initialNotice, onErase }: {
         </CatalogToolbar>
       ) : (
         <View style={s.headingRow}>
-          {screen !== "basket" && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("back")}
@@ -633,7 +561,6 @@ function Main({ initialNotice, onErase }: {
             >
               <Ionicons name="arrow-back" color={color("#19562a")} size={20} />
             </Pressable>
-          )}
           <Text style={[s.heading, ["settings", "language", "font", "terms", "privacy"].includes(screen) && { color: "#111" }]}>{t(title)}</Text>
         </View>
       )}
@@ -718,26 +645,12 @@ function Main({ initialNotice, onErase }: {
           )}
         </>
       )}
-      {screen === "basket" && !basket.length && !comparisonTarget && <Text style={s.notice}>{t("emptyList")}</Text>}
+      {screen === "basket" && !basket.length && <Text style={s.notice}>{t("emptyList")}</Text>}
     </View>
   );
   const bodyFooter = (
     <View style={{ gap: 11 }}>
       {screen === "merchants" && <MerchantDirectoryScreen />}
-      {screen === "basket" && (
-        <>
-          <Button
-            label={t(comparing ? "comparing" : "compare")}
-            primary
-            disabled={comparing || !selectedForComparison.length}
-            onPress={() => void compare()}
-          />
-          {comparison && (
-            <BasketComparison key={comparison.quoted_at ?? comparisonKey}
-              comparison={comparison} />
-          )}
-        </>
-      )}
       {screen === "scan" && (
         <ScanScreen onAdd={(product) => change(product, 1)} />
       )}
@@ -797,6 +710,7 @@ function Main({ initialNotice, onErase }: {
           <Text style={[s.tagline, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
         </View>
         <OverflowMenu iconColor={headerInk} top={insets.top + headerHeight} onSelect={(next) => {
+          setExpandedId(undefined);
           setScreen(next);
           setNotice("");
         }} />
@@ -807,7 +721,7 @@ function Main({ initialNotice, onErase }: {
           selected={locality}
           onSelect={(l) => {
             setLocality(l);
-            setQuote(null);
+            setExpandedId(undefined);
           }}
         />
       </View>}
@@ -834,11 +748,6 @@ function Main({ initialNotice, onErase }: {
                 active === tab.id && { color: selectedInk },
               ]}
             />
-            {tab.id === "basket" && basket.length > 0 && (
-              <Text style={s.count}>
-                {basket.reduce((n, i) => n + i.quantity, 0)}
-              </Text>
-            )}
           </Pressable>
         ))}
       </View>
