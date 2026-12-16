@@ -289,3 +289,52 @@ Further read-only web checks found these examples of official chain pages publis
 - **Technomarket:** its official current-information page publishes special-date hours by branch; a complete ordinary weekly-hours source was not established in this check. https://www.technomarket.bg/actualno-magazini
 
 These examples strengthen the feasibility of branch-level collection but do not establish full coverage for all 31 active retailers. In particular, a chain homepage or holiday notice is not a substitute for each branch's ordinary schedule. The monthly source inventory must classify each retailer as: official branch schedule available, official special-hours only, no official hours located, or source unavailable/ambiguous.
+
+
+## 9. P3-B implementation assessment (read-only follow-up, 2026-12-16)
+
+### Existing behaviour confirmed in source
+
+The current branch already implements most of the intended app-open/foreground behaviour:
+
+- A cold start loads the selected category through `useCatalog`.
+- React Native `AppState` transitions from background/inactive to `active` increment `resumeRevision`, causing the selected category load effect to run again.
+- `catalogResource` snapshots persist `savedAt` and optionally `checkedAt`; these timestamps already act as per-resource last-successful-fetch markers.
+- Local stores and branch-price resources normally revalidate after the ten-minute `freshFor` window.
+- Product catalogue snapshots are reused for up to six hours.
+- Grocery and technology online-offer resources use `publishedPriceWindow`, with morning and evening boundaries at 06:00 and 18:00 Europe/Sofia. Their successful snapshot timestamp is used to decide whether the current publication window has already been fetched.
+- Concurrent reads are coalesced by resource key and locality. A failed refresh retains eligible cached data.
+
+### Gap identified
+
+The approved daily target is 07:00 Europe/Sofia, but the current morning online-offer cache window begins at 06:00. Therefore, a foreground/app-open refresh can be treated as already current for the 06:00–06:59 period even though the intended daily publication target is 07:00. The existing evening 18:00 window is separate and should be preserved.
+
+### Narrow P3-B code change proposed
+
+1. Change only the morning boundary in `publishedPriceWindow` from 06:00 to 07:00 Europe/Sofia; retain the 18:00 evening boundary.
+2. Update the explanatory comment to state that 00:00–06:59 remains in the previous evening window.
+3. Extend `mobile/scripts/test-catalog-sync.cjs` with assertions immediately before and at 07:00 Europe/Sofia, plus the corresponding summer-time case, and retain existing 18:00 boundary assertions.
+4. Do not add a second, redundant last-successful-refresh store: `savedAt`/`checkedAt` already provide that state per resource and locality-scoped snapshot.
+5. Do not force all categories on every app resume. Existing freshness thresholds, cache fallbacks and request coalescing remain in place.
+
+### Expected outcome
+
+- Opening or foregrounding the app before 07:00 does not prematurely mark the new daily morning publication window as fetched.
+- The first eligible load at or after 07:00 triggers the online-offer revalidation for groceries and technology, if that publication window has not already been successfully fetched.
+- The existing 18:00 refresh window remains unchanged.
+- The app continues to show cached prices immediately, and a failed refresh does not erase usable cached data.
+- The implementation does not add another AsyncStorage key or duplicate refresh state.
+
+### Scope limitation
+
+This narrow P3-B adjustment governs the grocery and technology online-offer window. It does not create the server-side 07:00 schedule (P3-A), guarantee exact Android background execution, or change fuel's ten-minute resource freshness policy. Those remain separate work items.
+
+### Verification required after implementation
+
+- Run `node scripts/test-catalog-sync.cjs` from `mobile/`.
+- Run the full `npm test` suite and `npm run typecheck` from `mobile/`.
+- Confirm the 06:59:59 → 07:00:00 boundary in both winter and summer dates in `Europe/Sofia`.
+- Confirm 17:59:59 → 18:00:00 still advances to the evening window.
+- Confirm a failed fetch retains the previous eligible offers.
+- Inspect the final diff to ensure no unrelated files or behaviours changed.
+- No APK build or deployment is part of P3-B.
