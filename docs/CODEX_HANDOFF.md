@@ -538,3 +538,34 @@ The import matched 676 regular grocery observations at Burlex Надежда and
 The owner accepts prices from kolkostruva.bg, retailer listings, broshura.bg and Fuelo as already verified at source. One identified source is sufficient. Drop the earlier requirement for independent confirmation or a second matching quote. This includes indicative Mini Mart and technology offers. Use Fuelo first for fuel and KARAI as a fallback. A missing second source never blocks display or renewal.
 
 Keep the source, observation date, applicable location, product model or pack, currency and promotion conditions. Show cached prices with their dates until refreshed. Label chain averages and sample offers as indicative. Continue checking import accuracy and app delivery. Release approvals and source access requirements remain in place.
+
+### 2026-12-16 · Owner agreement — continuation from Preview 024 alpha.5
+
+**Authorized starting point.** Continue the Спестовник work from [`preview/024-alpha5`](https://github.com/Per5on/spestoslav/tree/preview/024-alpha5), starting at source commit `ec760795b1432c749c586e689488f207a7e8fcdf`. This is the user's explicitly selected continuation branch. Preserve its existing app design and working functionality. Do not recover, switch to, or revive an unrelated historical branch.
+
+**Working agreement.** Work literally to the owner's requirements, one phase and one step at a time. Do not expand scope, invent requirements, or perform unrelated cleanup. Preserve maintainability, security, source traceability and regression protection. Report what was actually inspected, changed and verified; distinguish code-level evidence, automated tests, live service evidence and physical-device evidence. Do not claim a check passed unless it was run and its result inspected.
+
+**Authorization and approval boundaries.**
+- The owner has authorized analysis and continued implementation of the requirements below on the selected preview branch.
+- Do not commit product-code changes, push additional branches, merge, deploy, publish, trigger builds, install dependencies, change service/settings/secrets, or run unrelated workflows unless the owner explicitly approves that action.
+- A documentation-only commit adding this agreement is authorized by the owner's instruction of 16 December 2026. It does not authorize product-code commits or build/deployment actions.
+- Prepare a preview using the actual app components, styling, navigation and visual identity in this branch. Do not substitute a newly invented design or generic mockup. Present the preview for owner review before any build commits. Apply only requested/approved corrections. Stop at approval gates and ask before proceeding where approval is required.
+- Do not make additional checks beyond those needed for the current authorized step. No destructive data changes, database imports, source publication, or production writes without separate explicit approval.
+
+**Implementation sequence.**
+
+1. **Phase 1 — source and algorithm diagnosis.** Inspect the current Храни and Техника collection, matching, publication and read paths. Establish why Техника currently exposes only Техмарт, compare the algorithms and identify which Храни mechanisms are reusable without regressions. Evaluate the requested sources: kolkostruva.bg, retailer listings, broshura.bg (`/i/3` for Храни and `/i/5` for Техника), and Fuelo; retain KARAI as the fuel fallback. Follow the 12 December owner decision immediately above: a source accepted by the owner as verified at source does not need an independent second quote or confirmation. Preserve source, observation date, applicable location, exact product/model or pack, currency and promotion conditions; retain freshness and indicative-price labelling. Do not infer availability or coverage from catalogue metadata. Deliver a concrete diagnosis and source/algorithm recommendation before broad implementation.
+
+2. **Phase 2 — data architecture and refresh performance.** Based on Phase 1 evidence, design compact accessible price datasets and efficient routing/refresh. Evaluate three category clusters (Храни, Техника, Горива) only if they provide a demonstrated benefit. Avoid redundant requests and processing; preserve provenance, timestamps, locality/model/pack identity, and cached-price interpretation. Do not apply database or production changes without the required separate approval.
+
+3. **Phase 3 — synchronization and chain hours.** Remove manual Refresh controls from Храни and Техника. Implement the requested daily 07:00 background price sync and refresh on app opening, with safe cached-price behaviour and clear freshness. Collect official chain working hours, expose them in the three-dot menu, and refresh those hours monthly on the 6th. Verify schedules and failure/retry behaviour before claiming completion.
+
+4. **Phase 4 — catalogue cards, logos and dates.** Preserve thumbnail dimensions. In Храни keep the product name on the top text row and remove the separate weight-only row. In Техника reduce card height by consolidating the last three information rows into one. Format the last-price label compactly, e.g. `последна цена - 09.12.2026`, consistently across the app while preserving correct underlying date values. In Горива show the corresponding station/chain logo before the vendor price for every fuel type. In Техника position the logo before and spanning both price rows.
+
+5. **Phase 5 — navigation, receipts and languages.** Move the shopping cart out of the header's three-dot menu to immediately before it. Move Търговски обекти into About. Receipts must have the three sections Храни, Горива and Техника. Remove French and German while preserving the other supported languages.
+
+6. **Phase 6 — location, About and footer.** After a city is selected from search, show its name bold and uppercase. Make the search field entirely white with no green hint. Add a concise app description in About. The footer should contain only the statement that photos are illustrative.
+
+7. **Phase 7 — integration, regression and owner preview.** Check the existing Храни behaviour, multiple vendors and prices in Техника, fuel prices/logos for all fuel types, card dimensions and text, date consistency, scheduled sync and chain hours, cart/menu/navigation, receipt sections, remaining languages, About and footer. Use a preview based on the real app UI. Gather owner feedback and implement only approved corrections. Do not create a product-code build commit or trigger a build until the owner has reviewed the preview and explicitly approved the next gated action.
+
+**Immediate next action:** continue Phase 1 on `preview/024-alpha5`; report the evidence-based diagnosis and proposed implementation boundary before moving to the next phase.
