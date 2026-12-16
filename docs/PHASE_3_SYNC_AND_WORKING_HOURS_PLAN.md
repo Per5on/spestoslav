@@ -307,13 +307,13 @@ The current branch already implements most of the intended app-open/foreground b
 
 ### Gap identified
 
-The approved daily target is 07:00 Europe/Sofia, but the current morning online-offer cache window begins at 06:00. Therefore, a foreground/app-open refresh can be treated as already current for the 06:00–06:59 period even though the intended daily publication target is 07:00. The existing evening 18:00 window is separate and should be preserved.
+The approved daily target is 07:00 Europe/Sofia, but the current morning online-offer cache window begins at 06:00 and a separate evening window begins at 18:00. The corrected requirement is one daily refresh boundary only: 07:00. The 18:00 boundary must be removed, not preserved.
 
 ### Narrow P3-B code change proposed
 
-1. Change only the morning boundary in `publishedPriceWindow` from 06:00 to 07:00 Europe/Sofia; retain the 18:00 evening boundary.
-2. Update the explanatory comment to state that 00:00–06:59 remains in the previous evening window.
-3. Extend `mobile/scripts/test-catalog-sync.cjs` with assertions immediately before and at 07:00 Europe/Sofia, plus the corresponding summer-time case, and retain existing 18:00 boundary assertions.
+1. Replace the two-window `publishedPriceWindow` with a single daily boundary at 07:00 Europe/Sofia. All times before 07:00 belong to the previous local day's 07:00 window; all times from 07:00 onward belong to the current local day's window. Remove the 18:00 window entirely.
+2. Update the explanatory comment to describe the single daily 07:00 boundary.
+3. Extend `mobile/scripts/test-catalog-sync.cjs` with assertions immediately before and at 07:00 Europe/Sofia in both winter and summer dates, and assertions that times before and after 18:00 remain in the same daily window (no 18:00 refresh).
 4. Do not add a second, redundant last-successful-refresh store: `savedAt`/`checkedAt` already provide that state per resource and locality-scoped snapshot.
 5. Do not force all categories on every app resume. Existing freshness thresholds, cache fallbacks and request coalescing remain in place.
 
@@ -321,7 +321,7 @@ The approved daily target is 07:00 Europe/Sofia, but the current morning online-
 
 - Opening or foregrounding the app before 07:00 does not prematurely mark the new daily morning publication window as fetched.
 - The first eligible load at or after 07:00 triggers the online-offer revalidation for groceries and technology, if that publication window has not already been successfully fetched.
-- The existing 18:00 refresh window remains unchanged.
+- No separate 18:00 refresh occurs; the next window begins at 07:00 the following local day.
 - The app continues to show cached prices immediately, and a failed refresh does not erase usable cached data.
 - The implementation does not add another AsyncStorage key or duplicate refresh state.
 
@@ -334,7 +334,23 @@ This narrow P3-B adjustment governs the grocery and technology online-offer wind
 - Run `node scripts/test-catalog-sync.cjs` from `mobile/`.
 - Run the full `npm test` suite and `npm run typecheck` from `mobile/`.
 - Confirm the 06:59:59 → 07:00:00 boundary in both winter and summer dates in `Europe/Sofia`.
-- Confirm 17:59:59 → 18:00:00 still advances to the evening window.
+- Confirm 17:59:59 → 18:00:00 does not advance the daily window.
+- Confirm 18:00 and 23:59 remain in the same daily window; the next change occurs at 07:00 the following local day.
 - Confirm a failed fetch retains the previous eligible offers.
 - Inspect the final diff to ensure no unrelated files or behaviours changed.
 - No APK build or deployment is part of P3-B.
+
+
+### Owner correction to P3-B scope (2026-12-16)
+
+The owner explicitly corrected the proposed behaviour: **remove the 18:00 refresh window entirely**. The intended policy is one daily publication-window transition at 07:00 Europe/Sofia, not a 07:00 plus 18:00 twice-daily policy.
+
+Expected behaviour after the approved code change:
+
+- 00:00–06:59 Europe/Sofia maps to the previous local day's daily window.
+- 07:00–23:59 Europe/Sofia maps to the current local day's daily window.
+- 18:00 has no special meaning and does not trigger a new fetch window.
+- Winter and summer timezone offsets are handled through the existing `Intl.DateTimeFormat` Europe/Sofia conversion.
+- Existing cache timestamps, request coalescing and stale-cache fallback remain unchanged.
+
+Tests must cover 06:59:59 → 07:00:00 for winter and summer dates, and verify that 17:59:59 → 18:00:00 and 18:00 → 23:59 do not change the window. No product code has been changed as part of this documentation update.
