@@ -59,6 +59,8 @@ Neon reports a Managed Better Auth integration on branch `preview`:
 
 The application code reads `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`; sign-in, session and token verification use those configured endpoints. The deployed Render API service has both variables present (values are not visible through the read-only Render variable-name endpoint).
 
+A read-only table inventory also confirmed that the `neon_auth` schema is present in `bgprices`, with `account`, `invitation`, `jwks`, `member`, `organization`, `project_config`, `session`, `user` and `verification` tables. This confirms that authentication records are physically stored in the database being considered for rename. No row contents were read or changed.
+
 The Neon Auth metadata read succeeded, but a full `get_neon_auth_config` read failed with an authentication error. The available Neon management operations expose changing the Auth application display name, but no operation to change the Auth integration's `db_name`. The current Auth integration's behaviour after renaming its backing database is therefore **not verified**.
 
 **Rename gate:** do not rename while this integration still reports `db_name=bgprices` and its URLs still contain `/bgprices/auth`, unless Neon documents and confirms that the database rename automatically updates the Managed Better Auth integration and its endpoints, or a supported migration/rebinding plan is established and tested.
