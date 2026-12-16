@@ -87,14 +87,16 @@ const catalogue = load("catalogData", {
   assert.deepEqual(cached, expired.rows);
 
   const dateNow = Date.now;
-  let time = Date.parse("2026-11-26T15:59:59Z"); // 17:59:59 in Sofia
+  let time = Date.parse("2026-11-26T04:59:59Z"); // 06:59:59 in Sofia (winter)
   const reference = { ...offer, source_reference: "https://retailer.example/published", valid_until: "2026-11-27T04:30:00.000Z" };
   const publishedScope = { category: "groceries", localityId: "" };
   Date.now = () => time;
   try {
-    assert.equal(schedule.publishedPriceWindow(time), "2026-11-26:06");
-    assert.equal(schedule.publishedPriceWindow(Date.parse("2026-07-08T03:00:00Z")), "2026-07-08:06");
-    assert.equal(schedule.publishedPriceWindow(Date.parse("2027-01-01T01:00:00Z")), "2026-12-31:18");
+    assert.equal(schedule.publishedPriceWindow(time), "2026-11-25:07");
+    assert.equal(schedule.publishedPriceWindow(Date.parse("2026-11-26T05:00:00Z")), "2026-11-26:07");
+    assert.equal(schedule.publishedPriceWindow(Date.parse("2026-07-08T03:59:59Z")), "2026-07-07:07");
+    assert.equal(schedule.publishedPriceWindow(Date.parse("2026-07-08T04:00:00Z")), "2026-07-08:07");
+    assert.equal(schedule.publishedPriceWindow(Date.parse("2027-01-01T01:00:00Z")), "2026-12-31:07");
     fetchResult = async () => [reference];
     await onlineResource.load(publishedScope, signal);
     let earlier = paths.length;
@@ -102,8 +104,22 @@ const catalogue = load("catalogData", {
     assert.equal(paths.length, earlier);
     await onlineResource.load(publishedScope, signal, true);
     assert.equal(paths.length, earlier + 1);
-    time += 1000;
-    assert.equal(schedule.publishedPriceWindow(time), "2026-11-26:18");
+
+    // There is no 18:00 refresh boundary: both sides of 18:00 share one daily window.
+    const beforeEvening = Date.parse("2026-11-26T15:59:59Z"); // 17:59:59 Sofia
+    const afterEvening = Date.parse("2026-11-26T16:00:00Z"); // 18:00 Sofia
+    const lateEvening = Date.parse("2026-11-26T21:00:00Z"); // 23:00 Sofia
+    assert.equal(schedule.publishedPriceWindow(beforeEvening), "2026-11-26:07");
+    assert.equal(schedule.publishedPriceWindow(afterEvening), "2026-11-26:07");
+    assert.equal(schedule.publishedPriceWindow(lateEvening), "2026-11-26:07");
+    time = beforeEvening;
+    Date.now = () => time;
+    earlier = paths.length;
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
+    time = afterEvening;
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
+    assert.equal(paths.length, earlier);
+
     fetchResult = async () => { throw new Error("Server unreachable"); };
     assert.deepEqual(await onlineResource.load(publishedScope, signal, false, rows => { cached = rows; }), [reference]);
     assert.deepEqual(cached, [reference]);

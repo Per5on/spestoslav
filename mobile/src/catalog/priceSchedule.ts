@@ -8,10 +8,10 @@ export function publishedPriceWindow(timestamp: number): string {
     sofiaClock.formatToParts(timestamp).map(({ type, value }) => [type, value]),
   );
   const hour = Number(parts.hour);
-  // 00:00–05:59 belongs to the previous evening's window.
-  if (hour < 6) {
+  // Before 07:00 belongs to the previous local day's daily publication window.
+  if (hour < 7) {
     const previous = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - 1));
-    return previous.toISOString().slice(0, 10) + ":18";
+    return previous.toISOString().slice(0, 10) + ":07";
   }
-  return `${parts.year}-${parts.month}-${parts.day}:${hour < 18 ? "06" : "18"}`;
+  return `${parts.year}-${parts.month}-${parts.day}:07`;
 }
