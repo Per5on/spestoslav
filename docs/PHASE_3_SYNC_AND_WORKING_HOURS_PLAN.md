@@ -275,3 +275,17 @@ Do not combine all five changes into one large release. Each stage should have i
   - Supports IANA timezone-aware scheduled workflows; scheduled workflows run from the default branch.
 - Official Technopolis store locator: https://www.technopolis.bg/stores
   - Publishes individual branch addresses and weekly hours.
+
+
+### Additional official-source feasibility checks (2026-12-16)
+
+Further read-only web checks found these examples of official chain pages publishing branch-level hours:
+
+- **Kaufland, Veliko Tarnovo:** the official branch page lists ul. Krakow 2B and Monday–Saturday 07:00–21:30, Sunday 08:00–21:30. https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html
+- **Lidl, Veliko Tarnovo:** the official store locator lists two branches; the individual Seres 3 branch page publishes its weekly schedule. https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/
+- **ЗОРА:** the official store page publishes addresses and branch-specific weekly hours, including its Veliko Tarnovo branch at ul. Magistralna 40. https://zora.bg/page/magazini-zora?grad=veliko-tarnovo
+- **Ardes, Veliko Tarnovo:** the official branch page publishes weekday, Saturday and Sunday hours and special-date exceptions. https://ardes.bg/magazini/veliko-tarnovo
+- **BILLA:** its official homepage publishes holiday opening-hour notices, but this check did not establish a branch-level ordinary weekly-hours endpoint. https://www.billa.bg/
+- **Technomarket:** its official current-information page publishes special-date hours by branch; a complete ordinary weekly-hours source was not established in this check. https://www.technomarket.bg/actualno-magazini
+
+These examples strengthen the feasibility of branch-level collection but do not establish full coverage for all 31 active retailers. In particular, a chain homepage or holiday notice is not a substitute for each branch's ordinary schedule. The monthly source inventory must classify each retailer as: official branch schedule available, official special-hours only, no official hours located, or source unavailable/ambiguous.
