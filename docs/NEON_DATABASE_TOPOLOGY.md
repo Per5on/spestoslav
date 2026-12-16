@@ -88,6 +88,27 @@ The full Auth config read failed with an authentication error. The available man
 
 **Do not rename `bgprices` or change Auth endpoints until Neon confirms supported Auth behaviour or a supported migration/rebinding plan has been tested.** Preserve existing user/session data and verify sign-in and JWKS after any separately approved cutover.
 
+## 5. Follow-up read-only verification — Auth and thumbnail database
+
+A subsequent read-only check on 2026-12-16 successfully retrieved the full Managed Neon Auth configuration (the earlier backup note records the first failed attempt; this later read supersedes that limitation for the current snapshot):
+
+- Auth integration still reports `db_name=bgprices` on branch `preview`.
+- Base URL and JWKS URL are exactly the endpoints listed in section 4.
+- Trusted origin includes `https://spestoslav-api.onrender.com`, matching the main Render API's public URL.
+- Email/password sign-up is enabled; email verification is not required by the current configuration.
+- Google OAuth is listed as a shared provider; client credentials are not exposed.
+- Neon Auth's shared email provider is configured as `auth@mail.myneon.app` / `Neon Auth`.
+- Organization plugin is enabled; magic-link and phone-number plugins are disabled.
+- Auth webhook and log export are disabled.
+
+This confirms Neon-side Auth metadata is internally consistent with the named main API origin. It does **not** prove that Render's hidden `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL` values exactly match, nor does it prove a successful live sign-in. No Auth settings were changed.
+
+The separate `spestovnik_thumbnails` database contains two public tables:
+- `catalogue_thumbnails(code, sha256, data)`, with a composite primary key `(code, sha256)`, SHA-256 format and payload-size checks.
+- `symbolic_thumbnails(code, width, height, data, sha256, source_url, license)`, keyed by `code`, with dimension/payload/hash checks and a constraint requiring `license='MIT'`.
+
+This establishes that the thumbnail database stores binary thumbnail payloads and metadata. It does not by itself identify every runtime or ingestion consumer; code/connection references must still be traced before treating this DB as unused or changing it.
+
 ## 5. Connection-string status and remaining checks
 
 The actual values (including hosts/database paths) of these connections were not exposed during the read-only inspection:
