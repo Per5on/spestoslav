@@ -1,0 +1,277 @@
+# Phase 3 — Synchronization and Retailer Working-Hours Plan
+
+**Status:** Proposed; investigation only  
+**Branch reviewed:** `preview/024-alpha5`  
+**Prepared:** 2026-12-16  
+**Scope:** Price synchronization, app-open refresh, and retailer working hours  
+**Implementation status:** No product code, database schema, environment variables, schedules, or services changed.
+
+## 1. Goals
+
+1. Refresh published prices on a daily schedule targeted at **07:00 Europe/Sofia**.
+2. Revalidate prices when the app is opened and when it returns to the foreground, without hiding usable cached data or generating unnecessary repeated requests.
+3. Keep Android background synchronization as a best-effort supplement, not the authority for exact timing.
+4. Add branch-specific working hours for all retailer chains for which reliable official webpage data is available.
+5. Refresh working-hours source data monthly on the **6th**, preserving provenance and stale-data visibility.
+6. Make working hours accessible from the app's three-dot menu, with Bulgarian UI text.
+
+## 2. Current implementation findings
+
+### 2.1 Mobile synchronization
+
+Inspected files:
+
+- `mobile/src/catalog/backgroundSync.ts`
+- `mobile/src/catalog/useCatalog.ts`
+- `mobile/src/catalog/catalogData.ts`
+- `mobile/src/catalog/cache.ts`
+- `mobile/src/catalog/priceSchedule.ts`
+- `mobile/App.tsx`
+
+Observed behaviour:
+
+- `useCatalog.ts` listens for React Native `AppState` transitions and increments a resume revision when the app returns to `active`. This causes the selected category to load again.
+- A cold app start also loads the selected category through `useCatalog`.
+- Product snapshots are cached in AsyncStorage. Product cache reuse is currently permitted for up to six hours; the hard maximum cache age is seven days.
+- Local catalogue resources use a ten-minute freshness window, with a special published-price-window policy for online grocery and technology offers.
+- The app warms other categories after the selected category has loaded.
+- `backgroundSync.ts` registers one Android task with a 60-minute minimum interval. The task refreshes all three category catalogues for the saved locality.
+- The Android task is best-effort. The operating system controls when it actually runs; it is not an exact 07:00 alarm.
+- The current background task is Android-only and is disabled in simulation mode.
+
+### 2.2 Server-side price schedules
+
+Inspected workflows:
+
+- `.github/workflows/refresh-price-publication.yml`
+- `.github/workflows/daily-category-prices.yml`
+- `.github/workflows/daily-price-checks.yml`
+- `.github/workflows/backend-workers.yml`
+
+Observed behaviour:
+
+- Price publication currently runs every four hours, on the default `main` branch.
+- The daily Kolkostruva category-price import is scheduled at 06:00 Europe/Sofia, on `main`.
+- Daily source checks run separately.
+- The four-hour publication schedule should not be replaced by a once-daily schedule without a separate product decision. Fuel and other sources may benefit from the existing more frequent publication.
+- GitHub scheduled workflows run from the repository's default branch. The selected preview branch does not receive scheduled workflow runs merely because its workflow file contains a schedule.
+
+### 2.3 Retailer and branch data
+
+Inspected files:
+
+- `backend/app/models.py`
+- `backend/app/workflows.py`
+- `backend/app/main.py`
+- `mobile/src/catalog/MerchantDirectoryScreen.tsx`
+- `mobile/src/navigation/OverflowMenu.tsx`
+- `mobile/src/navigation/AboutScreen.tsx`
+
+Read-only inspection of the named Neon preview database found 31 active retailers:
+
+- Fuel: EKO, Insa Oil, LUKOIL, OMV, Petrol, Rompetrol, Shell.
+- Groceries: ABC Market, BILLA, BulMag, Burlex, CBA, Fantastico, HIT Max, Kaufland, Klasiko, Lidl, METRO, Mini Mart, ProMarket, T MARKET, Моят магазин.
+- Technology: Ardes, Jar Computers, Plasico, Plesio, Techmart, Technomarket, Technopolis, Вали, Зора.
+
+The `catalog_retailers` table has a retailer name, category and optional website URL. The `store_branches` table has branch address and locality. Neither table stores opening hours. The current merchant-directory API returns branch addresses but no working-hours data. The mobile overflow menu has no working-hours screen entry.
+
+Some retailer records do not have a website URL. A complete and reliable official-hours source therefore cannot be assumed for every active retailer.
+
+## 3. Proposed changes
+
+### P3-A — Daily 07:00 price publication target
+
+**Proposal**
+
+- Add a dedicated server-side daily publication/refresh schedule targeted at `07:00 Europe/Sofia`.
+- Keep the existing four-hour publication workflow unless source-coverage and operational evidence supports a separately approved cadence change.
+- Ensure the daily run covers the approved grocery, technology and fuel sources, while retaining each source's existing independent failure handling and publication validation.
+- Keep the existing daily Kolkostruva import ordered before the 07:00 publication run, or make the 07:00 workflow explicitly wait for and validate the daily import.
+- Use the existing dedicated publication database credential and category/source approval controls. Do not copy secrets into workflow files.
+- Keep the schedule on the default branch once the corresponding changes are approved for release; a schedule added only to the preview branch will not run automatically.
+
+**Expected outcome**
+
+- A predictable daily publication cycle targeted at 07:00 Bulgarian local time.
+- Daily category-price data is available before the publication/verification step consumes it.
+- Existing four-hour refresh coverage is preserved.
+- Workflow reports show collection, publication and API verification outcomes independently for each category.
+
+**Dependencies and safeguards**
+
+- Verify that `PRICE_PUBLISH_DATABASE_URL` and `CATEGORY_PRICE_DATABASE_URL` point to the intended current database before any live publication change.
+- Preserve the existing one-source-is-sufficient acceptance policy. A missing second retailer must not block an otherwise eligible price.
+- Do not let one source failure erase valid cached or published prices from another source.
+- Prevent overlapping daily and four-hour publication runs using concurrency controls or a shared publication lock.
+
+### P3-B — App-open and foreground price revalidation
+
+**Proposal**
+
+- Retain the existing foreground transition listener; do not add a second competing listener.
+- Add a per-category/per-locality last-successful-refresh marker, keyed to the API base URL and data schema version.
+- On cold open and foreground return, display cached data immediately, then revalidate prices when the category/locality cache is stale or the daily 07:00 publication window has changed.
+- Ensure an explicit app open can request a revalidation even if the app was left open across the publication window.
+- Coalesce concurrent requests and use the existing bounded timeouts, response validation and stale-data fallback.
+- Avoid forcing every catalogue endpoint on every render or every tab switch.
+- Keep the Android background task as a best-effort safety net. Do not describe it as a guaranteed 07:00 execution.
+
+**Expected outcome**
+
+- Users see the last usable prices immediately while a refresh runs.
+- Opening the app triggers a freshness check and updates prices when newer data is available.
+- Returning from background refreshes data when needed.
+- Repeated app-state events do not cause duplicate requests or unnecessary network traffic.
+- A failed refresh leaves valid cached prices visible with their original observation dates.
+
+**Acceptance checks**
+
+- Cold start with fresh cache: cached data appears and no redundant full refresh occurs.
+- Cold start with stale cache: cached data appears first, followed by a refresh.
+- Foreground return after a new publication window: refresh is requested.
+- Repeated foreground transitions during an in-flight request: only one equivalent request is active.
+- Offline open: cached prices remain visible and are not given a new observation date.
+- Locality switch: data from one locality is never shown as if it belongs to another.
+
+### P3-C — Working-hours data model and source provenance
+
+**Proposal**
+
+Add branch-level opening-hours storage rather than one generic opening schedule per retailer.
+
+A suitable normalized design is:
+
+1. A weekly schedule keyed to `store_branches.id` and weekday, with opening and closing times, closed/unknown state, and support for overnight hours.
+2. A date-specific exception table for public holidays, temporary closures and special opening hours.
+3. Provenance fields on each schedule or source record: official source URL, fetched timestamp, source update/effective date where published, and parser/source identifier.
+4. A status that distinguishes verified, stale, unavailable and not-published information.
+
+Do not infer missing hours from another branch, another chain, a general chain description or a third-party listing. Do not represent unknown hours as 24/7.
+
+**Expected outcome**
+
+- The app can show different hours for branches of the same chain.
+- Holiday exceptions can override the ordinary weekly schedule without destroying it.
+- Users can distinguish official current hours from stale or unavailable information.
+- The source of each published schedule can be traced and rechecked.
+
+**Data migration safeguards**
+
+- Additive migration only; do not rename or replace existing databases or tables.
+- Existing retailer and branch rows remain unchanged.
+- New schedule records are optional; branches without verified hours remain explicitly unknown.
+- No default opening hours are inserted for existing branches.
+
+### P3-D — Monthly official-hours collection on the 6th
+
+**Proposal**
+
+- Create a dedicated monthly collection workflow scheduled for day 6 at a defined time in `Europe/Sofia`.
+- Start from the active retailer and branch inventory, then map each retailer to its official store-locator or branch-hours page.
+- Parse branch-specific weekly hours and published special-date exceptions where available.
+- Validate branch identity using stable source IDs where possible; otherwise use a reviewed match based on retailer, locality and address.
+- Store source URL and retrieval timestamp for every imported schedule.
+- Keep the last verified schedule when a source is unavailable or parsing fails; mark its freshness state instead of deleting it.
+- Produce a coverage report: branches checked, schedules updated, unchanged, missing, stale, ambiguous matches and parsing failures.
+- Use an explicit allowlist of official sources. Third-party sources require separate review and must not silently replace official data.
+
+**Expected outcome**
+
+- A monthly refresh attempt on the 6th.
+- A traceable audit of which chain/branch schedules were checked and updated.
+- No loss of previously verified hours when a retailer website is unavailable.
+- A clear list of retailers for which no official online hours are published or reliably extractable.
+
+**Important limitation**
+
+The monthly schedule is a refresh attempt, not a guarantee that every retailer publishes updated data monthly. Some official pages may only expose a locator interface, load data dynamically, or publish temporary holiday hours separately. Those cases require source-specific handling and explicit coverage reporting.
+
+### P3-E — Working-hours entry in the three-dot menu
+
+**Proposal**
+
+- Add a Bulgarian menu entry, provisionally labelled `Работно време`, to the existing overflow menu.
+- Open a dedicated screen grouped by category, retailer and locality/branch.
+- Show branch name/address, weekly hours, applicable special-date exceptions, source freshness and an official-source link.
+- For a branch with no verified hours, show a clear Bulgarian unavailable/not-published state rather than invented hours.
+- Reuse the existing branch directory data and add hours through an additive API response or dedicated endpoint.
+- Keep the existing `Търговски обекти` placement in About unless a separate approved requirement changes it.
+
+**Expected outcome**
+
+- Users can reach chain and branch opening hours directly from the three-dot menu.
+- Hours remain associated with the correct branch and selected locality.
+- Users can open the source page to verify details.
+
+## 4. Source feasibility example
+
+The official Technopolis store page publishes branch-specific weekly schedules. The Silistra branch is listed as:
+
+- Monday–Friday: 10:00–19:30
+- Saturday: 10:00–19:00
+- Sunday: 10:00–18:00
+
+Source: https://www.technopolis.bg/stores
+
+This is evidence that a branch-level official source exists for at least one technology chain. It is not evidence that all 31 retailers expose equivalent machine-readable data. Each chain requires an individual source review before a collector is approved.
+
+## 5. Proposed implementation order
+
+1. **P3-A schedule design:** define the 07:00 workflow and dependency on the daily category import; verify connection targets before any live publication change.
+2. **P3-B mobile freshness design:** add deterministic refresh markers and regression tests around app-open, foreground and stale-cache behaviour.
+3. **P3-C additive schema/API:** add branch-hour and exception storage plus read-only API exposure.
+4. **P3-D source coverage:** implement and validate official retailer sources incrementally; publish a coverage report before enabling the monthly workflow.
+5. **P3-E UI:** add the Bulgarian overflow-menu destination and branch-hours presentation.
+
+Do not combine all five changes into one large release. Each stage should have its own tests and reviewable preview.
+
+## 6. Verification and acceptance criteria
+
+### Price synchronization
+
+- Schedule resolves to 07:00 Europe/Sofia through both winter and summer time.
+- Daily category import completes or reports a clear failure before dependent publication.
+- Existing four-hour publication is not unintentionally disabled.
+- No schedule relies on hidden or unverified database targets.
+- App-open and foreground refresh work with cached, stale, expired and offline data.
+- Observation dates are not advanced by cache reuse.
+- Duplicate requests are coalesced and locality data is isolated.
+
+### Working hours
+
+- Every displayed schedule has a branch identity and source URL.
+- Weekly schedules support closed days, overnight periods and different weekend hours.
+- Special-date exceptions override weekly hours only for their applicable dates.
+- Missing or ambiguous source data is not guessed.
+- Monthly workflow runs on the 6th in `Europe/Sofia`.
+- A failed source fetch never deletes the last verified schedule.
+- Coverage and parsing failures are reported.
+- The overflow-menu screen is accessible and all app-facing text is Bulgarian.
+
+### Evidence required before release
+
+- Automated unit and integration test results.
+- Migration validation against a disposable preview database.
+- API contract tests for branch-hours responses.
+- Workflow dry-run and schedule syntax validation.
+- Android physical-device checks for cold start, foreground return, offline fallback and background-task best-effort behaviour.
+- Visual preview of the actual existing app UI before any build commit.
+- Separate approval before product-code commits, production writes, build or deployment.
+
+## 7. Explicit non-actions during this review
+
+- No product code or app UI changed.
+- No database schema or data changed.
+- No database names, connection targets, secrets or service settings changed.
+- No GitHub Actions schedule was edited or triggered.
+- No new retailer hours were imported.
+- No build, deployment or publication was run.
+
+## 8. Reference documentation
+
+- Expo BackgroundTask: https://docs.expo.dev/versions/latest/sdk/background-task/
+  - Background execution is deferred and inexact; minimum intervals are not exact run times.
+- GitHub Actions workflow syntax: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+  - Supports IANA timezone-aware scheduled workflows; scheduled workflows run from the default branch.
+- Official Technopolis store locator: https://www.technopolis.bg/stores
+  - Publishes individual branch addresses and weekly hours.
