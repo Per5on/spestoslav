@@ -116,9 +116,11 @@ const catalogue = load("catalogData", {
     Date.now = () => time;
     earlier = paths.length;
     assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
+    // Crossing 07:00 starts the new daily window; 18:00 must not start another one.
+    assert.equal(paths.length, earlier + 1);
     time = afterEvening;
     assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
-    assert.equal(paths.length, earlier);
+    assert.equal(paths.length, earlier + 1);
 
     fetchResult = async () => { throw new Error("Server unreachable"); };
     assert.deepEqual(await onlineResource.load(publishedScope, signal, false, rows => { cached = rows; }), [reference]);
