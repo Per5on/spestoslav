@@ -15,7 +15,8 @@ import collect_karai_fuel_offers as karai
 import collect_storefront_offers as storefront
 import verify_price_coverage as coverage
 from verify_price_coverage import verify_category
-from refresh_live_prices import Batch, cache_batches, check_published_feed, collect_batches, combine_fuel_sources
+import refresh_live_prices as refresh
+from refresh_live_prices import Batch, cache_batches, check_published_feed, collect_batches, combine_fuel_sources, PublicationError, publish_batches
 
 
 def test_tarnovo_prices_match_catalogue_names_and_keep_the_branch_scope():
@@ -94,7 +95,8 @@ def test_public_readback_retries_transient_errors_and_rejects_old_offers(monkeyp
         ("groceries", source, "t_market", "", "", "404031", "1.32", stamp, stamp, "NATIONAL_ONLINE"),
     ], "")
     result = {"product_id": "sugar", "retailer_code": "t_market", "source_reference": source,
-              "price_eur": "1.3200", "observed_at": stamp, "price_scope": "NATIONAL_ONLINE"}
+              "price_eur": "1.3200", "observed_at": stamp, "valid_until": stamp,
+              "price_scope": "NATIONAL_ONLINE"}
 
     requests = []
 
@@ -113,14 +115,24 @@ def test_public_readback_retries_transient_errors_and_rejects_old_offers(monkeyp
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         proof = {key: value for key, value in result.items() if key != "price_scope"}
         assert check_published_feed(client, "https://api.example", "groceries", [batch]) == {
-            "expected": 1, "served": 1, "offers": [proof],
+            "ok": True, "expected": 1, "served": 1,
+            "offers": [proof],
+            "window": {
+                "observed_from": stamp, "observed_to": stamp,
+                "valid_until_from": stamp, "valid_until_to": stamp,
+            },
         }
         assert [request.url for request in requests] == [requests[0].url] * 3
         assert all(request.method == "GET" for request in requests)
         assert delays == [1, 2]
         result["observed_at"] = (now - timedelta(hours=4)).isoformat()
         assert check_published_feed(client, "https://api.example", "groceries", [batch]) == {
-            "ok": False, "expected": 1, "served": 0,
+            "ok": False, "expected": 1, "served": 0, "missing": 1,
+            "validity_mismatches": 0,
+            "window": {
+                "observed_from": stamp, "observed_to": stamp,
+                "valid_until_from": stamp, "valid_until_to": stamp,
+            },
         }
 
 
@@ -136,6 +148,176 @@ def test_public_readback_fails_after_bounded_retries(monkeypatch, status, expect
     with httpx.Client(transport=httpx.MockTransport(respond)) as client, pytest.raises(httpx.HTTPStatusError):
         coverage.read(client, "https://api.example")
     assert len(calls) == expected_calls
+
+
+
+def test_public_readback_rejects_incorrect_valid_until():
+    now = datetime.now(timezone.utc)
+    stamp = now.isoformat()
+    source_url = "https://example.com/product"
+    batch = Batch("groceries", [
+        ("groceries", source_url, "t_market", "", "", "123", "1.25",
+         stamp, stamp, "NATIONAL_ONLINE"),
+    ], "")
+    result = {
+        "product_id": "product-123",
+        "retailer_code": "t_market",
+        "source_reference": source_url,
+        "price_eur": "1.25",
+        "observed_at": stamp,
+        "valid_until": (now + timedelta(hours=1)).isoformat(),
+        "price_scope": "NATIONAL_ONLINE",
+    }
+
+    def respond(request):
+        return httpx.Response(200, json=[result])
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        proof = check_published_feed(client, "https://api.example", "groceries", [batch])
+
+    assert proof["ok"] is False
+    assert proof["missing"] == 1
+    assert proof["validity_mismatches"] == 1
+
+
+class FakeCursor:
+    def __init__(self, fail_execute=False):
+        self.fail_execute = fail_execute
+        self.batch_executions = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, statement):
+        if statement == "INSERT TEST":
+            self.batch_executions += 1
+            if self.fail_execute:
+                raise RuntimeError("write failed")
+
+    def fetchone(self):
+        return (1, 1)
+
+
+class FakeConnection:
+    def __init__(self, fail_execute=False, fail_rollback=False, fail_commit=False):
+        self.fake_cursor = FakeCursor(fail_execute)
+        self.fail_rollback = fail_rollback
+        self.fail_commit = fail_commit
+        self.rollbacks = 0
+        self.commits = 0
+        self.closes = 0
+
+    def cursor(self):
+        return self.fake_cursor
+
+    def rollback(self):
+        self.rollbacks += 1
+        if self.fail_rollback:
+            raise RuntimeError("rollback failed")
+
+    def commit(self):
+        self.commits += 1
+        if self.fail_commit:
+            raise RuntimeError("commit failed")
+
+    def close(self):
+        self.closes += 1
+
+
+@pytest.mark.parametrize(
+    "fail_execute, fail_rollback, fail_commit, expected",
+    [
+        (True, False, False, "failed"),
+        (True, True, False, "outcome_unknown"),
+        (False, False, True, "outcome_unknown"),
+    ],
+)
+def test_publication_failure_outcomes(
+    monkeypatch, fail_execute, fail_rollback, fail_commit, expected
+):
+    connection = FakeConnection(fail_execute, fail_rollback, fail_commit)
+    monkeypatch.setattr(refresh.psycopg, "connect", lambda *args, **kwargs: connection)
+    batch = Batch("groceries", [], "INSERT TEST")
+
+    with pytest.raises(PublicationError) as error:
+        publish_batches("postgresql://not-used", [batch])
+
+    assert error.value.outcome == expected
+    assert connection.closes == 1
+    if fail_execute:
+        assert connection.rollbacks == 1
+    else:
+        assert connection.commits == 1
+
+
+def test_publication_commits_once_without_internal_retry(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(refresh.psycopg, "connect", lambda *args, **kwargs: connection)
+    batch = Batch("groceries", [], "INSERT TEST")
+
+    result = publish_batches("postgresql://not-used", [batch])
+
+    assert result == [{
+        "matched": 1,
+        "already_current": 0,
+        "published": 1,
+    }]
+    assert connection.fake_cursor.batch_executions == 1
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert connection.closes == 1
+
+
+
+def test_main_does_not_republish_after_post_commit_api_readback_failure(
+    monkeypatch, tmp_path, capsys
+):
+    import json
+
+    batch = Batch("groceries", [], "INSERT TEST")
+    publication_calls = []
+
+    monkeypatch.setattr(
+        sys, "argv",
+        [
+            "refresh_live_prices.py",
+            "--category", "groceries",
+            "--cache", str(tmp_path / "cache.sqlite"),
+            "--apply",
+            "--verify-api", "https://api.example",
+        ],
+    )
+    monkeypatch.setenv("PRICE_REUSE_APPROVED_CATEGORIES", "groceries")
+    monkeypatch.setenv("PRICE_PUBLISH_DATABASE_URL", "postgresql://not-used")
+
+    monkeypatch.setattr(
+        refresh, "collect_batches",
+        lambda category, client, failed, feed: iter([batch]),
+    )
+    monkeypatch.setattr(refresh, "cache_batches", lambda cache, batches: None)
+
+    def publish(database_url, batches):
+        publication_calls.append((database_url, batches))
+        return [{"matched": 1, "already_current": 0, "published": 1}]
+
+    def fail_readback(client, api_base, category, batches):
+        raise httpx.ReadTimeout("Post-commit API readback timed out")
+
+    monkeypatch.setattr(refresh, "publish_batches", publish)
+    monkeypatch.setattr(refresh, "check_published_feed", fail_readback)
+
+    exit_code = refresh.main()
+    report = json.loads(capsys.readouterr().out)
+
+    assert exit_code == 1
+    assert len(publication_calls) == 1
+    assert publication_calls[0][1] == [batch]
+    assert report["groceries"]["database_write"]["status"] == "committed"
+    assert report["groceries"]["api_verification"]["status"] == "failed"
+    assert report["groceries"]["ok"] is False
 
 
 def test_public_release_check_requires_two_eligible_retailers_for_the_same_product():

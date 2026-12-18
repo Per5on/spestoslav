@@ -203,9 +203,19 @@ def add_reference_data(path):
         cache.executemany("INSERT OR IGNORE INTO directory VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", branches)
 
 
+
+class PublicationError(RuntimeError):
+    def __init__(self, outcome, error_type):
+        self.outcome = outcome
+        self.error_type = error_type
+        super().__init__(error_type)
+
+
 def publish_batches(database_url, batches):
     counts = []
-    with psycopg.connect(database_url, connect_timeout=8) as conn:
+    conn = None
+    try:
+        conn = psycopg.connect(database_url, connect_timeout=8)
         with conn.cursor() as cursor:
             cursor.execute("SET LOCAL statement_timeout = '40s'")
             cursor.execute("SET LOCAL lock_timeout = '5s'")
@@ -215,19 +225,69 @@ def publish_batches(database_url, batches):
                 current = matched - written
                 if not matched or current + written == 0:
                     raise ValueError("No fresh catalogue matches or active published prices")
-                counts.append({"matched": matched, "already_current": current, "published": written})
+                counts.append({
+                    "matched": matched,
+                    "already_current": current,
+                    "published": written,
+                })
+    except Exception as exc:
+        rollback_confirmed = conn is None
+        if conn is not None:
+            try:
+                conn.rollback()
+                rollback_confirmed = True
+            except Exception:
+                rollback_confirmed = False
+            try:
+                conn.close()
+            except Exception:
+                pass
+        outcome = "failed" if rollback_confirmed else "outcome_unknown"
+        raise PublicationError(outcome, type(exc).__name__) from exc
+
+    try:
+        conn.commit()
+    except Exception as exc:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        raise PublicationError("outcome_unknown", type(exc).__name__) from exc
+
+    try:
+        conn.close()
+    except Exception:
+        pass
+
     return counts
-
-
 def check_published_feed(client, api_base, category, batches):
     expected = {
-        (row[2], row[1], Decimal(row[6]), datetime.fromisoformat(row[7]))
-        for batch in batches for row in batch.rows if row[9] == "NATIONAL_ONLINE"
+        (
+            row[2], row[1], Decimal(row[6]),
+            datetime.fromisoformat(row[7]), datetime.fromisoformat(row[8]),
+        )
+        for batch in batches for row in batch.rows
+        if row[9] == "NATIONAL_ONLINE"
     }
     total = len(expected)
     if not total:
         raise ValueError("No online offers to verify")
+
+    observations = sorted(key[3] for key in expected)
+    expiries = sorted(key[4] for key in expected)
+    window = {
+        "observed_from": observations[0].isoformat(),
+        "observed_to": observations[-1].isoformat(),
+        "valid_until_from": expiries[0].isoformat(),
+        "valid_until_to": expiries[-1].isoformat(),
+    }
+
+    expected_by_source = {
+        key[:4]: key[4] for key in expected
+    }
     verified = []
+    validity_mismatches = 0
+
     for offset in range(0, 10000, 100):
         rows = read(
             client,
@@ -237,31 +297,41 @@ def check_published_feed(client, api_base, category, batches):
         for row in rows:
             if row["price_scope"] != "NATIONAL_ONLINE":
                 continue
-            _, *quote = publication_key(row)
-            key = tuple(quote)
-            if key in expected:
-                expected.remove(key)
-                verified.append({field: row[field] for field in (
-                    "product_id", "retailer_code", "source_reference", "price_eur", "observed_at",
-                )})
-        if not expected:
-            return {"expected": total, "served": total, "offers": verified}
+
+            _, retailer, source, price, observed = publication_key(row)
+            base_key = (retailer, source, price, observed)
+            if base_key not in expected_by_source:
+                continue
+
+            actual_expiry = datetime.fromisoformat(row["valid_until"])
+            if actual_expiry != expected_by_source[base_key]:
+                validity_mismatches += 1
+                continue
+
+            del expected_by_source[base_key]
+            verified.append({
+                field: row[field] for field in (
+                    "product_id", "retailer_code", "source_reference",
+                    "price_eur", "observed_at", "valid_until",
+                )
+            })
+
+        if not expected_by_source:
+            return {
+                "ok": True, "expected": total, "served": total,
+                "offers": verified, "window": window,
+            }
         if len(rows) < 100:
             break
-    return {"ok": False, "expected": total, "served": total - len(expected)}
 
-
-def read_fuelo_averages():
-    sys.path.insert(0, str(DATA.parent / "backend"))
-    from app.collectors.fuelo import FueloClient, FueloError
-
-    source = FueloClient()
-    try:
-        return source.chain_averages(datetime.now(timezone.utc))
-    except (FueloError, ValueError, KeyError, TypeError):
-        return None
-    finally:
-        source.close()
+    return {
+        "ok": False,
+        "expected": total,
+        "served": total - len(expected_by_source),
+        "missing": len(expected_by_source),
+        "validity_mismatches": validity_mismatches,
+        "window": window,
+    }
 
 
 def main():
@@ -298,9 +368,12 @@ def main():
     report = {}
     with httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": techmart.AGENT}) as client:
         for category in categories:
-            def refresh(category=category):
-                failed = []
-                feed = None
+            failed = []
+            feed = None
+            api_available = None
+
+            def collect():
+                nonlocal feed, api_available
                 if category == "fuel":
                     if args.fuelo_api:
                         feed = read_fuelo_averages()
@@ -312,30 +385,103 @@ def main():
                         if daily["ok"]:
                             feed = fuelo_daily.feed(daily["snapshot"])
                 batches = list(collect_batches(category, client, failed.append, feed))
+                return {"batches": batches}
+
+            collection = attempt(collect)
+            if not collection["ok"]:
+                report[category] = {
+                    "ok": False,
+                    "collection": {"ok": False, "error": collection["error"]},
+                    "database_write": {"status": "not_attempted"},
+                    "api_verification": {
+                        "status": "not_attempted" if args.verify_api else "not_requested"
+                    },
+                    "failed_skus": failed,
+                }
+                continue
+
+            batches = collection["batches"]
+            report_item = {
+                "collection": {
+                    "ok": True,
+                    "batch_rows": [len(batch.rows) for batch in batches],
+                    "failed_skus": failed,
+                },
+                "cache": {"ok": False},
+                "database_write": {"status": "not_requested"},
+                "api_verification": {"status": "not_requested"},
+            }
+
+            if category == "fuel":
+                report_item["collection"]["grades"] = sorted({
+                    row[5] for batch in batches for row in batch.rows
+                })
+                if args.fuelo_api:
+                    report_item["fuelo_api"] = "available" if api_available else "unavailable"
+                if batches and batches[0].checks is not None:
+                    report_item["fuel_cross_check"] = batches[0].checks
+
+            try:
                 cache_batches(args.cache, batches)
-                if args.sql_dir:
+                report_item["cache"] = {"ok": True}
+            except sqlite3.Error as exc:
+                report_item["cache"] = {"ok": False, "error": type(exc).__name__}
+
+            if args.sql_dir:
+                try:
                     args.sql_dir.mkdir(parents=True, exist_ok=True)
                     for i, batch in enumerate(batches, 1):
                         (args.sql_dir / f"{category}-{i}.sql").write_text(batch.statement + "\n")
-                written = publish_batches(database_url, batches) if args.apply else None
-                api_check = None
-                if args.verify_api:
-                    api_check = attempt(lambda: check_published_feed(client, args.verify_api, category, batches))
-                return {
-                    "collected": [len(batch.rows) for batch in batches],
-                    **({"grades": sorted({r[5] for batch in batches for r in batch.rows})} if category == "fuel" else {}),
-                    "publication": written, "failed_skus": failed,
-                    **({"fuelo_api": "available" if api_available else "unavailable"} if args.fuelo_api and category == "fuel" else {}),
-                    **({"api_verification": api_check} if api_check is not None else {}),
-                    **({"fuel_cross_check": batches[0].checks} if batches[0].checks is not None else {}),
-                }
+                    report_item["sql_export"] = {"ok": True}
+                except OSError as exc:
+                    report_item["sql_export"] = {"ok": False, "error": type(exc).__name__}
 
-            try:
-                report[category] = attempt(refresh)
-            except (sqlite3.Error, psycopg.Error) as exc:
-                report[category] = {"ok": False, "error": type(exc).__name__}
+            if args.apply:
+                try:
+                    written = publish_batches(database_url, batches)
+                    report_item["database_write"] = {
+                        "ok": True, "status": "committed", "counts": written,
+                    }
+                except PublicationError as exc:
+                    report_item["database_write"] = {
+                        "ok": False, "status": exc.outcome, "error": exc.error_type,
+                    }
+                except (sqlite3.Error, psycopg.Error, ValueError) as exc:
+                    report_item["database_write"] = {
+                        "ok": False, "status": "failed", "error": type(exc).__name__,
+                    }
+
+            if args.verify_api:
+                api_attempt = attempt(
+                    lambda: {"result": check_published_feed(
+                        client, args.verify_api, category, batches
+                    )}
+                )
+                if api_attempt["ok"]:
+                    api_result = api_attempt["result"]
+                    report_item["api_verification"] = {
+                        **api_result,
+                        "status": "verified" if api_result.get("ok", True) else "mismatch",
+                    }
+                else:
+                    report_item["api_verification"] = {
+                        "ok": False, "status": "failed", "error": api_attempt["error"],
+                    }
+
+            stage_results = [
+                report_item["collection"]["ok"],
+                report_item["cache"]["ok"],
+                report_item["database_write"].get("ok", True),
+                report_item["api_verification"].get("ok", True),
+            ]
+            if "sql_export" in report_item:
+                stage_results.append(report_item["sql_export"]["ok"])
+            report_item["ok"] = all(stage_results)
+            report[category] = report_item
+
     if args.catalogue_base and args.cache.is_file():
         add_reference_data(args.cache)
+
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if all(item["ok"] and item.get("api_verification", {}).get("ok", True) for item in report.values()) else 1
 
