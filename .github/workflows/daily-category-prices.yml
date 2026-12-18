@@ -24,6 +24,10 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install 'psycopg[binary]>=3.2,<4'
       - name: Download yesterday's archive and validate before loading
+        env:
+          DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
         run: |
           day=$(TZ=Europe/Sofia date -d yesterday +%F)
           archive="$RUNNER_TEMP/$day.zip"
@@ -33,15 +37,11 @@ jobs:
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
       - name: Import category prices
         env:
-          DATABASE_URL: ${{ secrets.CATEGORY_PRICE_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
           PGSSLMODE: verify-full
           PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
         run: |
-          set -o pipefail
-          python scripts/load_kolkostruva_prices.py "$ARCHIVE" | tee "$RUNNER_TEMP/import.log"
-          if grep -q 'Skipped retailers' "$RUNNER_TEMP/import.log"; then
-            exit 1
-          fi
+          python scripts/load_kolkostruva_prices.py "$ARCHIVE"
       - name: Check public prices for Veliko Tarnovo
         run: |
           day=$(basename "$ARCHIVE" .zip)

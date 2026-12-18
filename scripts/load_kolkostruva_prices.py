@@ -8,8 +8,9 @@ The ZIP holds one CSV per retail chain (UTF-8 with BOM):
     settlement | store | product | retailer product code | basket category | shelf price | promo price   (EUR)
 Steps: (1) map basket category numbers to the app's category labels by joining Burlex's product codes with the
 catalogue, (2) keep the lowest shelf and promo price per retailer, settlement and category, (3) upsert the rows.
-Rows are only written for retailers present in catalog_retailers and for categories with a known label; the rest
-are counted and reported. A row is never replaced by data from an older file. Nothing is invented.
+Every retailer represented in the import must exist in catalog_retailers; otherwise the import is rejected before
+any writes. Rows for categories without a known label are excluded during aggregation. A row is never replaced by
+data from an older file. Nothing is invented.
 """
 
 import argparse
@@ -136,17 +137,26 @@ def aggregate(archive, categories):
     return rows, stats
 
 
-def load(conn, categories, rows, observed_on):
+def validate_retailers(conn, rows):
+    """Reject the import if any source retailer is absent from the app's retailer registry."""
     with conn.cursor() as cur:
         cur.execute("SELECT code FROM catalog_retailers")
         known = {code for (code,) in cur.fetchall()}
-        usable = [r for r in rows if r[0] in known]
-        unknown = Counter(r[0] for r in rows if r[0] not in known)
+    unknown = Counter(r[0] for r in rows if r[0] not in known)
+    if unknown:
+        details = ", ".join(f"{code}: {count}" for code, count in sorted(unknown.items()))
+        raise ValueError(f"Import rejected; retailers missing from catalog_retailers: {details}")
+
+
+def load(conn, categories, rows, observed_on):
+    """Validate first, then write both tables within the caller's transaction."""
+    validate_retailers(conn, rows)
+    with conn.cursor() as cur:
         cur.executemany(UPSERT_CATEGORY, sorted(categories.items()))
-        cur.executemany(UPSERT_PRICE, [(*r, observed_on) for r in usable])
+        cur.executemany(UPSERT_PRICE, [(*r, observed_on) for r in rows])
         cur.execute("SELECT count(*) FROM category_price_observations WHERE observed_on = %s", (observed_on,))
         (current,) = cur.fetchone()
-    return len(usable), current, unknown
+    return len(rows), current
 
 
 def main(argv=None):
@@ -154,7 +164,7 @@ def main(argv=None):
     parser.add_argument("archive")
     parser.add_argument("--catalogue", default=str(DEFAULT_CATALOGUE))
     parser.add_argument("--database-url", default=os.getenv("DATABASE_URL"))
-    parser.add_argument("--dry-run", action="store_true", help="read and aggregate only; do not touch the database")
+    parser.add_argument("--dry-run", action="store_true", help="validate the archive and, when DATABASE_URL is set, the retailer registry; do not write to the database")
     args = parser.parse_args(argv)
     found = DATE.search(Path(args.archive).name)
     if not found:
@@ -170,14 +180,24 @@ def main(argv=None):
           f"{stats['rows_with_bad_price']} with a bad price, {stats['rows_with_bad_settlement']} with an unusable "
           f"settlement code, {stats['files_for_unlisted_chains']} chain files skipped)")
     if args.dry_run:
+        if args.database_url:
+            try:
+                with psycopg.connect(args.database_url.replace("postgresql+psycopg://", "postgresql://")) as conn:
+                    validate_retailers(conn, rows)
+            except ValueError as exc:
+                sys.exit(str(exc))
+            print("Dry run passed: archive and retailer registry validated; no database writes.")
+        else:
+            print("Archive-only dry run passed; retailer registry was not checked (DATABASE_URL not set).")
         return
     if not args.database_url:
         sys.exit("Set DATABASE_URL or pass --database-url (or use --dry-run).")
-    with psycopg.connect(args.database_url.replace("postgresql+psycopg://", "postgresql://")) as conn:
-        written, current, unknown = load(conn, categories, rows, observed_on)
+    try:
+        with psycopg.connect(args.database_url.replace("postgresql+psycopg://", "postgresql://")) as conn:
+            written, current = load(conn, categories, rows, observed_on)
+    except ValueError as exc:
+        sys.exit(str(exc))
     print(f"Wrote {written} prices; {current} rows now carry {observed_on}.")
-    if unknown:
-        print("Skipped retailers missing from catalog_retailers:", dict(unknown))
 
 
 if __name__ == "__main__":

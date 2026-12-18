@@ -102,6 +102,62 @@ def test_aggregate_keeps_lowest_prices_and_counts_what_it_skips(tmp_path):
     assert stats["files_for_unlisted_chains"] == 1
 
 
+class RegistryCursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.result = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, query, params=None):
+        self.connection.queries.append(query)
+        if query == "SELECT code FROM catalog_retailers":
+            self.result = [(code,) for code in self.connection.known]
+        elif query.startswith("SELECT count(*)"):
+            self.result = [(0,)]
+
+    def fetchall(self):
+        return self.result
+
+    def fetchone(self):
+        return self.result[0]
+
+    def executemany(self, query, values):
+        self.connection.writes.append((query, list(values)))
+
+
+class RegistryConnection:
+    def __init__(self, known):
+        self.known = known
+        self.queries = []
+        self.writes = []
+
+    def cursor(self):
+        return RegistryCursor(self)
+
+
+def test_load_rejects_unknown_retailers_before_any_writes():
+    conn = RegistryConnection({"billa", "burlex"})
+    rows = [("billa", "68134", 901, Decimal("1.39"), None, 1),
+            ("t_market", "07702", 901, Decimal("1.99"), None, 1)]
+    with pytest.raises(ValueError, match="t_market"):
+        loader.load(conn, {901: "Краве масло"}, rows, "2026-12-01")
+    assert conn.writes == []
+
+
+def test_load_writes_only_after_all_retailers_are_validated():
+    conn = RegistryConnection({"billa", "burlex", "t_market"})
+    rows = [("billa", "68134", 901, Decimal("1.39"), None, 1),
+            ("t_market", "07702", 901, Decimal("1.99"), None, 1)]
+    written, current = loader.load(conn, {901: "Краве масло"}, rows, "2026-12-01")
+    assert written == 2 and current == 0
+    assert len(conn.writes) == 2
+
+
 requires_database = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"), reason="Disposable PostgreSQL required"
 )
@@ -119,7 +175,7 @@ def test_load_is_repeatable_and_never_replaces_newer_data_with_older(tmp_path):
                      description_en="Groceries", sort_order=1, active=True)
         )
         db.flush()
-        for code in ("billa", "burlex"):
+        for code in ("billa", "burlex", "t_market"):
             db.merge(Retailer(code=code, name=code, category_code="groceries"))
         db.commit()
     with zipfile.ZipFile(path) as archive:
@@ -127,10 +183,9 @@ def test_load_is_repeatable_and_never_replaces_newer_data_with_older(tmp_path):
         rows, _ = loader.aggregate(archive, categories)
     try:
         with loader.psycopg.connect(url) as conn:
-            written, current, unknown = loader.load(conn, categories, rows, "2026-12-01")
-            again, _, _ = loader.load(conn, categories, rows, "2026-12-01")
+            written, current = loader.load(conn, categories, rows, "2026-12-01")
+            again, _ = loader.load(conn, categories, rows, "2026-12-01")
         assert written == again and current == written
-        assert unknown == {"t_market": 1} or "t_market" in unknown
         with engine.begin() as db:
             db.execute(text("UPDATE category_price_observations SET price_eur = 9.99, observed_on = '2026-12-05' "
                             "WHERE retailer_code = 'billa' AND category_code = 901 AND ekatte_code = '68134'"))
