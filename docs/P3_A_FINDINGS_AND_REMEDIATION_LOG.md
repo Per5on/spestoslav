@@ -8,6 +8,19 @@
 
 This log records the P3-A findings, changes, and validation evidence. Production activation, publication, merge to `main`, and deployment remain separate actions requiring explicit approval.
 
+## Important product and data-retention rule — price validity
+
+**Do not make live retailer comparison a prerequisite for retaining or publishing otherwise valid prices.**
+
+- Keep the latest valid brochure prices, including prices published in Kolkostruva, available until a newer batch has been populated.
+- Preserve and respect each price's publication date and expiration/validity period. Do not discard a still-valid previous batch merely because a newer batch has not arrived yet.
+- Live retailer verification/comparison is optional and is not a priority when another valid source is available.
+- The governmental source is the authoritative alternative source already identified for this workflow. Use it as the alternative evidence source rather than treating missing live retailer matches as a reason to suppress valid prices.
+- A zero-match result in the live comparison/coverage check is a diagnostic or quality signal; by itself it must not invalidate, remove, or block publication of still-valid brochure/Kolkostruva or governmental-source prices.
+- Any automated gate that currently treats live comparison as mandatory must be reviewed against this rule before being used as a publication blocker.
+
+This rule is a product requirement and must be carried forward in implementation, testing, operational handoffs, and future changes to price publication.
+
 ## Confirmed findings
 
 1. The Kolkostruva category-price import is scheduled for **06:00 Europe/Sofia** and imports the previous local day's archive.
@@ -86,6 +99,13 @@ This log records the P3-A findings, changes, and validation evidence. Production
 - Existing manual Android preview-build controls and production-only scheduled workflow restrictions were preserved; no preview-push production publication or deployment was activated.
 - GitHub API responses confirmed the branch-protection settings. These settings were applied directly in GitHub; no application workflow code was changed for this item.
 
+## Current workflow observation
+
+- GitHub Actions run **#45** on `main` completed the category refresh/report step and the fuel refresh/verification step successfully, then failed at **Verify production comparisons**.
+- The displayed comparison report showed groceries with 2 active offers but 0 comparable products/localities; technology comparison passed.
+- In light of the price-validity rule above, this live-comparison failure is not, by itself, evidence that valid published prices should be removed or blocked. It must be assessed separately from whether the latest valid brochure/Kolkostruva and governmental-source prices remain available and within their validity periods.
+- The run output shown so far does not establish whether the category refresh retained/published the expected latest valid price batch, nor does it complete database-target verification (A).
+
 ## Remaining backlog
 
 ### A. Verify database-target consistency
@@ -94,6 +114,13 @@ This log records the P3-A findings, changes, and validation evidence. Production
 2. Confirm Neon project, branch, database name, and role for each connection.
 3. Confirm that the online publisher writes to the database read by the API.
 4. Record the verified target relationship here without recording secrets.
+
+### B. Verify price retention and source fallback against the product rule
+
+1. Inspect the successful **Refresh approved categories and report coverage** step output from run #45.
+2. Confirm the latest valid brochure/Kolkostruva batch remains available until a newer batch is populated, with publication and expiry dates respected.
+3. Confirm governmental-source prices remain usable as the alternative authoritative source.
+4. Confirm that live retailer comparison is diagnostic/optional and cannot suppress otherwise valid prices solely because no comparable live offers were found.
 
 No other P3-A remediation backlog items remain.
 
