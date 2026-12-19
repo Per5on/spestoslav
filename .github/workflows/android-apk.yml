@@ -1,0 +1,94 @@
+name: Android preview APK
+
+on:
+  push:
+    branches:
+      - p3-a-remediation
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Generate Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android
+
+      - name: Fix Android Gradle package paths
+        working-directory: mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle")
+          lines = path.read_text().splitlines()
+          replacements = {
+              "    entryFile =": '    entryFile = file("$projectRoot/node_modules/expo/AppEntry.js")',
+              "    reactNativeDir =": '    reactNativeDir = file("$projectRoot/node_modules/react-native")',
+              "    hermesCommand =": '    hermesCommand = "$projectRoot/node_modules/react-native/sdks/hermesc/%OS-BIN%/hermesc"',
+              "    codegenDir =": '    codegenDir = file("$projectRoot/node_modules/@react-native/codegen")',
+              "    cliFile =": '    cliFile = file("$projectRoot/node_modules/@expo/cli/build/bin/cli")',
+          }
+          found = set()
+          updated = []
+          for line in lines:
+              key = next((key for key in replacements if line.startswith(key)), None)
+              if key:
+                  if key in found:
+                      raise SystemExit(f"Duplicate Gradle setting: {key}")
+                  found.add(key)
+                  updated.append(replacements[key])
+              else:
+                  updated.append(line)
+          missing = set(replacements) - found
+          if missing:
+              raise SystemExit(f"Missing generated Gradle settings: {sorted(missing)}")
+          path.write_text("\n".join(updated) + "\n")
+          print("Patched all five Android Gradle paths.")
+          PY
+
+      - name: Assemble release APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: spestoslav-alpha-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
