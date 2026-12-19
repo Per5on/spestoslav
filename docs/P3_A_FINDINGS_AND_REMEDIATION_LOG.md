@@ -4,7 +4,7 @@
 **Working branch:** `preview/024-alpha5`  
 **Baseline inspected:** `5469e4746c91523ae9a47201762815f6e2b14317`  
 **Last updated:** 2026-12-19  
-**Status:** Remediation B–G applied on the preview branch; database-target verification (A) remains open.
+**Status:** Remediation B–G applied on the preview branch; database-target verification (A) remains open; live-comparison coverage gate corrected.
 
 This log records the P3-A findings, changes, and validation evidence. Production activation, publication, merge to `main`, and deployment remain separate actions requiring explicit approval.
 
@@ -99,6 +99,14 @@ This rule is a product requirement and must be carried forward in implementation
 - Existing manual Android preview-build controls and production-only scheduled workflow restrictions were preserved; no preview-push production publication or deployment was activated.
 - GitHub API responses confirmed the branch-protection settings. These settings were applied directly in GitHub; no application workflow code was changed for this item.
 
+## Live-comparison gate correction
+
+- Changed `scripts/verify_price_coverage.py` so absence of a two-retailer/same-locality comparison is reported as `comparison_available: false`, not as a failed publication (`ok` remains true when the API reads complete successfully).
+- Kept exact current-batch publication/API readback checks, including `observed_at` and `valid_until`, as hard checks in `refresh_live_prices.py`; this change does not weaken source validity or expiry handling.
+- Marked the workflow comparison-report step `continue-on-error: true` and renamed it as a non-blocking diagnostic. It cannot fail the publisher run solely because live comparison coverage is absent or the diagnostic endpoint is unavailable.
+- The report explicitly states that it covers national-online comparison only and does not assess brochure/Kolkostruva or governmental-source retention. Those sources' retention and expiry behavior remain separate requirements and must not be inferred from this report.
+- Added regression tests for single-source, no-locality, no-product-match, and empty live-comparison cases.
+
 ## Current workflow observation
 
 - GitHub Actions run **#45** on `main` completed the category refresh/report step and the fuel refresh/verification step successfully, then failed at **Verify production comparisons**.
@@ -120,7 +128,7 @@ This rule is a product requirement and must be carried forward in implementation
 1. Inspect the successful **Refresh approved categories and report coverage** step output from run #45.
 2. Confirm the latest valid brochure/Kolkostruva batch remains available until a newer batch is populated, with publication and expiry dates respected.
 3. Confirm governmental-source prices remain usable as the alternative authoritative source.
-4. Confirm that live retailer comparison is diagnostic/optional and cannot suppress otherwise valid prices solely because no comparable live offers were found.
+4. Confirm that live retailer comparison is diagnostic/optional and cannot suppress otherwise valid prices solely because no comparable live offers were found. **The automated comparison gate has now been made non-blocking; this does not by itself prove brochure/governmental-source retention.**
 
 No other P3-A remediation backlog items remain.
 

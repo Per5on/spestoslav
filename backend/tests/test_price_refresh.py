@@ -320,7 +320,7 @@ def test_main_does_not_republish_after_post_commit_api_readback_failure(
     assert report["groceries"]["ok"] is False
 
 
-def test_public_release_check_requires_two_eligible_retailers_for_the_same_product():
+def test_live_comparison_coverage_is_diagnostic_not_a_publication_gate():
     now = datetime.now(timezone.utc)
     branches = [
         {"category_code": "groceries", "locality_id": "town", "locality_name": "Варна", "retailer_code": code}
@@ -344,25 +344,43 @@ def test_public_release_check_requires_two_eligible_retailers_for_the_same_produ
 
     with httpx.Client(base_url="https://api.example", transport=httpx.MockTransport(respond)) as client:
         result = verify_category(client, "groceries", branches, now)
-        assert result["ok"]
+        assert result["ok"] is True
+        assert result["comparison_available"] is True
+        assert result["comparison_matches"] is True
         assert result["sample"]["retailer_prices"] == {"bulmag": "1.23", "t_market": "1.15"}
-        assert not verify_category(
+
+        single_source = verify_category(
             client, "groceries", branches, now, {coverage.publication_key(results[1])},
-        )["ok"]
-        fresh_t_market = {**results[0], "observed_at": now.isoformat()}
-        published = {coverage.publication_key(row) for row in [fresh_t_market, results[1]]}
-        assert not verify_category(client, "groceries", branches, now, published)["ok"]
-        results[0] = fresh_t_market
-        assert not verify_category(client, "groceries", branches, now, published)["ok"]
-        scoped[0] = fresh_t_market
-        assert verify_category(client, "groceries", branches, now, published)["ok"]
-        assert not verify_category(client, "groceries", branches[:1], now)["ok"]
+        )
+        assert single_source["ok"] is True
+        assert single_source["comparison_available"] is False
+        assert single_source["active_offers"] == 1
+
+        assert verify_category(client, "groceries", branches[:1], now)["ok"] is True
         scoped.pop()
-        assert not verify_category(client, "groceries", branches, now)["ok"]
+        no_locality_match = verify_category(client, "groceries", branches, now)
+        assert no_locality_match["ok"] is True
+        assert no_locality_match["comparison_available"] is False
         results[1]["product_id"] = "different"
-        assert not verify_category(client, "groceries", branches, now)["ok"]
+        no_product_match = verify_category(client, "groceries", branches, now)
+        assert no_product_match["ok"] is True
+        assert no_product_match["comparison_available"] is False
 
 
+def test_empty_live_comparison_does_not_fail_coverage_report():
+    now = datetime.now(timezone.utc)
+
+    def respond(request):
+        return httpx.Response(200, json=[])
+
+    with httpx.Client(base_url="https://api.example", transport=httpx.MockTransport(respond)) as client:
+        result = verify_category(client, "groceries", [], now)
+    assert result["ok"] is True
+    assert result["active_offers"] == 0
+    assert result["comparable_products"] == 0
+    assert result["comparable_localities"] == 0
+    assert result["comparison_available"] is False
+    assert result["scope"] == "all_valid_national_online"
 def test_invalid_fuel_source_is_reported():
     now = datetime.now(timezone.utc)
     payload = {

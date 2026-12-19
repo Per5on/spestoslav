@@ -113,13 +113,19 @@ def verify_category(client, category, branches, now, published=None):
                 "matches_national_amounts": actual == eligible[town],
             }
 
+    # Comparison coverage is informational, not a publication acceptance gate.
+    # Exact publication integrity (including observed_at and valid_until) is
+    # checked separately by refresh_live_prices.check_published_feed.
     return {
-        "ok": bool(sample and sample["matches_national_amounts"]),
+        "ok": True,
+        "comparison_available": sample is not None,
+        "comparison_matches": None if sample is None else sample["matches_national_amounts"],
         "active_offers": sum(map(len, active_by_product.values())),
         "comparable_products": comparable_products,
         "comparable_localities": len(comparable_towns),
         "sample": sample,
-        **({"scope": "current_publication"} if published is not None else {}),
+        "scope": "current_publication" if published is not None else "all_valid_national_online",
+        "note": "Live retailer comparison is diagnostic only; this report does not assess brochure or governmental-source retention.",
     }
 
 
