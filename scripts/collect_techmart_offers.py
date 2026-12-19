@@ -13,6 +13,8 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from gtin import valid_gtin
+
 BASE = "https://techmart.bg"
 AGENT = "Spestovnik-Catalog-Review/0.3"
 CATALOGUE = Path(__file__).resolve().parents[1] / "data/technology/essential-1000.json"
@@ -48,7 +50,7 @@ class StructuredData(HTMLParser):
             )
 
 
-def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
+def offer_details(html, code, *, source_url=None, product_name=None, gtin=None):
     structured = StructuredData()
     structured.feed(html)
     matching = [node for node in structured.product_nodes if str(node.get("sku")) == code]
@@ -59,6 +61,7 @@ def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
         raise ValueError(f"Product name changed for SKU {code}")
     if gtin is not None and str(product.get("gtin13")) != gtin:
         raise ValueError(f"GTIN changed for SKU {code}")
+
     offer = product.get("offers")
     if isinstance(offer, list):
         offer = offer[0] if len(offer) == 1 else None
@@ -67,19 +70,37 @@ def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
         not isinstance(offer, dict)
         or offer.get("@type") != "Offer"
         or offer.get("priceCurrency") != "EUR"
-        or offer.get("availability") not in ("https://schema.org/InStock", "http://schema.org/InStock")
+        or offer.get("availability") not in (
+            "https://schema.org/InStock", "http://schema.org/InStock"
+        )
         or (source_url is not None and published_url is not None and (
             not isinstance(published_url, str) or urljoin(source_url, published_url) != source_url
         ))
     ):
         return None
+
     try:
         price = Decimal(str(offer.get("price")))
     except InvalidOperation as exc:
         raise ValueError(f"Invalid EUR amount for SKU {code}") from exc
     if not price.is_finite() or not 0 < price <= 9999999 or price.as_tuple().exponent < -2:
         raise ValueError(f"Invalid EUR amount for SKU {code}")
-    return str(price)
+
+    product_gtin = next(
+        (
+            checked for field in ("gtin14", "gtin13", "gtin12", "gtin8", "gtin")
+            if (checked := valid_gtin(product.get(field))) is not None
+        ),
+        None,
+    )
+    return str(price), product_gtin
+
+
+def offer_price(html, code, *, source_url=None, product_name=None, gtin=None):
+    details = offer_details(
+        html, code, source_url=source_url, product_name=product_name, gtin=gtin
+    )
+    return details[0] if details is not None else None
 
 
 def collect(codes, client, *, on_failed_sku=None):
@@ -107,18 +128,21 @@ def collect(codes, client, *, on_failed_sku=None):
         try:
             response = client.get(url)
             response.raise_for_status()
-            price = offer_price(response.text, code, source_url=url, product_name=item["name"])
+            details = offer_details(response.text, code, source_url=url, product_name=item["name"])
+            if details is None:
+                raise ValueError(f"No valid in-stock EUR offer for SKU {code}")
+            price, gtin = details
         except (httpx.HTTPError, ValueError):
             if on_failed_sku is None:
                 raise
             on_failed_sku(code)
             continue
-        if price:
-            observed = datetime.now(timezone.utc)
-            yield {
-                "code": code, "url": url, "price": price, "observed": observed.isoformat(),
-                "expires": (observed + timedelta(hours=12)).isoformat(),
-            }
+        observed = datetime.now(timezone.utc)
+        yield {
+            "code": code, "url": url, "price": price, "gtin": gtin,
+            "observed": observed.isoformat(),
+            "expires": (observed + timedelta(hours=12)).isoformat(),
+        }
 
 
 def render(rows, *, summary=False):

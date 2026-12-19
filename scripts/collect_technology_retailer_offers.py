@@ -11,6 +11,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from collect_techmart_offers import AGENT
+from gtin import valid_gtin
 
 
 STOREFRONTS = {
@@ -65,17 +66,6 @@ def product_nodes(value):
         for key, child in value.items():
             if key not in ("@context",):
                 yield from product_nodes(child)
-
-
-def valid_gtin(value):
-    value = str(value or "").strip()
-    if not value.isdigit() or len(value) not in (8, 12, 13, 14):
-        return None
-    digits = [int(x) for x in value]
-    check = digits.pop()
-    total = sum(d * (3 if (len(digits) - i) % 2 else 1)
-                for i, d in enumerate(digits))
-    return value if (10 - total % 10) % 10 == check else None
 
 
 def page_products(html):

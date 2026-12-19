@@ -32,6 +32,7 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LocationPicker, Locality } from "./src/location/LocationPicker";
+import { formatDate } from "./src/date";
 import { API_BASE_URL, SIMULATION_MODE } from "./src/api";
 import {
   BasketItem,
@@ -114,6 +115,36 @@ function AddButton({
     </Pressable>
   );
 }
+const FUEL_STATION_LOGOS: Record<string, string> = {
+  "eko": "https://bg.fuelo.net/img/logos/eko-gr-small.png",
+  "lukoil": "https://bg.fuelo.net/img/logos/lukoil-small.png",
+  "omv": "https://bg.fuelo.net/img/logos/omv-new-small.png",
+  "rompetrol": "https://bg.fuelo.net/img/logos/rompetrol-small.png",
+  "shell": "https://bg.fuelo.net/img/logos/shell-small.png",
+  "petrol": "https://bg.fuelo.net/img/logos/petrol-small.png",
+  "dieselor": "https://bg.fuelo.net/img/logos/dieselor-small.png",
+  "круиз": "https://bg.fuelo.net/img/logos/cruise-small.png",
+  "poweroil": "https://bg.fuelo.net/img/logos/poweroil-small.png",
+  "бенита": "https://bg.fuelo.net/img/logos/benita-small.png",
+  "vmpetroleum": "https://bg.fuelo.net/img/logos/vm-small.png",
+  "avia": "https://bg.fuelo.net/img/logos/avia-small.png",
+  "insaoil": "https://bg.fuelo.net/img/logos/insaoil-small.png",
+  "топливо": "https://bg.fuelo.net/img/logos/toplivo-small.png",
+  "екопетрол": "https://bg.fuelo.net/img/logos/ecopetrol-small.png",
+  "eldrive": "https://bg.fuelo.net/img/logos/eldrive-small.png",
+  "fines": "https://bg.fuelo.net/img/logos/fines-small.png",
+  "gigacharger": "https://bg.fuelo.net/img/logos/gigacharger-small.png",
+  "petrolgo": "https://bg.fuelo.net/img/logos/petrolgo-small.png",
+};
+const FUEL_STATION_BRANDS = Object.entries(FUEL_STATION_LOGOS)
+  .sort(([a], [b]) => b.length - a.length);
+
+function fuelStationLogo(retailerName: string): string | undefined {
+  const normalized = retailerName.toLocaleLowerCase("bg-BG").replace(/[^a-zа-я0-9]/g, "");
+  const match = FUEL_STATION_BRANDS.find(([brand]) => normalized.includes(brand));
+  return match?.[1];
+}
+
 export default function App() {
   const [reset, setReset] = useState<Promise<CloudErasure> | null>(null);
   const [resetNotice, setResetNotice] = useState<MessageKey | "">("");
@@ -369,16 +400,12 @@ function Main({ initialNotice, onErase }: {
             <View style={{ flex: 1, gap: 4 }}>
               {p.is_demo && <Text style={s.badge}>{t("demo")}</Text>}
               <Text style={s.productName}>{displayName(p)}</Text>
-              <Text style={s.meta}>
-                {p.package ||
-                  [p.package_quantity, p.package_unit].filter(Boolean).join(" ")}
-              </Text>
               <Text style={price === null ? s.meta : s.price}>
                 {price === null
                   ? t(catalog.onlineError ? "priceUnavailable" : "noPrice")
                   : `${t("from")} ${price.toFixed(2)} €`}
               </Text>
-              {!!referenceDate && <Text style={s.meta}>{t("fuelReference")} · {referenceDate}</Text>}
+              {!!referenceDate && <Text style={s.meta}>{t("fuelReference")} · {formatDate(referenceDate)}</Text>}
               {price !== null && indicativePrices.promotionalMaxima.has(p.id) &&
                 <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
             </View>
@@ -396,9 +423,6 @@ function Main({ initialNotice, onErase }: {
     );
   }
   const photoFooter = screen === "catalog" && category !== "fuel";
-  const cachedFooter = photoFooter && catalog.cached;
-  const footerError = screen === "catalog" &&
-    (catalog.storeError || (category === "fuel" && !locality && catalog.chainError ? "storesError" : ""));
   const tabRows = useMemo<TabRow[]>(() => {
     if (screen === "basket") {
       return basket.map(value => ({ kind: "basket", key: value.product.id, value }));
@@ -424,7 +448,7 @@ function Main({ initialNotice, onErase }: {
               <Text style={s.productName}>{chain.name}</Text>
               <Text style={s.meta}>{t("chainOverview")}</Text>
               {estimate && <Text style={s.price}>{Number(estimate.price_eur).toFixed(2)} €/L</Text>}
-              {!!estimate?.reference_date && <Text style={s.meta}>{t("fuelReference")} · {estimate.reference_date}</Text>}
+              {!!estimate?.reference_date && <Text style={s.meta}>{t("fuelReference")} · {formatDate(estimate.reference_date)}</Text>}
             </View>
           </View>
         );
@@ -444,16 +468,29 @@ function Main({ initialNotice, onErase }: {
                 <Text style={s.price}>{Number(row.estimate.price_eur).toFixed(2)} €/L</Text>
                 <Text style={s.meta}>{row.branchCount} {t(label)}</Text>
                 {!!row.estimate.reference_date && (
-                  <Text style={s.meta}>{t("fuelReference")} · {row.estimate.reference_date}</Text>
+                  <Text style={s.meta}>{t("fuelReference")} · {formatDate(row.estimate.reference_date)}</Text>
                 )}
               </>
             )}
-            {row.stations.map(({ store, price }) => (
-              <View key={store.id} style={{ gap: 4 }}>
-                <Text style={s.meta}>{store.address}</Text>
-                {price !== undefined && <Text style={s.price}>{price.toFixed(2)} €/L</Text>}
-              </View>
-            ))}
+            {row.stations.map(({ store, price }) => {
+              const logo = fuelStationLogo(store.retailer_name);
+              return (
+                <View key={store.id} style={{ gap: 4 }}>
+                  <Text style={s.meta}>{store.address}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    {logo && (
+                      <Image
+                        source={{ uri: logo }}
+                        style={{ width: 42, height: 24 }}
+                        resizeMode="contain"
+                        accessibilityLabel={store.retailer_name}
+                      />
+                    )}
+                    {price !== undefined && <Text style={s.price}>{price.toFixed(2)} €/L</Text>}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </View>;
       }
@@ -618,7 +655,7 @@ function Main({ initialNotice, onErase }: {
                 <View style={s.store}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    <Text style={s.meta}>{t("fuelReference")} · {fuelReference.date}</Text>
+                    <Text style={s.meta}>{t("fuelReference")} · {formatDate(fuelReference.date)}</Text>
                   </View>
                 </View>
               )}
@@ -679,7 +716,8 @@ function Main({ initialNotice, onErase }: {
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
-        onThirdParties={() => setScreen("thirdParties")} />}
+        onThirdParties={() => setScreen("thirdParties")}
+        onMerchants={() => setScreen("merchants")} />}
       {screen === "thirdParties" && <ThirdPartiesScreen />}
       {screen === "feedback" && <FeedbackScreen />}
       {(screen === "terms" || screen === "privacy") && <LegalDocument key={screen} kind={screen} />}
@@ -702,14 +740,23 @@ function Main({ initialNotice, onErase }: {
     }}>
       <StatusBar style={headerInk === "#fff" ? "light" : "dark"} />
       <View testID="app-header" style={s.header} onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
+        <Image accessible={false} source={require("./assets/money-bag-logo.png")}
+          resizeMode="contain" style={{ width: 34, height: 34 }} />
         <View style={{ flex: 1 }}>
           <AutoFitLabel label="Спестовник" baseSize={19} style={[s.brand, { color: headerInk, width: "100%" }]} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <Image accessible={false} source={require("./assets/money-bag-logo.png")}
-              resizeMode="contain" style={{ width: 20, height: 20 }} />
-            <Text style={[s.tagline, { flexShrink: 1 }, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
-          </View>
+          <Text style={[s.tagline, { flexShrink: 1 }, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t("list")}: ${basket.length}`}
+          onPress={() => setScreen("basket")}
+          style={{ padding: 10, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="basket-outline" size={23} color={headerInk} />
+          {basket.length > 0 && (
+            <Text style={s.count}>{basket.length}</Text>
+          )}
+        </Pressable>
         <OverflowMenu iconColor={headerInk} top={insets.top + headerHeight} onSelect={(next) => {
           setExpandedId(undefined);
           setScreen(next);
@@ -726,6 +773,36 @@ function Main({ initialNotice, onErase }: {
           }}
         />
       </View>}
+      {screen === "catalog" || screen === "basket" ? (
+        <FlatList
+          key={screen === "basket" ? "basket" : category}
+          ref={tabList}
+          data={tabRows}
+          keyExtractor={row => row.key}
+          renderItem={renderTabRow}
+          initialNumToRender={tabBatchSize}
+          maxToRenderPerBatch={tabBatchSize}
+          windowSize={5}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.body}
+          ListHeaderComponent={bodyHeader}
+          ListFooterComponent={screen === "basket" ? bodyFooter : null}
+          refreshControl={Platform.OS !== "web" && screen === "catalog"
+            ? <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh}
+                colors={[color("#19562a")]} tintColor={color("#19562a")} />
+            : undefined}
+        />
+      ) : (
+        <ScrollView ref={contentRef} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
+          {bodyHeader}
+          {bodyFooter}
+        </ScrollView>
+      )}
+      {photoFooter ? (
+        <View testID="catalog-footer" style={s.catalogFooter}>
+          <Text style={s.catalogFooterText}>{t("illustrativePhotoShort")}</Text>
+        </View>
+      ) : null}
       <View style={s.tabs}>
         {tabs.map((tab) => (
           <Pressable
@@ -752,38 +829,6 @@ function Main({ initialNotice, onErase }: {
           </Pressable>
         ))}
       </View>
-      {screen === "catalog" || screen === "basket" ? (
-        <FlatList
-          key={screen === "basket" ? "basket" : category}
-          ref={tabList}
-          data={tabRows}
-          keyExtractor={row => row.key}
-          renderItem={renderTabRow}
-          initialNumToRender={tabBatchSize}
-          maxToRenderPerBatch={tabBatchSize}
-          windowSize={5}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={s.body}
-          ListHeaderComponent={bodyHeader}
-          ListFooterComponent={screen === "basket" ? bodyFooter : null}
-          refreshControl={Platform.OS !== "web" && screen === "catalog"
-            ? <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh}
-                colors={[color("#19562a")]} tintColor={color("#19562a")} />
-            : undefined}
-        />
-      ) : (
-        <ScrollView ref={contentRef} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
-          {bodyHeader}
-          {bodyFooter}
-        </ScrollView>
-      )}
-      {(photoFooter || cachedFooter || footerError) ? (
-        <View testID="catalog-footer" style={s.catalogFooter} accessibilityLiveRegion="polite">
-          {photoFooter && <Text style={s.catalogFooterText}>{t("illustrativePhotoShort")}</Text>}
-          {!!footerError && <Text style={[s.catalogFooterText, s.catalogFooterWarning]}>{t(footerError)}</Text>}
-          {cachedFooter && <Text style={s.catalogFooterText}>{t("cachedCatalog")}</Text>}
-        </View>
-      ) : null}
     </SafeAreaView>
   );
 }

@@ -94,24 +94,74 @@ def render_product_offers(category, rows):
     return f"""WITH offers AS (
   SELECT * FROM jsonb_to_recordset($storefront${payload}$storefront$::jsonb)
     AS o(code text, retailer text, url text, price numeric, observed timestamptz, expires timestamptz, gtin text)
+), barcode_candidates AS (
+  SELECT DISTINCT i.product_id,o.gtin
+  FROM offers o
+  JOIN technology_catalog_identities i
+    ON i.source='TECHMART_PUBLIC_CATALOG'
+    AND i.source_product_code=o.code AND i.source_url=o.url
+  JOIN products p ON p.id=i.product_id AND p.active AND p.category_code='technology'
+  WHERE o.retailer='techmart' AND o.gtin IS NOT NULL
+), unique_barcodes AS (
+  SELECT c.product_id,c.gtin
+  FROM barcode_candidates c
+  WHERE (
+    SELECT count(DISTINCT other.product_id)
+    FROM barcode_candidates other WHERE other.gtin=c.gtin
+  ) = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM product_barcodes pb WHERE pb.barcode=c.gtin
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM products p WHERE p.barcode=c.gtin
+  )
+), barcode_inserted AS (
+  INSERT INTO product_barcodes (id,product_id,barcode,source,verified)
+  SELECT md5(concat_ws('|','techmart-gtin',product_id::text,gtin))::uuid,
+    product_id,gtin,'TECHMART_JSONLD',TRUE
+  FROM unique_barcodes
+  ON CONFLICT (barcode) DO NOTHING
+  RETURNING product_id,barcode
 ), matched AS (
   SELECT md5(concat_ws('|',r.code,'online',p.id,o.observed::text))::uuid AS id,
     p.id AS product_id,r.code,o.price,o.url,o.observed,o.expires
   FROM offers o
-  JOIN catalog_retailers r ON r.code=o.retailer AND r.active AND r.category_code='{category}'
+  JOIN catalog_retailers r
+    ON r.code=o.retailer AND r.active AND r.category_code='{category}'
   JOIN products p ON p.active AND p.category_code='{category}' AND (
-    (o.gtin IS NOT NULL
-      AND (p.barcode=o.gtin OR EXISTS (
+    (o.retailer='techmart' AND EXISTS (
+      SELECT 1 FROM technology_catalog_identities i
+      WHERE i.source='TECHMART_PUBLIC_CATALOG'
+        AND i.source_product_code=o.code AND i.source_url=o.url
+        AND i.product_id=p.id
+    ))
+    OR (o.gtin IS NOT NULL AND (
+      p.barcode=o.gtin
+      OR EXISTS (
         SELECT 1 FROM product_barcodes pb
-        WHERE pb.product_id=p.id AND pb.barcode=o.gtin
-      ))
-      AND (SELECT count(*) FROM products p2
-        WHERE p2.active AND p2.category_code='{category}'
-          AND (p2.barcode=o.gtin OR EXISTS (
+        WHERE pb.product_id=p.id AND pb.barcode=o.gtin AND pb.verified IS TRUE
+      )
+      OR EXISTS (
+        SELECT 1 FROM barcode_inserted bi
+        WHERE bi.product_id=p.id AND bi.barcode=o.gtin
+      )
+    ) AND (
+      SELECT count(DISTINCT p2.id)
+      FROM products p2
+      WHERE p2.active AND p2.category_code='{category}'
+        AND (
+          p2.barcode=o.gtin
+          OR EXISTS (
             SELECT 1 FROM product_barcodes pb2
             WHERE pb2.product_id=p2.id AND pb2.barcode=o.gtin
-          ))
-      ) = 1)
+              AND pb2.verified IS TRUE
+          )
+          OR EXISTS (
+            SELECT 1 FROM barcode_inserted bi2
+            WHERE bi2.product_id=p2.id AND bi2.barcode=o.gtin
+          )
+        )
+    ) = 1)
     OR (o.gtin IS NULL AND EXISTS (
       SELECT 1 FROM {identity_table} i
       WHERE i.source='{catalogue_source}' AND i.source_product_code=o.code

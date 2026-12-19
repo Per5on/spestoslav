@@ -4,7 +4,7 @@ export const s = StyleSheet.create({
   header: {
     backgroundColor: "#195b27",
     paddingHorizontal: 16,
-    paddingVertical: 2,
+    paddingVertical: 9,
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
@@ -18,7 +18,7 @@ export const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  locationBar: { backgroundColor: "#fff", paddingHorizontal: 22, paddingVertical: 5 },
+  locationBar: { backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 9 },
   tabs: { flexDirection: "row", backgroundColor: "#eaf1dd" },
   tab: {
     flex: 1,

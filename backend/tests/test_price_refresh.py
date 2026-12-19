@@ -81,6 +81,9 @@ def test_grocery_refresh_uses_direct_online_sku_and_skips_unavailable_products(m
     assert delays == [3, 3]
     assert failed == [failed_sku]
     row, = batch.rows
+    from datetime import datetime
+    lifetime = datetime.fromisoformat(row[8]) - datetime.fromisoformat(row[7])
+    assert lifetime.total_seconds() >= 24 * 60 * 60
     assert row[2:7] == ("t_market", "", "", good_code, "1.32")
     assert row[9] == "NATIONAL_ONLINE"
     assert "INSERT INTO national_offers" in batch.statement

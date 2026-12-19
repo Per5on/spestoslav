@@ -1,4 +1,5 @@
 import { savedReceipts, saveReceipt } from "./localReceipts";
+import { formatDate } from "../date";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -481,7 +482,7 @@ export function ReceiptsScreen({
         <Button
           key={row.id}
           label={
-            new Date(row.created_at).toLocaleDateString() +
+            formatDate(row.created_at) +
             " · " +
             status(row.status)
           }

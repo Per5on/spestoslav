@@ -5,6 +5,7 @@ import { Text, useUI } from "../ui";
 import type { ProductComparison } from "./productComparison";
 import { productName } from "./model";
 import { merchantInk } from "./merchantColors";
+import { formatDate } from "../date";
 
 const pageSize = 15;
 type Row = ProductComparison["groups"][number]["rows"][number];
@@ -41,7 +42,7 @@ function OfferRow({ row, prices, units }: {
       </View>
       {row.promotionalMaximum && <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
       {row.branchAddress && <Text testID="comparison-branch-address" style={s.meta}>{row.branchAddress}</Text>}
-      {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {row.referenceDate}</Text>}
+      {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {formatDate(row.referenceDate)}</Text>}
       {variants && (
         <Button
           label={`${open ? t("hideVariants") : t("showVariants")} (${variants.length})`}

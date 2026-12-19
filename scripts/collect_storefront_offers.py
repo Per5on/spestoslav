@@ -64,5 +64,5 @@ def collect(retailer, client, failed_sku):
         observed = datetime.now(timezone.utc)
         yield {
             "code": code, "retailer": retailer, "url": url, "price": amount,
-            "observed": observed.isoformat(), "expires": (observed + timedelta(hours=12)).isoformat(),
+            "observed": observed.isoformat(), "expires": (observed + timedelta(hours=24)).isoformat(),
         }

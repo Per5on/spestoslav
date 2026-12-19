@@ -75,7 +75,7 @@ export function LocationPicker({ apiBaseUrl, selected, onSelect }: Props) {
           testID="location-search"
           accessibilityLabel={t("searchLocation")}
           placeholder={t("location")}
-          value={query ?? (selected?.name_bg || selected?.name || "")}
+          value={query ?? (selected?.name_bg || selected?.name || "").toLocaleUpperCase("bg-BG")}
           maxLength={80}
           onChangeText={(value) => {
             setResults([]);
@@ -144,11 +144,11 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
-    paddingHorizontal: 12,
-    borderRadius: 13,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#63816a",
-    backgroundColor: "#dbead3",
+    borderColor: "#dce4d6",
+    backgroundColor: "#fff",
   },
   input: {
     flex: 1,
@@ -156,7 +156,7 @@ const s = StyleSheet.create({
     minHeight: 44,
     paddingVertical: 8,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "800",
     color: "#234b2d",
   },
   option: {
