@@ -93,15 +93,32 @@ def render_product_offers(category, rows):
         raise ValueError("No usable online offers or invalid SQL delimiter")
     return f"""WITH offers AS (
   SELECT * FROM jsonb_to_recordset($storefront${payload}$storefront$::jsonb)
-    AS o(code text, retailer text, url text, price numeric, observed timestamptz, expires timestamptz)
+    AS o(code text, retailer text, url text, price numeric, observed timestamptz, expires timestamptz, gtin text)
 ), matched AS (
   SELECT md5(concat_ws('|',r.code,'online',p.id,o.observed::text))::uuid AS id,
     p.id AS product_id,r.code,o.price,o.url,o.observed,o.expires
-  FROM offers o JOIN {identity_table} i
-    ON i.source='{catalogue_source}' AND i.source_product_code=o.code
-    AND (o.retailer <> 'techmart' OR i.source_url=o.url)
-  JOIN products p ON p.id=i.product_id AND p.active AND p.category_code='{category}'
-  JOIN catalog_retailers r ON r.code=o.retailer AND r.active AND r.category_code=p.category_code
+  FROM offers o
+  JOIN catalog_retailers r ON r.code=o.retailer AND r.active AND r.category_code='{category}'
+  JOIN products p ON p.active AND p.category_code='{category}' AND (
+    (o.gtin IS NOT NULL
+      AND (p.barcode=o.gtin OR EXISTS (
+        SELECT 1 FROM product_barcodes pb
+        WHERE pb.product_id=p.id AND pb.barcode=o.gtin
+      ))
+      AND (SELECT count(*) FROM products p2
+        WHERE p2.active AND p2.category_code='{category}'
+          AND (p2.barcode=o.gtin OR EXISTS (
+            SELECT 1 FROM product_barcodes pb2
+            WHERE pb2.product_id=p2.id AND pb2.barcode=o.gtin
+          ))
+      ) = 1)
+    OR (o.gtin IS NULL AND EXISTS (
+      SELECT 1 FROM {identity_table} i
+      WHERE i.source='{catalogue_source}' AND i.source_product_code=o.code
+        AND i.product_id=p.id
+        AND (o.retailer <> 'techmart' OR i.source_url=o.url)
+    ))
+  )
   WHERE o.observed <= now() AND now() < o.expires
 ), inserted AS (
   INSERT INTO national_offers

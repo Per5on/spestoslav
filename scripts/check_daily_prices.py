@@ -42,6 +42,9 @@ def product_offers(category, client, failed_sku):
                 failed_sku(sku)
         yield from storefront.collect("ardes", client, failed_sku)
         yield from storefront.collect("jar_computers", client, failed_sku)
+        import collect_technology_retailer_offers as retailer_gtin
+        yield from retailer_gtin.collect("technomarket", client, failed_sku)
+        yield from retailer_gtin.collect("zora", client, failed_sku)
 
 
 def check(category, client):
