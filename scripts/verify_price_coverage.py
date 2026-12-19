@@ -97,16 +97,19 @@ def verify_category(client, category, branches, now, published=None):
         comparison_towns = {town for town, quotes in eligible.items() if len(quotes) >= 2}
         if not comparison_towns:
             continue
-        comparable_products += 1
-        comparable_towns.update(comparison_towns)
-        if sample is None:
-            town = min(comparison_towns, key=lambda town: (towns[town], town))
+        for town in sorted(comparison_towns, key=lambda town: (towns[town], town)):
             actual = {
                 row["retailer_code"]: Decimal(row["price_eur"])
                 for row in read(client, "/api/v1/national-offers", category_code=category,
                                 product_id=product, locality_id=town, limit=100)
                 if eligible_offer(row, now, published)
             }
+            if len(actual) < 2:
+                continue
+            comparable_products += 1
+            comparable_towns.add(town)
+            if sample is not None:
+                continue
             sample = {
                 "locality": towns[town], "product_id": product,
                 "retailer_prices": {code: str(amount) for code, amount in sorted(actual.items())},
