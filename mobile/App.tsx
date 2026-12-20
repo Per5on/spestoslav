@@ -447,8 +447,11 @@ function Main({ initialNotice, onErase }: {
       case "retailer": {
         const chain = item.value;
         const estimate = catalogue.offers.find(offer => offer.retailer_code === chain.code && offer.product_id === fuelProductId);
+        const logo = fuelStationLogo(`${chain.name} ${chain.code}`);
         return (
           <View style={s.store}>
+            {logo ? <Image source={{ uri: logo }} style={{ width: 48, height: 34 }} resizeMode="contain" accessibilityLabel={chain.name} /> :
+              <View style={s.storeMark}><Ionicons name="car-outline" size={25} color={color("#19562a")} /></View>}
             <View style={{ flex: 1, gap: 5 }}>
               <Text style={s.productName}>{chain.name}</Text>
               <Text style={s.meta}>{t("chainOverview")}</Text>
@@ -467,7 +470,11 @@ function Main({ initialNotice, onErase }: {
             <Ionicons name="car-outline" size={25} color={color("#19562a")} />
           </View>
           <View style={{ flex: 1, gap: 5 }}>
-            <Text style={s.productName}>{row.name}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+              {fuelStationLogo(row.name) && <Image source={{ uri: fuelStationLogo(row.name)! }}
+                style={{ width: 48, height: 30 }} resizeMode="contain" accessibilityLabel={row.name} />}
+              <Text style={s.productName}>{row.name}</Text>
+            </View>
             {row.branchCount > 0 && row.estimate && (
               <>
                 <Text style={s.price}>{Number(row.estimate.price_eur).toFixed(2)} €/L</Text>
