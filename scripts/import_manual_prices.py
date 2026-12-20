@@ -91,7 +91,7 @@ def load_batch(path, now=None):
         if not isinstance(item, dict) or set(item) != REQUIRED:
             raise ValueError(f"Row {number} must contain exactly: {', '.join(sorted(REQUIRED))}")
         category = item["category_code"]
-        if category not in CATEGORIES:
+        if not isinstance(category, str) or category not in CATEGORIES:
             raise ValueError(f"Row {number}: unsupported category")
         try:
             product_id = str(UUID(item["product_id"]))
