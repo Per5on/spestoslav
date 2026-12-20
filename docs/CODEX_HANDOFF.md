@@ -1,8 +1,9 @@
 # Current continuation — Alpha.6 Preview 025
 
 **Read first:** [Alpha.6 remediation status and consolidated task list](ALPHA_006_REMEDIATION_STATUS.md).
-The active branch is `p3-a-remediation`; current head at this checkpoint is
-`9380630a652cf3dbb9a77ae60966e3213289ae28`. The app candidate is
+The active branch is `p3-a-remediation`; application/test source revision is
+`9380630a652cf3dbb9a77ae60966e3213289ae28` (subsequent commits are documentation-only).
+The app candidate is
 `0.6.0-alpha.6`, sequence `025`.
 
 The Preview007 and alpha2M handoff material below is historical evidence.
