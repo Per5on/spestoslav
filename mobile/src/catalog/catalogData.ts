@@ -185,8 +185,8 @@ export const storesResource = catalogResource<Store>("stores",
   rows => rows.flatMap(row => {
     if (typeof row?.id !== "string" || typeof row.retailer_name !== "string" ||
         typeof row.address !== "string") return [];
-    const { id, retailer_name, retailer_code, branch_name, address } = row;
-    return [{ id, retailer_name, retailer_code, branch_name, address }];
+    const { id, retailer_name, retailer_code, category_code, branch_name, address } = row;
+    return [{ id, retailer_name, retailer_code, category_code, branch_name, address }];
   }), 7 * day);
 
 export const pricesResource = catalogResource<Price>("prices",
