@@ -1,8 +1,20 @@
 # Спестовник changelog
 
+## Alpha.6 Preview 025 · app 0.6.0-alpha.6
+
+- Current candidate on `p3-a-remediation`; see
+  [consolidated remediation status](docs/ALPHA_006_REMEDIATION_STATUS.md).
+- Receipt category is inferred from the selected store and persisted on the receipt.
+- App-open/foreground refresh and best-effort daily Android catalogue sync are included.
+- ARM64-only APK built and verified:
+  [GitHub artifact](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178).
+- Current mobile verification is not green yet: the receipt browser fixture must select
+  a store before upload. See [run #100](https://github.com/Per5on/spestoslav/actions/runs/50642776668).
+- This is an internal preview candidate, not a production or Play Store release.
+
 This lists the recorded Android previews and upcoming fixes. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
 
-## Upcoming · alpha2M follow-up
+## Historical · alpha2M follow-up (previously listed as upcoming)
 
 The approved release name is `0.6.0-alpha.1` (build `020`, Android version code `20`). The local candidate is based on build 019. Verified locally with 164 backend tests, mobile and browser checks, and Android JavaScript export. Replacement APK approval and device acceptance are pending. [Development log](docs/ACTIVITY_LOG.md#28-november-2026--handoff-reconciliation-and-release-checkpoint)
 
