@@ -20,9 +20,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PREVIEW_ABI: arm64-v8a
     steps:
       - name: Check out preview branch
         uses: actions/checkout@v4
+
+      - name: Read preview metadata and artifact name
+        working-directory: mobile
+        run: node scripts/read-preview.cjs
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -52,7 +58,10 @@ jobs:
 
       - name: Generate Android project
         working-directory: mobile
-        run: npx expo prebuild --platform android
+        env:
+          SPESTOVNIK_DRY_ANDROID_ABI: arm64-v8a
+          SPESTOVNIK_DRY_ANDROID_SHRINK: "1"
+        run: npx expo prebuild --platform android --no-install
 
       - name: Fix Android Gradle package paths
         working-directory: mobile
@@ -94,7 +103,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Gradle build attempt $attempt of 3"
-            if ./gradlew --no-daemon assembleRelease; then
+            if ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -115,11 +124,15 @@ jobs:
           printf 'APK native ABIs: %s\\n' "${abis[*]}"
           test "${#abis[@]}" -eq 1
           test "${abis[0]}" = "arm64-v8a"
+          cp "$apk" "../${PREVIEW_ARTIFACT}.apk"
+          sha256sum "../${PREVIEW_ARTIFACT}.apk" > "../${PREVIEW_ARTIFACT}.apk.sha256"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: spestoslav-alpha-apk
-          path: mobile/android/app/build/outputs/apk/release/*.apk
+          name: ${{ env.PREVIEW_ARTIFACT }}
+          path: |
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk.sha256
           if-no-files-found: error
           retention-days: 14
