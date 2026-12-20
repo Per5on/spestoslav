@@ -55,7 +55,7 @@ async def trial(browser, locality, delay, legacy=False):
             PRICE,
         )
         if delay:
-            await expect(page.get_by_text("Последна ориентировъчна цена", exact=False).first).to_be_visible()
+            await expect(page.get_by_text("Последна цена", exact=False).first).to_be_visible()
             await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.wait_for_function("window.fuelResult", timeout=10000)
         result = await page.evaluate("window.fuelResult")
