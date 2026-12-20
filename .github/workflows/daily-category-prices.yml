@@ -1,8 +1,5 @@
 name: Daily category prices
 on:
-  schedule:
-    - cron: "0 6 * * *"
-      timezone: Europe/Sofia
   workflow_dispatch:
 
 permissions:
@@ -14,7 +11,7 @@ concurrency:
 
 jobs:
   import:
-    if: github.ref == 'refs/heads/main'
+    if: false # Automated archive collection is disabled; use manual price entry.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
