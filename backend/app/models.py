@@ -187,7 +187,7 @@ class BranchWeeklyHours(Base):
     weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     opens_at: Mapped[time | None] = mapped_column(Time)
-    closes_at: Mapped[datetime.time | None] = mapped_column(Time)
+    closes_at: Mapped[time | None] = mapped_column(Time)
 
 
 class BranchHoursException(Base):
@@ -199,8 +199,8 @@ class BranchHoursException(Base):
     exception_date: Mapped[date] = mapped_column(Date, nullable=False)
     label: Mapped[str] = mapped_column(String(160), nullable=False)
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    opens_at: Mapped[datetime.time | None] = mapped_column(Time)
-    closes_at: Mapped[datetime.time | None] = mapped_column(Time)
+    opens_at: Mapped[time | None] = mapped_column(Time)
+    closes_at: Mapped[time | None] = mapped_column(Time)
     source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
     __table_args__ = (
         UniqueConstraint("branch_id", "exception_date", name="uq_branch_hours_exception_date"),
