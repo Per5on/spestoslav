@@ -12,49 +12,34 @@ def load_workflow(name):
     return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 
 
-def test_daily_category_import_schedule_and_branch_gate():
-    workflow = load_workflow("daily-category-prices.yml")
-
-    assert workflow["on"]["schedule"] == [
-        {"cron": "0 6 * * *", "timezone": "Europe/Sofia"}
-    ]
-    assert workflow["jobs"]["import"]["if"] == "github.ref == 'refs/heads/main'"
-
-    steps = workflow["jobs"]["import"]["steps"]
-    dry_run = next(
-        i for i, step in enumerate(steps)
-        if " --dry-run" in step.get("run", "")
-    )
-    import_step = next(
-        i for i, step in enumerate(steps)
-        if step.get("name") == "Import category prices"
-    )
-    assert dry_run < import_step
+def test_automated_price_collection_and_publication_are_disabled():
+    disabled_jobs = {
+        "daily-category-prices.yml": "import",
+        "daily-price-publication.yml": "publish",
+        "refresh-price-publication.yml": "publish",
+    }
+    for filename, job_name in disabled_jobs.items():
+        workflow = load_workflow(filename)
+        assert "schedule" not in workflow["on"]
+        assert "workflow_dispatch" in workflow["on"]
+        assert workflow["jobs"][job_name]["if"] == "false"
 
 
-def test_daily_publication_schedule_and_branch_gate():
-    workflow = load_workflow("daily-price-publication.yml")
+def test_manual_price_import_covers_all_three_categories():
+    import sys
 
-    assert workflow["on"]["schedule"] == [
-        {"cron": "0 7 * * *", "timezone": "Europe/Sofia"}
-    ]
-    assert workflow["jobs"]["publish"]["if"] == "github.ref == 'refs/heads/main'"
+    sys.path.insert(0, str(ROOT))
+    from scripts import import_manual_prices
+
+    assert import_manual_prices.CATEGORIES == {"groceries", "technology", "fuel"}
+    assert import_manual_prices.MAX_VALIDITY["groceries"].days == 31
+    assert import_manual_prices.MAX_VALIDITY["technology"].days == 31
+    assert import_manual_prices.MAX_VALIDITY["fuel"].total_seconds() == 24 * 60 * 60
 
 
-def test_publication_requires_successful_same_day_scheduled_import():
-    workflow = load_workflow("daily-price-publication.yml")
-    steps = workflow["jobs"]["publish"]["steps"]
-    gate = steps[0]
-
-    assert gate["name"] == "Require today's successful category import"
-    script = gate["run"]
-    assert "daily-category-prices.yml/runs" in script
-    assert 'event=schedule' in script
-    assert '.head_branch == "main"' in script
-    assert '.event == "schedule"' in script
-    assert '.created_at | startswith($day)' in script
-    assert '.status == "completed"' in script
-    assert '.conclusion == "success"' in script
-
-    checkout = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/checkout@"))
-    assert steps.index(gate) < checkout
+def test_manual_price_batch_is_the_only_enabled_price_entry_path():
+    instructions = (ROOT / "docs" / "MANUAL_PRICE_ENTRY.md").read_text(encoding="utf-8")
+    importer = (ROOT / "scripts" / "import_manual_prices.py").read_text(encoding="utf-8")
+    assert "transcribe" in instructions.lower()
+    assert "without --apply" in importer
+    assert 'parser.add_argument("--apply"' in importer
