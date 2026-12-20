@@ -358,9 +358,17 @@ function Main({ initialNotice, onErase }: {
     setSearchOpen(false);
     setExpandedId(undefined);
   }
-  const groups = useMemo(() => [...new Set(
-    catalogue.products.map(p => p.group_code).filter((code): code is string => Boolean(code)),
-  )], [catalogue.products]);
+  const groups = useMemo(() => {
+    const available = new Set(catalogue.products.map(p => p.group_code).filter(
+      (code): code is string => Boolean(code),
+    ));
+    const configured = category === "groceries"
+      ? ["pantry", "produce", "meat-fish", "dairy-eggs", "bakery-breakfast", "spices-drinks"]
+      : category === "technology"
+        ? ["mobile", "major-appliances", "small-appliances", "tv-computing", "smart-home-mobility"]
+        : [];
+    return [...new Set([...configured, ...available])];
+  }, [catalogue.products, category]);
   const groupNames: Record<string, MessageKey> = {"mobile":"groupMobile","major-appliances":"groupMajor","small-appliances":"groupSmall","tv-computing":"groupComputing","smart-home-mobility":"groupSmart","dairy-eggs":"groupDairy","bakery-breakfast":"groupBakery",produce:"groupProduce","meat-fish":"groupMeat",pantry:"groupPantry","spices-drinks":"groupSpices"};
   const suggestions = useMemo(() => {
     const normalizedQuery = searchText(query);
