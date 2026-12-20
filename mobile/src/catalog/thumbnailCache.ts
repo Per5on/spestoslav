@@ -64,10 +64,12 @@ export function cachedThumbnail(uri: string): Promise<string> | undefined {
   const existing = pending.get(target);
   if (existing) return existing;
   if (pending.size >= 3) {
-    // Existing files remain readable while all download slots are occupied.
-    return FileSystem.getInfoAsync(target)
-      .then(info => info.exists && !info.isDirectory ? target : uri)
-      .catch(() => uri);
+    // Queue additional logos/thumbnails instead of bypassing the disk cache.
+    // The fallback remains visible while an existing download frees a slot.
+    return Promise.race(pending.values()).then(
+      () => cachedThumbnail(uri) ?? Promise.resolve(uri),
+      () => cachedThumbnail(uri) ?? Promise.resolve(uri),
+    );
   }
   const operation = fetchThumbnail(uri, target, directory).finally(() => pending.delete(target));
   pending.set(target, operation);
