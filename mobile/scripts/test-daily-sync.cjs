@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+const loadTS = require("./load-typescript.cjs");
+const { localSyncDay, shouldRunDailySync } = loadTS("src/catalog/dailySync.ts");
+const before = new Date(2026, 11, 20, 6, 59);
+const atSeven = new Date(2026, 11, 20, 7, 0);
+const later = new Date(2026, 11, 20, 18, 30);
+assert.equal(localSyncDay(atSeven), "2026-12-20");
+assert.equal(shouldRunDailySync(null, before), false);
+assert.equal(shouldRunDailySync("2026-12-19", before), false);
+assert.equal(shouldRunDailySync(null, atSeven), true);
+assert.equal(shouldRunDailySync("2026-12-19", later), true);
+assert.equal(shouldRunDailySync("2026-12-20", later), false);
+console.log("Daily sync checks passed: local 07:00 gate and one successful run per day.");
