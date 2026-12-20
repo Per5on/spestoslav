@@ -12,7 +12,6 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-import sys
 
 import httpx
 import psycopg
@@ -410,7 +409,7 @@ def main():
     parser.add_argument("--sql-dir", type=Path)
     parser.add_argument("--verify-api", metavar="BASE_URL", help="Check published grocery and technology offers through the API")
     parser.add_argument("--fuelo-feed", type=Path, help="Licensed Fuelo chain averages JSON export")
-    parser.add_argument("--fuelo-api", action="store_true", help="Read licensed daily Fuelo chain averages")
+    parser.add_argument("--fuelo-daily", "--fuelo-api", dest="fuelo_daily", action="store_true", help="Fetch the dated Fuelo daily chain averages")
     args = parser.parse_args()
     categories = tuple(dict.fromkeys(args.category or CATEGORIES))
     approved = set(os.getenv("PRICE_REUSE_APPROVED_CATEGORIES", "").split())
@@ -425,12 +424,12 @@ def main():
         ) or api_url.username or api_url.password or api_url.query or api_url.fragment:
             parser.error("API verification needs --apply and an HTTPS or loopback API base URL")
 
-    if (args.fuelo_feed or args.fuelo_api) and ("fuel" not in categories or (
+    if (args.fuelo_feed or args.fuelo_daily) and ("fuel" not in categories or (
         args.apply and os.getenv("PRICE_REUSE_FUELO_APPROVED") != "1"
     )):
         parser.error("Fuelo publication requires the fuel category and separate Fuelo reuse approval")
-    if args.fuelo_api and (args.fuelo_feed or not os.getenv("FUELO_API_KEY")):
-        parser.error("--fuelo-api requires FUELO_API_KEY and cannot be combined with --fuelo-feed")
+    if args.fuelo_daily and args.fuelo_feed:
+        parser.error("--fuelo-daily cannot be combined with --fuelo-feed")
 
     report = {}
     with httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": techmart.AGENT}) as client:
@@ -439,11 +438,12 @@ def main():
             feed = None
             api_available = None
 
-            def collect():
+            def collect(category=category, failed=failed):
                 nonlocal feed, api_available
                 if category == "fuel":
-                    if args.fuelo_api:
-                        feed = read_fuelo_averages()
+                    if args.fuelo_daily:
+                        snapshot = fuelo_daily.fetch(client, datetime.now(timezone.utc))
+                        feed = fuelo_daily.feed(snapshot)
                         api_available = feed is not None
                     elif args.fuelo_feed:
                         feed = json.loads(args.fuelo_feed.read_text())
@@ -483,8 +483,8 @@ def main():
                 report_item["collection"]["grades"] = sorted({
                     row[5] for batch in batches for row in batch.rows
                 })
-                if args.fuelo_api:
-                    report_item["fuelo_api"] = "available" if api_available else "unavailable"
+                if args.fuelo_daily:
+                    report_item["fuelo_daily"] = "available" if api_available else "unavailable"
                 if batches and batches[0].checks is not None:
                     report_item["fuel_cross_check"] = batches[0].checks
 
@@ -520,7 +520,7 @@ def main():
 
             if args.verify_api:
                 api_attempt = attempt(
-                    lambda: {"result": check_published_feed(
+                    lambda category=category, batches=batches: {"result": check_published_feed(
                         client, args.verify_api, category, batches
                     )}
                 )
