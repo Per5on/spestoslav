@@ -29,7 +29,7 @@ export function BrandMark({ name, code, uri, size = 48 }: {
     );
     return () => { active = false; };
   }, [uri]);
-  const image = resolved?.uri === uri ? resolved.path : undefined;
+  const image = resolved && resolved.uri === uri ? resolved.path : undefined;
   const loaded = Boolean(uri && loadedUri === uri);
   return (
     <View
