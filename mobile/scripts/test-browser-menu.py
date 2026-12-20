@@ -15,12 +15,15 @@ errors=[];proof={}
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844});page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(args.base_url,wait_until='domcontentloaded')
- refresh = page.get_by_role('button', name='Обнови цени', exact=True)
- refresh.wait_for(timeout=60000)
- refresh.focus()
- assert refresh.evaluate("(el) => getComputedStyle(el).outlineWidth") == "0px"
- assert refresh.evaluate("(el) => getComputedStyle(el).borderTopWidth") == "0px"
- assert refresh.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(219, 234, 211)"
+ assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
+ expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
+ expect(page.get_by_role('button', name='Плодове и зеленчуци', exact=True)).to_be_visible()
+ expect(page.get_by_role('button', name='Месо, колбаси и риба', exact=True)).to_be_visible()
+ expect(page.get_by_role('button', name='Млечни продукти и яйца', exact=True)).to_be_visible()
+ page.get_by_role('button', name='Още групи', exact=True).click()
+ expect(page.get_by_role('menuitem', name='Тестени изделия и закуска', exact=True)).to_be_visible()
+ expect(page.get_by_role('menuitem', name='Подправки и напитки', exact=True)).to_be_visible()
+ page.keyboard.press('Escape')
  page.screenshot(path=str(args.output_dir/'catalogue-bg.png'))
  page.get_by_role('button',name='Отвори менюто',exact=True).click(timeout=60000)
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
@@ -66,7 +69,7 @@ with sync_playwright() as p:
  assert font_choice.evaluate("(el) => getComputedStyle(el).borderTopWidth") == "0px"
  assert font_choice.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 12
  page.screenshot(path=str(args.output_dir/'settings-bg.png'))
- proof['borderless_refresh_and_settings_buttons'] = True
+ proof['catalogue_refresh_button_removed_and_grocery_groups_visible'] = True
  font_choice.click();page.get_by_role('radio').nth(2).click();page.get_by_role('button',name='Назад',exact=True).click();expect(page.get_by_role('button',name='Език',exact=True)).to_be_visible();proof['nested_settings_and_back_navigation']=True
  page.get_by_role('button',name='Език',exact=True).click();page.get_by_role('radio',name='English',exact=True).click();page.get_by_role('button',name='Open menu',exact=True).click()
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
