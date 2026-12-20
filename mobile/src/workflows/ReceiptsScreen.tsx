@@ -53,6 +53,9 @@ export function ReceiptsScreen({
   const technologyCatalogue = useCatalog("technology", localityId, false, { active: !!session.user, includePrices: false });
   const stores = [...catalogue.stores, ...fuelCatalogue.stores, ...technologyCatalogue.stores];
   const products = [...catalogue.products, ...fuelCatalogue.products, ...technologyCatalogue.products];
+  const categoryLabel = (code: string | null | undefined) =>
+    code === "groceries" ? t("food") : code === "fuel" ? t("fuel") :
+      code === "technology" ? t("technology") : t("receiptUnclassified");
   const guest = session.ready && !session.user && Platform.OS !== "web";
   const [files, setFiles] = useState<string[]>([]);
   const [opened, setOpened] = useState<string>();
@@ -376,7 +379,7 @@ export function ReceiptsScreen({
                 onPress={() => setBranch(store.id)}
               >
                 <Text>
-                  {t(store.category_code ?? "food")} · {store.retailer_name} · {store.address}
+                  {categoryLabel(store.category_code)} · {store.retailer_name} · {store.address}
                 </Text>
               </Pressable>
             ))}
@@ -426,7 +429,7 @@ export function ReceiptsScreen({
       {selected && (
         <View style={s.panel}>
           <Text style={s.productName}>{status(selected.status)}</Text>
-          <Text style={s.meta}>{t(selected.category_code ?? "receiptUnclassified")}</Text>
+          <Text style={s.meta}>{categoryLabel(selected.category_code)}</Text>
           <Text style={s.meta}>{t("receiptReviewHelp")}</Text>
           {selected.items.map((item) => (
             <View key={item.id}>
@@ -498,7 +501,7 @@ export function ReceiptsScreen({
         </View>
         {filterReceiptsByCategory(rows, categoryFilter).map((row) => (
           <Button key={row.id}
-            label={formatDate(row.created_at) + " · " + t(row.category_code ?? "receiptUnclassified") + " · " + status(row.status)}
+            label={formatDate(row.created_at) + " · " + categoryLabel(row.category_code) + " · " + status(row.status)}
             disabled={busy} onPress={() => detail(row.id)} />
         ))}
       </>}
