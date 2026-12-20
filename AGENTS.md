@@ -3,7 +3,7 @@
 This is an active continuing project, not a new task at each date change.
 
 At the start of a session:
-1. Read `docs/PROJECT_STATUS.md` and the latest entries in `docs/ACTIVITY_LOG.md`.
+1. Read `docs/ALPHA_006_REMEDIATION_STATUS.md` first when continuing the Alpha.6 remediation, then read `docs/PROJECT_STATUS.md` and the latest entries in `docs/ACTIVITY_LOG.md`.
 2. Check the current branch, working tree and linked PR/build results.
 3. Resume the listed open work within the user's current authorization. Read detailed handoffs or old conversation exports only when a specific missing detail requires them.
 
