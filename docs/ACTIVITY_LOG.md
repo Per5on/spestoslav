@@ -848,3 +848,27 @@ Strict TypeScript and npm test passed. Seven browser suites passed before final 
 The owner accepts prices from kolkostruva.bg, retailer listings, broshura.bg and Fuelo as already verified at source. One identified source is sufficient. Drop the earlier requirement for independent confirmation or a second matching quote. This includes indicative Mini Mart and technology offers. Use Fuelo first for fuel and KARAI as a fallback. A missing second source never blocks display or renewal.
 
 Keep the source, observation date, applicable location, product model or pack, currency and promotion conditions. Show cached prices with their dates until refreshed. Label chain averages and sample offers as indicative. Continue checking import accuracy and app delivery. Release approvals and source access requirements remain in place.
+
+
+## 20 December 2026 — Alpha.6 remediation and documentation reconciliation
+
+- Reconciled the active branch `p3-a-remediation` at
+  `9380630a652cf3dbb9a77ae60966e3213289ae28` with preview metadata
+  `0.6.0-alpha.6`, sequence `025`.
+- Verified ARM64 APK run 50632296912, artifact 17368608178
+  (45,539,818 bytes; SHA-256
+  `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`).
+- Backend regression run 50630861220 passed. Mobile run 50642776668 passed strict
+  TypeScript, unit tests, Expo checks/export and six browser suites, but failed the
+  receipt workflow because the fixture uploaded without selecting a store. Since the
+  app infers receipt category from the selected store, the test must select the synthetic
+  grocery branch before upload.
+- Receipt-category inference, migration/API exposure, app-open refresh and best-effort
+  daily Android sync are implemented. Preview API deployment/migration is not done;
+  no production deployment or database writes were made.
+- Added `ALPHA_006_REMEDIATION_STATUS.md` as the consolidated task list and current
+  handoff. Updated README, AGENTS, PROJECT_STATUS, CODEX_HANDOFF, CHANGELOG and
+  FRONTEND_BRIEF pointers. Historical logs remain preserved.
+- Next engineering action: fix the receipt browser fixture, push the test-only change
+  and rerun Mobile verification. Preview API deployment and production operations
+  remain separate approval gates.
