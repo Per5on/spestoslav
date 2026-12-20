@@ -95,7 +95,7 @@ with sync_playwright() as p:
  picker.value.set_files(root/'simulation-receipt.png');page.get_by_role('radio',name='Храни · Симулация A · Тестова улица A',exact=True).click();page.get_by_role('button',name='Изпрати лично',exact=True).click();expect(page.get_by_text('В опашката за обработка',exact=True).first).to_be_visible(timeout=15000)
  result=page.request.post(args.api_url+'/__simulation/ocr');assert result.json()['processed'] is True
  page.get_by_role('button',name='Обнови',exact=True).click();expect(page.get_by_text('За проверка',exact=True).first).to_be_visible(timeout=15000);page.screenshot(path=str(args.output_dir/'preview005-step1-receipts.png'),full_page=True);proof['private_upload_and_real_bulgarian_ocr']=True
- page.get_by_role('button',name='Провери реда',exact=True).click()
+ page.get_by_role('button',name='Провери реда',exact=True).first.click()
  page.get_by_label('Избери точния продукт',exact=True).fill('SIM Мляко')
  page.get_by_role('button',name='SIM Мляко 1 L',exact=True).click()
  page.get_by_role('radio',name='Симулация A · Тестова улица A',exact=True).click()
