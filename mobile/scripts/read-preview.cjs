@@ -15,8 +15,8 @@ const abis = variant === "hybrid"
     ? ["arm64-v8a"]
     : ["universal"];
 const prefix = prerelease.test(label) ? "spestovnik" : "spestovnik-preview";
-const artifact = `${prefix}-${label}${abi === "universal" ? "" : `-${abi}`}`;
-for (const [variable, value] of [["GITHUB_ENV", `PREVIEW_SEQUENCE=${label}\\nPREVIEW_ARTIFACT=${artifact}\\n`], ["GITHUB_OUTPUT", `abis=${JSON.stringify(abis)}\\n`]]) {
+const artifact = prefix + "-" + label + (abi === "universal" ? "" : "-" + abi);
+for (const [variable, value] of [["GITHUB_ENV", "PREVIEW_SEQUENCE=" + label + "\nPREVIEW_ARTIFACT=" + artifact + "\n"], ["GITHUB_OUTPUT", "abis=" + JSON.stringify(abis) + "\n"]]) {
   if (process.env[variable]) fs.appendFileSync(process.env[variable], value);
 }
-console.log(`Preview ${label} (${variant})`);
+console.log("Preview " + label + " (" + variant + ")");
