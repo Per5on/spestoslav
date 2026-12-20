@@ -1,7 +1,8 @@
 # Спестовник — active project status
 
-**Current checkpoint: 20 December 2026.** The active branch is `p3-a-remediation`
-at `9380630a652cf3dbb9a77ae60966e3213289ae28`. The current app candidate is
+**Current checkpoint: 20 December 2026.** The active branch is `p3-a-remediation`;
+the application/test source revision is `9380630a652cf3dbb9a77ae60966e3213289ae28`
+(subsequent commits are documentation-only). The current app candidate is
 `0.6.0-alpha.6`, preview sequence `025`.
 
 **Canonical current handoff and pending-task list:**
