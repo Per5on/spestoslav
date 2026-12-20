@@ -5,8 +5,10 @@ import { Platform } from "react-native";
 import { SIMULATION_MODE } from "../api";
 import { savedListKey } from "../localData";
 import { syncCatalogs } from "./catalogData";
+import { localSyncDay, shouldRunDailySync } from "./dailySync";
 
 const taskName = "spestovnik-catalog-sync";
+const lastSuccessKey = "spestovnik-catalog-sync:last-successful-day";
 const enabled = Platform.OS === "android" && !SIMULATION_MODE;
 
 if (enabled) {
@@ -14,10 +16,16 @@ if (enabled) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 40000);
     try {
+      const now = new Date();
+      const lastSuccess = await AsyncStorage.getItem(lastSuccessKey);
+      if (!shouldRunDailySync(lastSuccess, now))
+        return BackgroundTask.BackgroundTaskResult.Success;
       const raw = await AsyncStorage.getItem(savedListKey);
       const locality = raw ? JSON.parse(raw)?.locality?.id : undefined;
       const ok = await syncCatalogs(typeof locality === "string" ? locality : undefined, controller.signal);
-      return ok ? BackgroundTask.BackgroundTaskResult.Success : BackgroundTask.BackgroundTaskResult.Failed;
+      if (!ok) return BackgroundTask.BackgroundTaskResult.Failed;
+      await AsyncStorage.setItem(lastSuccessKey, localSyncDay(now));
+      return BackgroundTask.BackgroundTaskResult.Success;
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed;
     } finally {
@@ -30,6 +38,6 @@ export async function enableCatalogSync() {
   if (!enabled || !await TaskManager.isAvailableAsync()) return;
   if (await BackgroundTask.getStatusAsync() !== BackgroundTask.BackgroundTaskStatus.Available) return;
   if (!await TaskManager.isTaskRegisteredAsync(taskName)) {
-    await BackgroundTask.registerTaskAsync(taskName, { minimumInterval: 60 });
+    await BackgroundTask.registerTaskAsync(taskName, { minimumInterval: 15 });
   }
 }
