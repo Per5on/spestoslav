@@ -85,7 +85,7 @@ def test_manual_batch_rejects_duplicate_observations(tmp_path):
 
 def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
     batch = Path(__file__).resolve().parents[2] / "data" / "manual-price-batch-2026-12-20.json"
-    now = datetime(2026, 12, 20, 16, 30, tzinfo=timezone.utc)
+    now = datetime.fromisoformat("2026-12-20T18:21:00+02:00")
     rows = manual.load_batch(batch, now=now)
     assert len(rows) == 2
     by_product = {row["product_id"]: row for row in rows}
@@ -95,6 +95,6 @@ def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
     assert cheese["retailer_code"] == yogurt["retailer_code"] == "t_market"
     assert cheese["price_eur"] == "4.60"
     assert yogurt["price_eur"] == "0.87"
-    assert cheese["observed_at"] == "2026-12-20T16:20:00+00:00"
-    assert yogurt["observed_at"] == "2026-12-20T16:25:00+00:00"
-    assert cheese["valid_until"] == yogurt["valid_until"] == "2026-12-21T21:59:59+00:00"
+    assert cheese["observed_at"] == "2026-12-20T18:20:45+02:00"
+    assert yogurt["observed_at"] == "2026-12-20T18:20:45+02:00"
+    assert cheese["valid_until"] == yogurt["valid_until"] == "2026-12-21T23:59:59+02:00"
