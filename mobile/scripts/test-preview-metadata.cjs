@@ -15,6 +15,8 @@ assert.equal(androidVariant({ label: "alpha2M" }), "hybrid");
 assert.equal(androidVariant({ label: "10.9.1-hybrid" }), "hybrid");
 assert.equal(androidVariant({ label: "10.9.1" }), "standard");
 assert.equal(androidVariant({ label: "0.6.0-alpha.1", androidVariant: "hybrid" }), "hybrid");
+assert.equal(androidVariant({ label: "0.6.0-alpha.1", androidVariant: "arm64-only" }), "arm64-only");
+assert.throws(() => androidVariant({ label: "0.6.0-alpha.1", androidVariant: "unknown" }), /Invalid Android variant/);
 assert.equal(validLabel("0.6.0-beta.1"), true);
 assert.equal(validLabel("0.6.0-alpha.0"), false);
 assert.equal(validLabel("alpha2M/invalid"), false);
@@ -32,19 +34,25 @@ assert.equal(config.android.blockedPermissions.includes("android.permission.CAME
 assert.equal(config.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"), true);
 const [, splash] = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === "expo-splash-screen");
 assert(fs.existsSync(path.resolve(__dirname, "..", splash.image)));
-if (source.androidVariant === "hybrid") {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "preview-metadata-"));
-  try {
-    for (const abi of ["arm64-v8a", "armeabi-v7a"]) {
-      const output = path.join(scratch, abi);
-      const env = { ...process.env, GITHUB_REF_NAME: "candidate", PREVIEW_ABI: abi, GITHUB_ENV: output, GITHUB_OUTPUT: output };
-      execFileSync(process.execPath, [path.join(__dirname, "read-preview.cjs")], { env });
-      const lines = fs.readFileSync(output, "utf8").trim().split("\n");
-      assert(lines.includes('abis=["arm64-v8a","armeabi-v7a"]'));
-      assert(lines.includes(`PREVIEW_ARTIFACT=spestovnik-${source.label}-${abi}`));
-    }
-  } finally {
-    fs.rmSync(scratch, { recursive: true });
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "preview-metadata-"));
+try {
+  const cases = source.androidVariant === "hybrid"
+    ? [
+        { abi: "arm64-v8a", expectedAbis: 'abis=["arm64-v8a","armeabi-v7a"]' },
+        { abi: "armeabi-v7a", expectedAbis: 'abis=["arm64-v8a","armeabi-v7a"]' },
+      ]
+    : source.androidVariant === "arm64-only"
+      ? [{ abi: "arm64-v8a", expectedAbis: 'abis=["arm64-v8a"]' }]
+      : [{ abi: "universal", expectedAbis: 'abis=["universal"]' }];
+  for (const testCase of cases) {
+    const output = path.join(scratch, testCase.abi);
+    const env = { ...process.env, GITHUB_REF_NAME: "candidate", PREVIEW_ABI: testCase.abi, GITHUB_ENV: output, GITHUB_OUTPUT: output };
+    execFileSync(process.execPath, [path.join(__dirname, "read-preview.cjs")], { env });
+    const lines = fs.readFileSync(output, "utf8").trim().split("\\n");
+    assert(lines.includes(testCase.expectedAbis));
+    assert(lines.includes(`PREVIEW_ARTIFACT=spestovnik-${source.label}-${testCase.abi === "universal" ? "" : testCase.abi}`.replace(/-$/, "")));
   }
+} finally {
+  fs.rmSync(scratch, { recursive: true });
 }
-console.log("Preview metadata checks passed: one source for app label/versionCode/workflow, generated next-number registry and camera-only permission.");
+console.log("Preview metadata checks passed: explicit Android ABI variants, app label/versionCode, next-number registry and camera-only permission.");
