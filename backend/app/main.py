@@ -177,6 +177,7 @@ class StoreBranchResponse(BaseModel):
     id: str
     retailer_code: str
     retailer_name: str
+    category_code: str
     locality_id: str
     locality_name: str
     branch_name: str | None = None
@@ -328,7 +329,7 @@ def stores_for_locality(
     if locality_id is None and not region:
         raise HTTPException(422, "Provide a canonical locality_id or region")
     rows = db.execute(
-        select(StoreBranch, Retailer.name, Locality.name_bg, Locality.name)
+        select(StoreBranch, Retailer.name, Retailer.category_code, Locality.name_bg, Locality.name)
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True))
@@ -347,12 +348,13 @@ def stores_for_locality(
             id=str(branch.id),
             retailer_code=branch.retailer_code,
             retailer_name=retailer_name,
+            category_code=category_code,
             locality_id=str(branch.locality_id),
             locality_name=name_bg or locality_name,
             branch_name=branch.branch_name,
             address=branch.address,
         )
-        for branch, retailer_name, name_bg, locality_name in rows
+        for branch, retailer_name, category_code, name_bg, locality_name in rows
     ]
 
 
