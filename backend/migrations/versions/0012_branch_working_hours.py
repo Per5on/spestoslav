@@ -46,7 +46,7 @@ def upgrade():
             opens_at TIME,
             closes_at TIME,
             source_url VARCHAR(1000) NOT NULL,
-            UNIQUE (branch_id, exception_date),
+            CONSTRAINT uq_branch_hours_exception_date UNIQUE (branch_id, exception_date),
             CHECK (
                 (is_closed AND opens_at IS NULL AND closes_at IS NULL)
                 OR
