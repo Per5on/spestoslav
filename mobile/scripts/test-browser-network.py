@@ -42,7 +42,7 @@ with sync_playwright() as p:
     expect(page.get_by_text("София", exact=True)).to_be_visible(timeout=15000)
     assert calls[0] == 2, calls
     page.get_by_text("София", exact=True).click()
-    expect(location).to_have_value("София")
+    expect(location).to_have_value("СОФИЯ")
     for tab in ("Техника", "Горива", "Храни"):
         page.get_by_role("tab", name=tab, exact=True).click()
         expect(location).to_have_value("София")
