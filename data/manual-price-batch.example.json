@@ -1,0 +1,11 @@
+[
+  {
+    "category_code": "fuel",
+    "product_id": "REPLACE_WITH_CATALOGUE_PRODUCT_UUID",
+    "retailer_code": "eko",
+    "price_eur": "1.45",
+    "source_reference": "https://bg.fuelo.net/prices/date/YYYY-MM-DD",
+    "observed_at": "2026-12-20T08:00:00+02:00",
+    "valid_until": "2026-12-21T08:00:00+02:00"
+  }
+]
