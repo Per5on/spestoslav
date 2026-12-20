@@ -1,12 +1,12 @@
 # Phase 3 — Synchronization and Retailer Working-Hours Plan
 
-**Status:** P3-B implemented; P3-C and P3-E implemented on branch; P3-D partially prepared; preview migration/data import and monthly review automation remain open  
+**Status:** P3-B implemented; P3-C and P3-E implemented on branch; P3-D preview schema/data applied; API deployment and broader source coverage remain open  
 **Branch reviewed:** originally `preview/024-alpha5`; current implementation rechecked on `p3-a-remediation`  
 **Prepared:** 2026-12-16  
 **Scope:** Price synchronization, app-open refresh, and retailer working hours  
-**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers six official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. A monthly offline source-freshness report is scheduled for the 6th in `Europe/Sofia`; it does not scrape or write to a database. The schedule becomes active only if this workflow reaches the default branch. Broader source coverage and actual monthly manual verification remain open.
+**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The additive `0012` schema and manually verified data batch are applied to the preview database only: seven branch records, six complete weekly schedules (42 weekday rows), and 13 holiday exceptions. Lidl's weekly hours remain unpublished. Production is untouched. A monthly offline source-freshness report is scheduled for the 6th in `Europe/Sofia`; it does not scrape or write to a database. The schedule becomes active only if this workflow reaches the default branch. Broader source coverage and actual monthly manual verification remain open.
 
-**Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B is implemented. P3-C data/API and P3-E UI are implemented on the branch; P3-D has an initial manually transcribed source batch and still needs coverage expansion and monthly review automation.
+**Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B is implemented. P3-C data/API and P3-E UI are implemented on the branch; P3-D has seven imported preview records; preview API deployment, broader source coverage and monthly manual source review remain open.
 
 ## 1. Goals
 
