@@ -7,8 +7,6 @@ on:
         description: Check the production publisher configuration with a read-only query
         type: boolean
         default: false
-  schedule:
-    - cron: '17 11 * * *'
 
 permissions:
   contents: read
@@ -19,7 +17,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.event_name != 'workflow_dispatch' || !inputs.verify_publication
+    if: false # Automated source checks are disabled; use manual transcription.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
