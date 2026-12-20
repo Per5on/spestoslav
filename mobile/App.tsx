@@ -4,6 +4,7 @@ import { BrandMark } from "./src/catalog/BrandMark";
 import { contrastingInk } from "./src/appearance";
 import { CategoryGroups } from "./src/catalog/CategoryGroups";
 import { MerchantDirectoryScreen } from "./src/catalog/MerchantDirectoryScreen";
+import { WorkingHoursScreen } from "./src/catalog/WorkingHoursScreen";
 import { DeleteDataScreen } from "./src/navigation/DeleteDataScreen";
 import { eraseLocalData, savedListKey as storageKey, type CloudErasure } from "./src/localData";
 import { LegalDocument } from "./src/legal/LegalDocument";
@@ -715,7 +716,7 @@ function Main({ initialNotice, onErase }: {
       )}
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
-      {screen === "workingHours" && <View style={s.panel}><Text style={s.meta}>{t("workingHoursPending")}</Text></View>}
+      {screen === "workingHours" && <WorkingHoursScreen localityId={locality?.id} />}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
         onThirdParties={() => setScreen("thirdParties")}
         onMerchants={() => setScreen("merchants")} />}
