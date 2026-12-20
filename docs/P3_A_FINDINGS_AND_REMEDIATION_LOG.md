@@ -1,10 +1,14 @@
 # P3-A Findings and Remediation Log
 
 **Repository:** `Per5on/spestoslav`  
-**Working branch:** `preview/024-alpha5`  
+**Working branch at reconciliation:** `p3-a-remediation` (this log's original analysis baseline was `preview/024-alpha5`)  
 **Baseline inspected:** `5469e4746c91523ae9a47201762815f6e2b14317`  
 **Last updated:** 2026-12-19  
 **Status:** Remediation B–G applied on the preview branch; database-target verification (A) remains open; live-comparison coverage gate corrected.
+
+**Current continuation:** see [Alpha.6 consolidated remediation status](ALPHA_006_REMEDIATION_STATUS.md).
+The database-target and source-retention checks below remain open; the older run #45
+observation is historical evidence, not the current mobile verification result.
 
 This log records the P3-A findings, changes, and validation evidence. Production activation, publication, merge to `main`, and deployment remain separate actions requiring explicit approval.
 
