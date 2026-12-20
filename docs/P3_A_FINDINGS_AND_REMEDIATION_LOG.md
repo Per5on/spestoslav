@@ -4,7 +4,7 @@
 **Working branch at reconciliation:** `p3-a-remediation` (this log's original analysis baseline was `preview/024-alpha5`)  
 **Baseline inspected:** `5469e4746c91523ae9a47201762815f6e2b14317`  
 **Last updated:** 2026-12-19  
-**Status:** Remediation B–G applied on the preview branch; database-target verification (A) remains open; live-comparison coverage gate corrected.
+**Status:** Import/publication implementation is present on the preview branch; production publisher-to-API readback is functionally verified for groceries/technology; exact Neon identifiers, active Kolkostruva production import, governmental fallback, fuel-source continuity and non-blocking comparison gate remain open.
 
 **Current continuation:** see [Alpha.6 consolidated remediation status](ALPHA_006_REMEDIATION_STATUS.md).
 The database-target and source-retention checks below remain open; the older run #45
@@ -38,11 +38,12 @@ This rule is a product requirement and must be carried forward in implementation
 
 ## Remediation applied
 
-### A. Database-target consistency — **open**
+### A. Database-target consistency — **partially verified**
 
 - The user confirmed rotating credentials and updating Render `spestoslav-api` `DATABASE_URL` and GitHub `PRICE_PUBLISH_DATABASE_URL`.
 - No passwords or complete connection strings were copied into chat, logs, or source.
-- **Still required:** privately verify that both connection settings resolve to the intended Neon project, branch, database, and role, and that publisher writes are visible through the API. Credential rotation and variable updates alone do not prove target consistency.
+- Production run #50 on 20 December wrote 2 grocery and 8 technology offers through `PRICE_PUBLISH_DATABASE_URL` and read back all 10 exact offers through `https://spestoslav-api.onrender.com`. Render confirms the production API service is on `main` and has `DATABASE_URL`; this functionally verifies the publisher-to-production-API data path.
+- **Still required:** privately confirm the exact Neon project, branch, database and role labels, and separately verify the preview service target. Do not expose credentials.
 
 ### B. Safe daily category import — **complete**
 
@@ -170,7 +171,7 @@ non-blocking. Current code and production workflow evidence do not support that 
 3. Confirm governmental-source prices remain usable as the alternative authoritative source.
 4. Confirm that live retailer comparison is diagnostic/optional and cannot suppress otherwise valid prices solely because no comparable live offers were found. **The automated comparison gate has now been made non-blocking; this does not by itself prove brochure/governmental-source retention.**
 
-No other P3-A remediation backlog items remain.
+Remaining P1 work: verify exact Neon target identifiers privately; activate and validate the Kolkostruva import only after approval; identify and test the governmental-source fallback; restore a reliable fuel-source path; and make live-comparison reporting non-blocking with regression coverage. No production merge, scheduled import or deployment is implied.
 
 ## Current non-actions and safeguards
 
