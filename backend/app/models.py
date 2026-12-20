@@ -204,6 +204,7 @@ class BranchHoursException(Base):
     source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
     __table_args__ = (
         UniqueConstraint("branch_id", "exception_date", name="uq_branch_hours_exception_date"),
+        Index("ix_branch_hours_exceptions_date", "exception_date"),
     )
 
 
