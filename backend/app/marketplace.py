@@ -62,6 +62,7 @@ class ReceiptScan(Base):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="UPLOADED")
     extracted_text: Mapped[str | None] = mapped_column(Text)
     branch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("store_branches.id", ondelete="SET NULL"))
+    category_code: Mapped[str | None] = mapped_column(ForeignKey("product_categories.code", ondelete="SET NULL"))
     receipt_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
