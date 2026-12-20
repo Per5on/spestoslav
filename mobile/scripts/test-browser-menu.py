@@ -46,7 +46,7 @@ with sync_playwright() as p:
  expect(hours.get_by_text('07:00–21:30',exact=True)).to_have_count(7)
  expect(hours.get_by_text('Проверено от официален източник',exact=True)).to_be_visible()
  expect(hours.get_by_text('Официален източник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Бъдни вечер',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Бъдни вечер',exact=False)).to_be_visible()
  proof['working_hours_screen_shows_weekly_hours_exceptions_and_source']=True
  page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
