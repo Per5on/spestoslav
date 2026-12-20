@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from sqlalchemy import (
     Boolean,
@@ -186,7 +186,7 @@ class BranchWeeklyHours(Base):
     )
     weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    opens_at: Mapped[datetime.time | None] = mapped_column(Time)
+    opens_at: Mapped[time | None] = mapped_column(Time)
     closes_at: Mapped[datetime.time | None] = mapped_column(Time)
 
 
