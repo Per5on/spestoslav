@@ -56,6 +56,13 @@ export function ReceiptsScreen({
   const categoryLabel = (code: string | null | undefined) =>
     code === "groceries" ? t("food") : code === "fuel" ? t("fuel") :
       code === "technology" ? t("technology") : t("receiptUnclassified");
+  const categoryOptions: { value: ReceiptCategoryFilter; label: string }[] = [
+    { value: "all", label: t("receiptCategoryAll") },
+    { value: "groceries", label: t("food") },
+    { value: "fuel", label: t("fuel") },
+    { value: "technology", label: t("technology") },
+    { value: "unclassified", label: t("receiptUnclassified") },
+  ];
   const guest = session.ready && !session.user && Platform.OS !== "web";
   const [files, setFiles] = useState<string[]>([]);
   const [opened, setOpened] = useState<string>();
@@ -493,11 +500,16 @@ export function ReceiptsScreen({
       {!(guest ? files : rows).length && !busy && <Text style={s.meta}>{t("noReceipts")}</Text>}
       {!!rows.length && <>
         <View style={[s.row, { flexWrap: "wrap" }]}>
-          <Button label={t("receiptCategoryAll")} disabled={busy} onPress={() => setCategoryFilter("all")} />
-          <Button label={t("food")} disabled={busy} onPress={() => setCategoryFilter("groceries")} />
-          <Button label={t("fuel")} disabled={busy} onPress={() => setCategoryFilter("fuel")} />
-          <Button label={t("technology")} disabled={busy} onPress={() => setCategoryFilter("technology")} />
-          <Button label={t("receiptUnclassified")} disabled={busy} onPress={() => setCategoryFilter("unclassified")} />
+          {categoryOptions.map(option => (
+            <Pressable key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: categoryFilter === option.value }}
+              aria-checked={categoryFilter === option.value}
+              style={[s.choice, categoryFilter === option.value && s.selectedChoice]}
+              onPress={() => setCategoryFilter(option.value)}>
+              <Text>{option.label}</Text>
+            </Pressable>
+          ))}
         </View>
         {filterReceiptsByCategory(rows, categoryFilter).map((row) => (
           <Button key={row.id}
