@@ -56,6 +56,7 @@ const archiveStores = [{ id: archiveRow.branch_id, retailer_code: "local", addre
 assert.deepEqual(groceryBranchOffers([archiveRow], archiveStores, [], refreshTime), [{
   product_id: "p1", retailer_code: "local", price_eur: "1.69",
   valid_until: onlineOffer.valid_until, price_scope: "BRANCH", branch_address: "ул. Тест 2",
+  reference_date: "2026-11-23T09:00:00Z",
 }]);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [onlineOffer], refreshTime).length, 0);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, reference_date: "2026-11-22" }], refreshTime).length, 1);
