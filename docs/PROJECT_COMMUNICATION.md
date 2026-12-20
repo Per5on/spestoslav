@@ -338,3 +338,19 @@ is to correct that test setup, not relax the app behaviour.
 The owner also reiterated that `Работно време` belongs in the three-dot menu.
 It remains deliberately deferred until remediation closes and is tracked in
 [issue #45](https://github.com/Per5on/spestoslav/issues/45).
+
+
+### 2026-12-20 — Source-entry clarification and manual intake
+
+Owner clarified that “register” means register the new prices in Спестовник, not create
+accounts on Fuelo, Broshura or other source websites. Source acquisition is manual:
+visit the source page, read the displayed offer, and transcribe the price with its
+source URL and observation/expiry times. Do not scrape, crawl, automate extraction,
+or bulk-copy.
+
+A dry-run-first manual importer, JSON template and instructions were added on
+`p3-a-remediation`. Scheduled external-source collection and automatic publication
+workflows are disabled on that branch. Main/production schedules remain unchanged
+until the branch is reviewed and merged. The importer’s backend validation tests pass
+in both supported SQLAlchemy matrix jobs. Mobile browser CI is still checking the
+fuel test correction. No price batch has been written to production.
