@@ -1,0 +1,21 @@
+name: Working-hours source review
+
+on:
+  schedule:
+    - cron: "0 6 6 * *"
+      timezone: "Europe/Sofia"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check manual source freshness
+        run: python scripts/report_working_hours_review.py
