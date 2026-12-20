@@ -9,7 +9,7 @@ const base = require("../app.json").expo;
 const registry = require("../../docs/references/preview-sequence.json");
 const { androidVariant, validLabel } = require("./preview-label.cjs");
 assert.match(source.sequence, /^[0-9]{3}$/);
-assert.equal(config.name, `Спестовник ${source.label ?? String(Number(source.sequence)).padStart(2,"0")}`);
+assert.equal(config.name, "Спестовник " + (source.label ?? String(Number(source.sequence)).padStart(3,"0")));
 assert.equal(config.android.versionCode, Number(source.sequence));
 assert.equal(androidVariant({ label: "alpha2M" }), "hybrid");
 assert.equal(androidVariant({ label: "10.9.1-hybrid" }), "hybrid");
@@ -32,7 +32,7 @@ assert.equal(registry.next_version, String(next).padStart(3,"0"));
 assert.equal(config.android.permissions.includes("android.permission.CAMERA"), true);
 assert.equal(config.android.blockedPermissions.includes("android.permission.CAMERA"), false);
 assert.equal(config.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"), true);
-const [, splash] = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === "expo-splash-screen");
+const splash = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === "expo-splash-screen")[1];
 assert(fs.existsSync(path.resolve(__dirname, "..", splash.image)));
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "preview-metadata-"));
 try {
@@ -48,9 +48,10 @@ try {
     const output = path.join(scratch, testCase.abi);
     const env = { ...process.env, GITHUB_REF_NAME: "candidate", PREVIEW_ABI: testCase.abi, GITHUB_ENV: output, GITHUB_OUTPUT: output };
     execFileSync(process.execPath, [path.join(__dirname, "read-preview.cjs")], { env });
-    const lines = fs.readFileSync(output, "utf8").trim().split("\\n");
+    const lines = fs.readFileSync(output, "utf8").trim().split("\n");
     assert(lines.includes(testCase.expectedAbis));
-    assert(lines.includes(`PREVIEW_ARTIFACT=spestovnik-${source.label}-${testCase.abi === "universal" ? "" : testCase.abi}`.replace(/-$/, "")));
+    const artifactAbi = testCase.abi === "universal" ? "" : "-" + testCase.abi;
+    assert(lines.includes("PREVIEW_ARTIFACT=spestovnik-" + source.label + artifactAbi));
   }
 } finally {
   fs.rmSync(scratch, { recursive: true });
