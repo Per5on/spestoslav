@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -438,12 +439,13 @@ def working_hours(
         .where(BranchWeeklyHours.branch_id.in_(branch_ids))
         .order_by(BranchWeeklyHours.weekday)
     ).all()
+    local_today = datetime.now(ZoneInfo("Europe/Sofia")).date()
     exception_rows = db.scalars(
         select(BranchHoursException)
         .where(
             BranchHoursException.branch_id.in_(branch_ids),
-            BranchHoursException.exception_date >= date.today(),
-            BranchHoursException.exception_date <= date.today() + timedelta(days=60),
+            BranchHoursException.exception_date >= local_today,
+            BranchHoursException.exception_date <= local_today + timedelta(days=60),
         )
         .order_by(BranchHoursException.exception_date)
     ).all()
