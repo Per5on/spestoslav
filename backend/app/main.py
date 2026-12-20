@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 import httpx
@@ -19,6 +19,9 @@ from .models import (
     Product,
     Retailer,
     StoreBranch,
+    BranchHoursSchedule,
+    BranchWeeklyHours,
+    BranchHoursException,
 )
 from .marketplace import CurrentPrice, ProductBarcode, Promotion
 from .workflows import (
@@ -64,6 +67,9 @@ def readiness(db: Session = Depends(get_db)):
             select(Category).limit(1),
             select(Locality.id, Locality.name_bg, Locality.name_latin).limit(1),
             select(StoreBranch).limit(1),
+            select(BranchHoursSchedule).limit(1),
+            select(BranchWeeklyHours).limit(1),
+            select(BranchHoursException).limit(1),
             select(Product).limit(1),
             select(CurrentPrice).limit(1),
             select(Promotion).limit(1),
@@ -396,6 +402,91 @@ def merchant_directory(
         ],
         next_offset=offset + limit if len(rows) > limit else None,
     )
+
+
+@app.get("/api/v1/working-hours")
+def working_hours(
+    locality_id: UUID,
+    db: Session = Depends(get_db),
+):
+    """Return branch-specific opening hours; never infer hours for an unlisted branch."""
+    branches = db.execute(
+        select(StoreBranch, Retailer, Locality)
+        .join(Retailer, Retailer.code == StoreBranch.retailer_code)
+        .join(Category, Category.code == Retailer.category_code)
+        .join(Locality, Locality.id == StoreBranch.locality_id)
+        .where(
+            StoreBranch.active.is_(True),
+            Retailer.active.is_(True),
+            Category.active.is_(True),
+            StoreBranch.locality_id == locality_id,
+        )
+        .order_by(Retailer.category_code, Retailer.name, StoreBranch.address, StoreBranch.id)
+    ).all()
+    if not branches:
+        return {"branches": []}
+
+    branch_ids = [branch.id for branch, _, _ in branches]
+    schedules = {
+        row.branch_id: row
+        for row in db.scalars(
+            select(BranchHoursSchedule).where(BranchHoursSchedule.branch_id.in_(branch_ids))
+        ).all()
+    }
+    weekly_rows = db.scalars(
+        select(BranchWeeklyHours)
+        .where(BranchWeeklyHours.branch_id.in_(branch_ids))
+        .order_by(BranchWeeklyHours.weekday)
+    ).all()
+    exception_rows = db.scalars(
+        select(BranchHoursException)
+        .where(
+            BranchHoursException.branch_id.in_(branch_ids),
+            BranchHoursException.exception_date >= date.today(),
+            BranchHoursException.exception_date <= date.today() + timedelta(days=60),
+        )
+        .order_by(BranchHoursException.exception_date)
+    ).all()
+    weekly_by_branch: dict[UUID, list[dict]] = {}
+    for row in weekly_rows:
+        weekly_by_branch.setdefault(row.branch_id, []).append({
+            "weekday": row.weekday,
+            "is_closed": row.is_closed,
+            "opens_at": row.opens_at.strftime("%H:%M") if row.opens_at else None,
+            "closes_at": row.closes_at.strftime("%H:%M") if row.closes_at else None,
+        })
+    exceptions_by_branch: dict[UUID, list[dict]] = {}
+    for row in exception_rows:
+        exceptions_by_branch.setdefault(row.branch_id, []).append({
+            "date": row.exception_date.isoformat(),
+            "label": row.label,
+            "is_closed": row.is_closed,
+            "opens_at": row.opens_at.strftime("%H:%M") if row.opens_at else None,
+            "closes_at": row.closes_at.strftime("%H:%M") if row.closes_at else None,
+            "source_url": row.source_url,
+        })
+
+    now = datetime.now(timezone.utc)
+    result = []
+    for branch, retailer, locality in branches:
+        schedule = schedules.get(branch.id)
+        status = schedule.status if schedule else "NOT_PUBLISHED"
+        if schedule and schedule.checked_at < now - timedelta(days=45):
+            status = "STALE"
+        result.append({
+            "id": str(branch.id),
+            "retailer_name": retailer.name,
+            "category_code": retailer.category_code,
+            "locality_name": locality.name_bg or locality.name,
+            "branch_name": branch.branch_name,
+            "address": branch.address,
+            "status": status,
+            "checked_at": schedule.checked_at.isoformat() if schedule else None,
+            "source_url": schedule.source_url if schedule else None,
+            "weekly": weekly_by_branch.get(branch.id, []),
+            "exceptions": exceptions_by_branch.get(branch.id, []),
+        })
+    return {"branches": result}
 
 
 @app.get("/api/v1/prices/current", response_model=list[CurrentPriceResponse])
