@@ -9,6 +9,7 @@ import { localSyncDay, shouldRunDailySync } from "./dailySync";
 
 const taskName = "spestovnik-catalog-sync";
 const lastSuccessKey = "spestovnik-catalog-sync:last-successful-day";
+const scheduleVersionKey = "spestovnik-catalog-sync:schedule-version";
 const enabled = Platform.OS === "android" && !SIMULATION_MODE;
 
 if (enabled) {
@@ -37,7 +38,10 @@ if (enabled) {
 export async function enableCatalogSync() {
   if (!enabled || !await TaskManager.isAvailableAsync()) return;
   if (await BackgroundTask.getStatusAsync() !== BackgroundTask.BackgroundTaskStatus.Available) return;
-  if (!await TaskManager.isTaskRegisteredAsync(taskName)) {
-    await BackgroundTask.registerTaskAsync(taskName, { minimumInterval: 15 });
+  if (await TaskManager.isTaskRegisteredAsync(taskName)) {
+    if (await AsyncStorage.getItem(scheduleVersionKey) === "2") return;
+    await BackgroundTask.unregisterTaskAsync(taskName);
   }
+  await BackgroundTask.registerTaskAsync(taskName, { minimumInterval: 15 });
+  await AsyncStorage.setItem(scheduleVersionKey, "2");
 }
