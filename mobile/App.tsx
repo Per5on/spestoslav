@@ -743,7 +743,7 @@ function Main({ initialNotice, onErase }: {
           resizeMode="contain" style={{ width: 34, height: 34 }} />
         <View style={{ flex: 1 }}>
           <AutoFitLabel label="Спестовник" baseSize={19} style={[s.brand, { color: headerInk, width: "100%" }]} />
-          <Text style={[s.tagline, { flexShrink: 1 }, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[s.tagline, { flexShrink: 1 }, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
