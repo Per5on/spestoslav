@@ -85,12 +85,16 @@ def test_manual_batch_rejects_duplicate_observations(tmp_path):
 
 def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
     batch = Path(__file__).resolve().parents[2] / "data" / "manual-price-batch-2026-12-20.json"
-    observed = datetime(2026, 12, 20, 16, 20, tzinfo=timezone.utc)
-    rows = manual.load_batch(batch, now=observed)
-    assert len(rows) == 1
-    assert rows[0]["category_code"] == "groceries"
-    assert rows[0]["product_id"] == "47c0bd3a-e991-5230-9ec7-7a2212202951"
-    assert rows[0]["retailer_code"] == "t_market"
-    assert rows[0]["price_eur"] == "4.60"
-    assert rows[0]["observed_at"] == observed.isoformat()
-    assert rows[0]["valid_until"] == "2026-12-21T21:59:59+00:00"
+    now = datetime(2026, 12, 20, 16, 30, tzinfo=timezone.utc)
+    rows = manual.load_batch(batch, now=now)
+    assert len(rows) == 2
+    by_product = {row["product_id"]: row for row in rows}
+    cheese = by_product["47c0bd3a-e991-5230-9ec7-7a2212202951"]
+    yogurt = by_product["697e81d6-19d5-5cd7-9ce8-24e55e188a8f"]
+    assert cheese["category_code"] == yogurt["category_code"] == "groceries"
+    assert cheese["retailer_code"] == yogurt["retailer_code"] == "t_market"
+    assert cheese["price_eur"] == "4.60"
+    assert yogurt["price_eur"] == "0.87"
+    assert cheese["observed_at"] == "2026-12-20T16:20:00+00:00"
+    assert yogurt["observed_at"] == "2026-12-20T16:25:00+00:00"
+    assert cheese["valid_until"] == yogurt["valid_until"] == "2026-12-21T21:59:59+00:00"
