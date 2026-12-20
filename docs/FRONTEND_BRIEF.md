@@ -1,6 +1,6 @@
 > **Historical brief:** this file records Preview 003–005 decisions and is not the current UI specification. Its old tab count, language list, toolbar controls and menu order must not be used as current requirements. The approved Alpha.6 visual reference is [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md); current implementation status and deferred items are in [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md).
 
-# Frontend — current confirmed brief
+# Frontend — historical Preview 003–005 brief
 
 Latest owner instructions (15 November 2026), implemented as preview 003, supersede prior Home/postal/piggy-bank decisions. Preserve earlier numbered artifacts and original source references as history.
 
