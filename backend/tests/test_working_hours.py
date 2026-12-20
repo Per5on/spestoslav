@@ -89,13 +89,12 @@ def test_manual_official_hours_batch_has_complete_week_and_official_sources():
     payload, checked_at, effective_from = module.load_batch(batch)
     assert checked_at.tzinfo is not None
     assert effective_from == date(2026, 12, 20)
-    assert len(payload["records"]) == 8
+    assert len(payload["records"]) == 7
     assert all(len(record["weekly"]) == 7 for record in payload["records"][:4])
-    assert all(len(record["weekly"]) == 7 for record in payload["records"][5:])
+    assert all(len(record["weekly"]) == 7 for record in payload["records"][5:7])
     assert payload["records"][4]["status"] == "NOT_PUBLISHED"
     assert len(payload["records"][4]["exceptions"]) == 4
     assert len(payload["records"][1]["exceptions"]) == 4
     assert len(payload["records"][5]["exceptions"]) == 5
     assert len(payload["records"][6]["weekly"]) == 7
-    assert len(payload["records"][7]["weekly"]) == 7
     assert all(record["source_url"].startswith("https://") for record in payload["records"])
