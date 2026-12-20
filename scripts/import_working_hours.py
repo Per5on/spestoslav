@@ -8,12 +8,11 @@ import sys
 import unicodedata
 from datetime import date, datetime, time
 from pathlib import Path
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.db import normalize_database_url  # noqa: E402
 from app.models import (  # noqa: E402
