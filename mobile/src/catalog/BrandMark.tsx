@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import { Text } from "../ui";
 import { merchantInk } from "./merchantColors";
+import { cachedThumbnail } from "./thumbnailCache";
 
 function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -15,7 +16,21 @@ export function BrandMark({ name, code, uri, size = 48 }: {
   uri?: string;
   size?: number;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [resolved, setResolved] = useState<{ uri: string; path: string }>();
+  const [loadedUri, setLoadedUri] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    setLoadedUri(undefined);
+    setResolved(undefined);
+    if (!uri) return () => { active = false; };
+    void (cachedThumbnail(uri) ?? Promise.resolve(uri)).then(
+      path => { if (active) setResolved({ uri, path }); },
+      () => { if (active) setResolved({ uri, path: uri }); },
+    );
+    return () => { active = false; };
+  }, [uri]);
+  const image = resolved?.uri === uri ? resolved.path : undefined;
+  const loaded = Boolean(uri && loadedUri === uri);
   return (
     <View
       testID="brand-mark"
@@ -43,13 +58,13 @@ export function BrandMark({ name, code, uri, size = 48 }: {
           {initials(name)}
         </Text>
       )}
-      {!!uri && (
+      {!!image && (
         <Image
-          source={{ uri }}
+          source={{ uri: image }}
           resizeMode="contain"
           accessibilityLabel={name}
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(false)}
+          onLoad={() => setLoadedUri(uri)}
+          onError={() => setLoadedUri(undefined)}
           style={{
             position: "absolute",
             width: size * 0.82,
