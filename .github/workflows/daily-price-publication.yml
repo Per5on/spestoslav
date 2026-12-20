@@ -1,9 +1,6 @@
 name: Daily price publication
 
 on:
-  schedule:
-    - cron: "0 7 * * *"
-      timezone: Europe/Sofia
   workflow_dispatch:
 
 permissions:
@@ -16,7 +13,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: false # Automated source collection is disabled; use the manual price batch importer.
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
