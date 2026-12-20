@@ -15,6 +15,7 @@ root=args.fixtures;proof={};errors=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+str(root/'simulation-camera.y4m')])
  context=browser.new_context(viewport={'width':390,'height':844},permissions=['camera']);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));calls=[];page.on('request',lambda r:calls.append(r.url))
+ page.route('https://www.google.com/s2/favicons**',lambda route:route.abort())
  page.goto(args.base_url,wait_until='domcontentloaded')
  milk=page.get_by_role('button',name='Добави SIM Мляко 1 L',exact=True);milk.wait_for(timeout=120000)
  expect(milk.locator("..").get_by_text("от 0.10 €",exact=True)).to_be_visible()
@@ -27,6 +28,9 @@ with sync_playwright() as p:
  expect(comparison.get_by_text("Онлайн цена на търговеца",exact=True)).to_have_count(0)
  expect(comparison.get_by_test_id("product-offers")).to_have_count(1)
  expect(comparison.get_by_test_id("product-offer")).to_have_count(3)
+ expect(comparison.get_by_test_id("brand-mark")).to_have_count(3)
+ expect(comparison.get_by_test_id("brand-mark-fallback").first).to_be_visible()
+ proof['retailer_marks_visible_without_network_logos']=True
  merchant_rows=comparison.get_by_test_id("comparison-merchant")
  colors=merchant_rows.evaluate_all("(rows) => Object.fromEntries(rows.map(r => [r.textContent, getComputedStyle(r).color]))")
  assert len(colors)==3 and len(set(colors.values()))==3, colors
