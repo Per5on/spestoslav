@@ -117,11 +117,17 @@ function AddButton({
 }
 const FUEL_STATION_LOGOS: Record<string, string> = {
   "eko": "https://bg.fuelo.net/img/logos/eko-gr-small.png",
+  "еко": "https://bg.fuelo.net/img/logos/eko-gr-small.png",
   "lukoil": "https://bg.fuelo.net/img/logos/lukoil-small.png",
+  "лукойл": "https://bg.fuelo.net/img/logos/lukoil-small.png",
   "omv": "https://bg.fuelo.net/img/logos/omv-new-small.png",
+  "омв": "https://bg.fuelo.net/img/logos/omv-new-small.png",
   "rompetrol": "https://bg.fuelo.net/img/logos/rompetrol-small.png",
+  "ромпетрол": "https://bg.fuelo.net/img/logos/rompetrol-small.png",
   "shell": "https://bg.fuelo.net/img/logos/shell-small.png",
+  "шелл": "https://bg.fuelo.net/img/logos/shell-small.png",
   "petrol": "https://bg.fuelo.net/img/logos/petrol-small.png",
+  "петрол": "https://bg.fuelo.net/img/logos/petrol-small.png",
   "dieselor": "https://bg.fuelo.net/img/logos/dieselor-small.png",
   "круиз": "https://bg.fuelo.net/img/logos/cruise-small.png",
   "poweroil": "https://bg.fuelo.net/img/logos/poweroil-small.png",
@@ -404,7 +410,7 @@ function Main({ initialNotice, onErase }: {
                   ? t(catalog.onlineError ? "priceUnavailable" : "noPrice")
                   : `${t("from")} ${price.toFixed(2)} €`}
               </Text>
-              {!!referenceDate && <Text style={s.meta}>{t("fuelReference")} · {formatDate(referenceDate)}</Text>}
+              {!!referenceDate && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} - {formatDate(referenceDate)}</Text>}
               {price !== null && indicativePrices.promotionalMaxima.has(p.id) &&
                 <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
             </View>
@@ -467,7 +473,7 @@ function Main({ initialNotice, onErase }: {
                 <Text style={s.price}>{Number(row.estimate.price_eur).toFixed(2)} €/L</Text>
                 <Text style={s.meta}>{row.branchCount} {t(label)}</Text>
                 {!!row.estimate.reference_date && (
-                  <Text style={s.meta}>{t("fuelReference")} · {formatDate(row.estimate.reference_date)}</Text>
+                  <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} - {formatDate(row.estimate.reference_date)}</Text>
                 )}
               </>
             )}
@@ -714,6 +720,7 @@ function Main({ initialNotice, onErase }: {
       )}
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
+      {screen === "workingHours" && <View style={s.panel}><Text style={s.meta}>{t("workingHoursPending")}</Text></View>}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
         onThirdParties={() => setScreen("thirdParties")}
         onMerchants={() => setScreen("merchants")} />}
@@ -749,7 +756,7 @@ function Main({ initialNotice, onErase }: {
           accessibilityRole="button"
           accessibilityLabel={`${t("list")}: ${basket.length}`}
           onPress={() => setScreen("basket")}
-          style={{ padding: 10, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+          style={s.settingsButton}
         >
           <Ionicons name="basket-outline" size={23} color={headerInk} />
           {basket.length > 0 && (
