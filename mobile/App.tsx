@@ -1,5 +1,6 @@
 import { ShoppingListTotals } from "./src/catalog/ShoppingListTotals";
 import { BasketComparison } from "./src/catalog/BasketComparison";
+import { BrandMark } from "./src/catalog/BrandMark";
 import { contrastingInk } from "./src/appearance";
 import { CategoryGroups } from "./src/catalog/CategoryGroups";
 import { MerchantDirectoryScreen } from "./src/catalog/MerchantDirectoryScreen";
@@ -450,8 +451,7 @@ function Main({ initialNotice, onErase }: {
         const logo = fuelStationLogo(`${chain.name} ${chain.code}`);
         return (
           <View style={s.store}>
-            {logo ? <Image source={{ uri: logo }} style={{ width: 48, height: 34 }} resizeMode="contain" accessibilityLabel={chain.name} /> :
-              <View style={s.storeMark}><Ionicons name="car-outline" size={25} color={color("#19562a")} /></View>}
+            <BrandMark name={chain.name} code={chain.code} uri={logo} size={48} />
             <View style={{ flex: 1, gap: 5 }}>
               <Text style={s.productName}>{chain.name}</Text>
               <Text style={s.meta}>{t("chainOverview")}</Text>
@@ -466,15 +466,9 @@ function Main({ initialNotice, onErase }: {
         const count = fuelBranchLabel?.select(row.branchCount) ?? (row.branchCount === 1 ? "one" : "other");
         const label = count === "one" ? "fuelBranchOne" : count === "few" ? "fuelBranchFew" : "fuelBranchMany";
         return <View key={row.key} style={s.store}>
-          <View style={s.storeMark}>
-            <Ionicons name="car-outline" size={25} color={color("#19562a")} />
-          </View>
+          <BrandMark name={row.name} code={row.key} uri={fuelStationLogo(row.name)} size={48} />
           <View style={{ flex: 1, gap: 5 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-              {fuelStationLogo(row.name) && <Image source={{ uri: fuelStationLogo(row.name)! }}
-                style={{ width: 48, height: 30 }} resizeMode="contain" accessibilityLabel={row.name} />}
-              <Text style={s.productName}>{row.name}</Text>
-            </View>
+            <Text style={s.productName}>{row.name}</Text>
             {row.branchCount > 0 && row.estimate && (
               <>
                 <Text style={s.price}>{Number(row.estimate.price_eur).toFixed(2)} €/L</Text>
@@ -490,14 +484,8 @@ function Main({ initialNotice, onErase }: {
                 <View key={store.id} style={{ gap: 4 }}>
                   <Text style={s.meta}>{store.address}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    {logo && (
-                      <Image
-                        source={{ uri: logo }}
-                        style={{ width: 42, height: 24 }}
-                        resizeMode="contain"
-                        accessibilityLabel={store.retailer_name}
-                      />
-                    )}
+                    <BrandMark name={store.retailer_name} code={store.retailer_code ?? store.retailer_name}
+                      uri={logo} size={36} />
                     {price !== undefined && <Text style={s.price}>{price.toFixed(2)} €/L</Text>}
                   </View>
                 </View>
