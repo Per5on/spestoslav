@@ -17,6 +17,7 @@ def test_automated_price_collection_and_publication_are_disabled():
         "daily-category-prices.yml": "import",
         "daily-price-publication.yml": "publish",
         "refresh-price-publication.yml": "publish",
+        "daily-price-checks.yml": "check",
     }
     for filename, job_name in disabled_jobs.items():
         workflow = load_workflow(filename)
