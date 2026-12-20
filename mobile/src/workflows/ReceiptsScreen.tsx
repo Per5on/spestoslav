@@ -18,6 +18,7 @@ import { ReceiptItemReview } from "./ReceiptItemReview";
 import { SIMULATION_MODE, httpStatus } from "../api";
 import { getDocumentScanner } from "./documentScanner";
 import { ReceiptCaptureMock } from "./ReceiptCaptureMock";
+import { filterReceiptsByCategory, type ReceiptCategoryFilter } from "./receiptCategories";
 type Summary = {
   id: string;
   status: string;
@@ -57,7 +58,7 @@ export function ReceiptsScreen({
   const [opened, setOpened] = useState<string>();
   const [rows, setRows] = useState<Summary[]>([]),
     [selected, setSelected] = useState<Receipt | null>(null),
-    [categoryFilter, setCategoryFilter] = useState<"all" | "groceries" | "fuel" | "technology" | "unclassified">("all"),
+    [categoryFilter, setCategoryFilter] = useState<ReceiptCategoryFilter>("all"),
     [draft, setDraft] = useState<ImagePicker.ImagePickerAsset | null>(null),
     [branch, setBranch] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
@@ -495,9 +496,7 @@ export function ReceiptsScreen({
           <Button label={t("technology")} disabled={busy} onPress={() => setCategoryFilter("technology")} />
           <Button label={t("receiptUnclassified")} disabled={busy} onPress={() => setCategoryFilter("unclassified")} />
         </View>
-        {rows.filter(row => categoryFilter === "all" ||
-          (categoryFilter === "unclassified" ? !row.category_code : row.category_code === categoryFilter)
-        ).map((row) => (
+        {filterReceiptsByCategory(rows, categoryFilter).map((row) => (
           <Button key={row.id}
             label={formatDate(row.created_at) + " · " + t(row.category_code ?? "receiptUnclassified") + " · " + status(row.status)}
             disabled={busy} onPress={() => detail(row.id)} />
