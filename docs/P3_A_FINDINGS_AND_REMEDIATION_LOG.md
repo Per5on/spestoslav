@@ -103,13 +103,49 @@ This rule is a product requirement and must be carried forward in implementation
 - Existing manual Android preview-build controls and production-only scheduled workflow restrictions were preserved; no preview-push production publication or deployment was activated.
 - GitHub API responses confirmed the branch-protection settings. These settings were applied directly in GitHub; no application workflow code was changed for this item.
 
-## Live-comparison gate correction
+## Live-comparison gate correction — NOT COMPLETE
 
-- Changed `scripts/verify_price_coverage.py` so absence of a two-retailer/same-locality comparison is reported as `comparison_available: false`, not as a failed publication (`ok` remains true when the API reads complete successfully).
-- Kept exact current-batch publication/API readback checks, including `observed_at` and `valid_until`, as hard checks in `refresh_live_prices.py`; this change does not weaken source validity or expiry handling.
-- Marked the workflow comparison-report step `continue-on-error: true` and renamed it as a non-blocking diagnostic. It cannot fail the publisher run solely because live comparison coverage is absent or the diagnostic endpoint is unavailable.
-- The report explicitly states that it covers national-online comparison only and does not assess brochure/Kolkostruva or governmental-source retention. Those sources' retention and expiry behavior remain separate requirements and must not be inferred from this report.
-- Added regression tests for single-source, no-locality, no-product-match, and empty live-comparison cases.
+The earlier wording in this log incorrectly described the live-comparison gate as
+non-blocking. Current code and production workflow evidence do not support that claim.
+
+- `scripts/verify_price_coverage.py` returns exit code 1 when a category has no
+  two-retailer comparison sample or the comparison values do not match.
+- The active main-branch workflow
+  `.github/workflows/refresh-price-publication.yml` runs this checker as a final
+  step without `continue-on-error: true`; it can therefore mark an otherwise
+  successful publication run as failed.
+- The branch-only `.github/workflows/daily-price-publication.yml` has the same
+  blocking behaviour. It is not deployed/active on `main`.
+- Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898)
+  on 20 December reported groceries with 2 active offers but 0 comparable
+  products/localities; the checker failed. Technology comparison passed with
+  8 active offers, 1 comparable product and 4 localities.
+- This diagnostic must be made non-blocking and covered by tests. It must not
+  delete, invalidate, or suppress valid single-source offers or category prices.
+
+## Current production evidence
+
+- Production publication run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898)
+  successfully wrote 2 grocery and 8 technology national offers and verified
+  all 10 exact offers through the production API. This functionally confirms
+  the publisher's configured database is readable by the production API for
+  those writes; it does not independently identify Neon project/branch/database
+  labels.
+- The same run failed its fuel refresh with `ValueError: No usable fuel source`.
+  Fuelo approval and credentials were unset. The independent source-check run
+  [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had
+  successfully found 17 KARAI observations across 6 chains on 19 December.
+  The failed 20 December refresh did not publish new fuel observations.
+- The Kolkostruva daily import workflow is present on `p3-a-remediation` only;
+  there is no corresponding active workflow on `main`. Its importer upserts
+  by retailer/EKATTE/category and will not replace a newer observation with
+  an older archive, but production retention has not been demonstrated by a
+  successful scheduled import.
+- No current workflow evidence demonstrates the governmental-source fallback.
+- The Alpha preview Render service has auto-deploy disabled and its latest live
+  deploy is commit `28ec2a3`, which is 107 commits behind the current
+  `p3-a-remediation` head. Receipt migration `0011_receipt_categories`
+  is not deployed there.
 
 ## Current workflow observation
 
