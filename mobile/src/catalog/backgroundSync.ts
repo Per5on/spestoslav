@@ -16,7 +16,7 @@ if (enabled) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 40000);
     try {
-      const now = new Date();
+      const now = new Date(Date.now());
       const lastSuccess = await AsyncStorage.getItem(lastSuccessKey);
       if (!shouldRunDailySync(lastSuccess, now))
         return BackgroundTask.BackgroundTaskResult.Success;
