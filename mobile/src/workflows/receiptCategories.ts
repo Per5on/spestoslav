@@ -6,6 +6,6 @@ export function filterReceiptsByCategory<T extends CategorizedReceipt>(
   filter: ReceiptCategoryFilter,
 ): T[] {
   if (filter === "all") return receipts;
-  if (filter === "unclassified") return receipts.filter(receipt => !receipt.category_code);
+  if (filter === "unclassified") return receipts.filter(receipt => !["groceries", "fuel", "technology"].includes(receipt.category_code ?? ""));
   return receipts.filter(receipt => receipt.category_code === filter);
 }
