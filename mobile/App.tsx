@@ -349,15 +349,6 @@ function Main({ initialNotice, onErase }: {
     const filtered = group ? catalogue.products.filter(p => p.group_code === group) : catalogue.products;
     return prioritizePricedProducts(filtered, indicativePrices.products);
   }, [catalogue.products, group, appliedQuery, selectedProductId, searchIndex, indicativePrices.products]);
-  function refreshCatalogue() {
-    catalog.refresh();
-    setNotice("");
-    setQuery("");
-    setAppliedQuery("");
-    setSelectedProductId(undefined);
-    setSearchOpen(false);
-    setExpandedId(undefined);
-  }
   const groups = useMemo(() => {
     const available = new Set(catalogue.products.map(p => p.group_code).filter(
       (code): code is string => Boolean(code),
@@ -554,7 +545,7 @@ function Main({ initialNotice, onErase }: {
   const bodyHeader = (
     <View style={{ gap: 11 }}>
       {screen === "catalog" ? (
-        <CatalogToolbar onRefresh={refreshCatalogue} fuel={category === "fuel" ? fuel : undefined}
+        <CatalogToolbar fuel={category === "fuel" ? fuel : undefined}
           onFuel={setFuel}>
           {category !== "fuel" && (
             <Input
