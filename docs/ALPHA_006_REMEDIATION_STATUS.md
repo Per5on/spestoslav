@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest application/test revision:** `acc363a46fb49c8da2f0d341b82839b845c189cd` (Alpha.6 metadata, manual grocery batch, manual-only source policy and regression tests).  
+**Latest application/test revision:** `bf57ee7190ffd9dc84133cc967af03dd15a5818b` (ARM64-only Expo config guard and regression test).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -29,9 +29,9 @@ November/12 December next-actions as current. The approved visual reference is
 
 | Item | Exact evidence | Result |
 |---|---|---|
-| Previous ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully; 45,539,818 bytes and ARM64-only native libraries. This artifact predates the current metadata/manual-source updates; it is not the new signed preview. |
+| Previous ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully; 45,539,818 bytes and ARM64-only native libraries. This artifact predates current metadata/manual-source updates; it is not the new signed preview. |\n| Current ARM64 build check | [GitHub run 50650077180](https://github.com/Per5on/spestoslav/actions/runs/50650077180), run #56 | Building from the explicit ARM64-only Expo configuration; artifact/ABI verification pending. |
 | Backend regressions | [GitHub run 50649697725](https://github.com/Per5on/spestoslav/actions/runs/50649697725), commit `acc363a46fb49c8da2f0d341b82839b845c189cd` | Passed under SQLAlchemy 2.0 and 2.1, including manual-batch and manual-only workflow tests. |
-| Mobile verification | [GitHub run 50649697771](https://github.com/Per5on/spestoslav/actions/runs/50649697771), run #128 | Strict TypeScript and unit tests passed; Expo Android export and browser workflow are running. Previous full receipt browser verification passed in [run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098). |
+| Mobile verification | [GitHub run 50649697771](https://github.com/Per5on/spestoslav/actions/runs/50649697771), run #128 | Passed strict TypeScript, unit tests, Expo Android export and all browser suites. The follow-up run #130 validates the additional ARM64-only config guard. |
 | Receipt browser workflow | [GitHub run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098), run #102 | Passed receipt upload, OCR, item review, price submission, moderation and deletion. The prior failures were test-fixture/locator issues, not app behaviour. |
 
 ### Implemented in the current branch
@@ -51,7 +51,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### P0 — finish the preview candidate
 
-1. Close Mobile run #128 and resolve only failures supported by its logs.
+1. Close Mobile run #130 and resolve only failures supported by its logs.
 2. Keep the two-row grocery batch as a draft until its active product/retailer database
    matches are confirmed; do not publish without separate approval.
 3. Produce the signed ARM64 preview through the existing alpha-signing workflow and
@@ -129,4 +129,4 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 6. Next owner/engineering action
 
-Engineering owns the next action: close Mobile run #128, then finish the ARM64 signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
+Engineering owns the next action: close Mobile run #130 and Android build check #56, then finish the ARM64 signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
