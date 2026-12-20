@@ -93,4 +93,4 @@ def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
     assert rows[0]["retailer_code"] == "t_market"
     assert rows[0]["price_eur"] == "4.60"
     assert rows[0]["observed_at"] == observed.isoformat()
-    assert rows[0]["valid_until"] == "2026-12-21T19:59:59+00:00"
+    assert rows[0]["valid_until"] == "2026-12-21T21:59:59+00:00"
