@@ -35,15 +35,13 @@ with sync_playwright() as playwright:
             assert boxes[-1]["x"] + boxes[-1]["width"] <= page.viewport_size["width"]
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             return
-        expect(toolbar.get_by_role("button")).to_have_count(1)
+        expect(toolbar.get_by_role("button")).to_have_count(0)
         field = toolbar.get_by_role("textbox")
-        refresh = toolbar.get_by_role("button").last
-        first, last = field.bounding_box(), refresh.bounding_box()
+        first = field.bounding_box()
         bounds = toolbar.bounding_box()
-        assert abs((bounds["x"] + bounds["width"]) - (last["x"] + last["width"])) < 2
-        assert abs(first["y"] - last["y"]) < 2, (first, last)
-        assert first["x"] + first["width"] < last["x"], (first, last)
-        assert min(first["height"], last["height"]) >= 44, (first, last)
+        assert abs(first["x"] - bounds["x"]) < 2, (first, bounds)
+        assert first["width"] >= bounds["width"] - 4, (first, bounds)
+        assert first["height"] >= 44, first
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     geometry()
