@@ -16,6 +16,18 @@ assert.equal(androidVariant({ label: "10.9.1-hybrid" }), "hybrid");
 assert.equal(androidVariant({ label: "10.9.1" }), "standard");
 assert.equal(androidVariant({ label: "0.6.0-alpha.1", androidVariant: "hybrid" }), "hybrid");
 assert.equal(androidVariant({ label: "0.6.0-alpha.1", androidVariant: "arm64-only" }), "arm64-only");
+assert.equal(androidVariant(source), "arm64-only");
+const buildProperties = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === "expo-build-properties")[1];
+assert.deepEqual(buildProperties.android.buildArchs, ["arm64-v8a"]);
+let rejectedAbi;
+try {
+  execFileSync(process.execPath, ["-e", 'process.env.SPESTOVNIK_DRY_ANDROID_ABI = "armeabi-v7a"; require("./app.config.js")'], { cwd: path.resolve(__dirname, "..") });
+} catch (error) {
+  rejectedAbi = error;
+}
+assert(rejectedAbi, "ARM64-only metadata must reject a 32-bit ABI");
+assert.equal(rejectedAbi.status, 1);
+assert.match(String(rejectedAbi.stderr), /ARM64-only preview/);
 assert.throws(() => androidVariant({ label: "0.6.0-alpha.1", androidVariant: "unknown" }), /Invalid Android variant/);
 assert.equal(validLabel("0.6.0-beta.1"), true);
 assert.equal(validLabel("0.6.0-alpha.0"), false);
