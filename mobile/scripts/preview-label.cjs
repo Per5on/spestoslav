@@ -1,9 +1,9 @@
-const mixedAlpha = /^alpha[1-9]\\d*M$/;
-const prerelease = /^\\d+\\.\\d+\\.\\d+-(?:alpha|beta)\\.[1-9]\\d*$/;
+const mixedAlpha = /^alpha[1-9]\d*M$/;
+const prerelease = /^\d+\.\d+\.\d+-(?:alpha|beta)\.[1-9]\d*$/;
 
 function validLabel(label) {
   return typeof label === "string" &&
-    (/^\\d+(?:\\.\\d+){0,2}(?:-hybrid)?$/.test(label) || mixedAlpha.test(label) || prerelease.test(label));
+    (/^\d+(?:\.\d+){0,2}(?:-hybrid)?$/.test(label) || mixedAlpha.test(label) || prerelease.test(label));
 }
 
 function isMixedLabel(label) {
