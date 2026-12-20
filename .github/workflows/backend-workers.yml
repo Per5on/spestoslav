@@ -36,7 +36,7 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: python scripts/run_remote_receipt_worker.py --max-jobs 10
   fuelo:
-    if: vars.FUELO_COLLECTION_ENABLED == 'true'
+    if: false # Automated Fuelo collection is disabled; register prices manually.
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
