@@ -2,7 +2,7 @@ name: Mobile verification
 
 on:
   push:
-    branches: [main, preview/024-alpha5]
+    branches: [main, preview/024-alpha5, p3-a-remediation]
     paths: [mobile/**, backend/**, data/**, scripts/**, .github/workflows/mobile-tests.yml]
   pull_request:
     paths: [mobile/**, backend/**, data/**, scripts/**, .github/workflows/mobile-tests.yml]
