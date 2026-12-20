@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest branch revision:** `1b181a77116baacfb966047bf592db0cc177b1ca` (includes a daily diagnostic workflow fix; app/test code remains unchanged since `a1064eb7f2a3d266d335f6a9a0c185a70680ff72`)  
+**Latest branch revision:** `a1e36b348aca91a9054bd6356ea6a71c63cbd61f` (manual price intake added; automatic source collection disabled on this branch pending manual workflow validation).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -71,7 +71,7 @@ November/12 December next-actions as current. The approved visual reference is
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
 5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
-6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The comparison checker returns success when no comparable sample exists; this is correctly informational. The four-hour workflow already marks the diagnostic non-blocking. The daily workflow previously allowed checker/API errors to fail its job; branch commit `1b181a7` now adds `continue-on-error: true` to align it. Publication integrity checks remain blocking. No governmental-source fallback is demonstrated by current workflow evidence.
+6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The comparison checker returns success when no comparable sample exists; this is correctly informational. The four-hour workflow already marks the diagnostic non-blocking. The daily workflow was also corrected to make comparison diagnostics non-blocking. Following the source-use instruction, branch commits now disable scheduled automatic price-source checks, archive downloads, and automated price publication workflows; production/main is unchanged. Publication integrity checks remain blocking when the manual importer is explicitly used. No governmental-source fallback is demonstrated by current workflow evidence.
 
 ### P2 — separate product/data backlog
 
@@ -81,7 +81,7 @@ November/12 December next-actions as current. The approved visual reference is
    provenance, special-date exceptions, stale-data visibility and monthly refresh on the
    6th. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and
    [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
-9. **Broshura and other source onboarding.** Use a manual, account-based workflow: visit the provider, register/sign in where required, and paste the specific information made available to the account into a controlled import form/file. Do not scrape pages, automate browser extraction, crawl endpoints, or bulk-copy source databases. Store source URL, provider/account context, observation date/time, units, and any visible reuse conditions with each submitted batch. Validate and preview the pasted data before any database write. The existing Fuelo HTML parser and automatic external source collectors must be retired or bypassed for this workflow; replace them with a manual paste/import path. Do not assume registration alone authorizes automated reuse or redistribution.
+9. **Broshura and other source onboarding.** Manual intake is now implemented as `scripts/import_manual_prices.py` with schema template `data/manual-price-batch.example.json` and instructions in `docs/MANUAL_PRICE_ENTRY.md`. It accepts only pasted JSON observations, validates HTTPS provenance, timezone-aware observation/expiry, category-specific maximum validity (fuel 24h; grocery/technology 31d), duplicate rows, and active product/retailer category matching. It is dry-run by default; `--apply` requires the existing publisher DB URL and explicit category approvals. Automated scheduled source checks, Fuelo/KARAI collectors, Kolkostruva archive downloads, and price-publication workflows are disabled on `p3-a-remediation` until the manual path is validated. No production/main workflow or database was changed. The importer is awaiting CI validation; no manual price batch has been published.
 10. **Inventory reconciliation.** Issue #14 and the five-store PR #15 import remain a
     separate lane. Revalidate the candidate rows and current database baseline before any
     import; no shared/production import is authorized here.
@@ -93,9 +93,10 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### Source-use rule
 
-- Source acquisition is manual: visit, register/sign in, and paste permitted observations. No scraping or automated extraction from Fuelo, Broshura, or other provider sites.
-- Prefer provider-provided exports or APIs only when the provider explicitly makes them available and their terms permit the intended use.
-- Preserve provenance and observation timestamps. Never invent or extend validity to compensate for missing refreshes.
+- Source acquisition is manual: visit the provider page, read the displayed price, and enter the observation into a batch. Do not create provider profiles; the instruction is to register prices in Спестовник, not register accounts on source sites.
+- No scraping, automated extraction, crawling, undocumented API use, or bulk copying from Fuelo, Broshura, or other provider sites.
+- Preserve the exact source URL and observation/expiry timestamps. Never invent prices or extend validity to compensate for missing refreshes.
+- The manual importer is validation-only by default. Publishing requires explicit `--apply`, publisher DB configuration, and category approvals.
 
 ## 3. Approval boundaries
 
