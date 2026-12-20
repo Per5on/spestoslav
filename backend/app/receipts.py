@@ -49,6 +49,14 @@ Image.MAX_IMAGE_PIXELS = 20_000_000
 DEFAULT_DAILY_UPLOADS = 30
 
 
+def infer_receipt_category(db: Session, branch: StoreBranch | None) -> str | None:
+    """Snapshot the product category assigned to the selected retailer."""
+    if branch is None:
+        return None
+    retailer = db.get(Retailer, branch.retailer_code)
+    return retailer.category_code if retailer else None
+
+
 def daily_upload_limit():
     """Receipts one person may upload per rolling 24 hours (0 disables the cap)."""
     try:
@@ -229,9 +237,7 @@ def upload_receipt(
         )
     except (BotoCoreError, ClientError, OSError):
         raise HTTPException(503, "Receipt storage is unavailable") from None
-    category_code = None
-    if branch_id:
-        category_code = db.get(Retailer, branch.retailer_code).category_code
+    category_code = infer_receipt_category(db, branch if branch_id else None)
     scan = ReceiptScan(
         image_storage_key=key, branch_id=branch_id,
         category_code=category_code, status="UPLOADED"
