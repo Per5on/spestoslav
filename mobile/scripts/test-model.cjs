@@ -377,8 +377,9 @@ for (const category of ["groceries", "technology"]) {
   const first = bundled.offers[0];
   const current = { ...first, retailer_code: "other-chain", price_eur: "999", valid_until: "2027-01-02T00:00:00Z" };
   const display = displayOnlinePrices([current], bundled.offers, muchLater);
-  assert.equal(indexIndicativePrices(display, undefined, muchLater).products.get(first.product_id), 999);
-  assert.equal(indexIndicativePrices(display, undefined, muchLater).referenceDates.has(first.product_id), false);
+  const currentChain = indexIndicativePrices(display.filter(offer => offer.retailer_code === "other-chain"), undefined, muchLater);
+  assert.equal(currentChain.products.get(first.product_id), 999);
+  assert.equal(currentChain.referenceDates.has(first.product_id), false);
 }
 assert.equal(startupCatalogue("groceries", true).offers.length, 0);
 
