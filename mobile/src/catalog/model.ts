@@ -24,7 +24,7 @@ export type Store = {
   id: string;
   retailer_name: string;
   retailer_code?: string;
-  category_code?: "groceries" | "fuel" | "technology";
+  category_code?: string;
   branch_name?: string;
   address: string;
 };
