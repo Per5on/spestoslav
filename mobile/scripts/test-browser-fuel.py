@@ -54,7 +54,8 @@ async def trial(browser, locality, delay, legacy=False):
             timeout=10000,
         )
         if delay:
-            await expect(page.get_by_text("Последна цена", exact=False).first).to_be_visible()
+            # Current station prices do not carry the "last reference price" label.
+            await expect(page.get_by_text(PRICE, exact=True)).to_be_visible()
             await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         result = await page.evaluate("window.fuelResult")
         expected = (
