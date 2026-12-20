@@ -111,6 +111,30 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
         try:
             client = TestClient(app)
             assert client.get("/ready").status_code == 200
+            with sessions.begin() as db:
+                receipt_scan = ReceiptScan(
+                    image_storage_key="test/category-snapshot.png",
+                    branch_id=branch_id,
+                    category_code="fuel",
+                    status="NEEDS_REVIEW",
+                    extracted_text="DIESEL 1.83 EUR",
+                )
+                db.add(receipt_scan)
+                db.flush()
+                receipt_id = str(receipt_scan.id)
+                db.add(
+                    ReceiptJob(
+                        scan_id=receipt_scan.id,
+                        owner_subject="postgres-test-user",
+                    )
+                )
+            receipt_rows = client.get("/api/v1/receipts").json()
+            listed = next(row for row in receipt_rows if row["id"] == receipt_id)
+            assert listed["category_code"] == "fuel"
+            assert listed["branch_id"] == str(branch_id)
+            detail = client.get("/api/v1/receipts/" + receipt_id).json()
+            assert detail["category_code"] == "fuel"
+            assert detail["branch_id"] == str(branch_id)
             payload = {
                 "product_id": str(product_id),
                 "branch_id": str(branch_id),
