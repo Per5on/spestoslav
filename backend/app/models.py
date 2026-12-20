@@ -13,6 +13,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
 )
@@ -161,6 +162,49 @@ class StoreBranch(Base):
     source_id: Mapped[str | None] = mapped_column(String(100))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (Index("ix_branch_locality", "locality_id", "active"),)
+
+
+class BranchHoursSchedule(Base):
+    __tablename__ = "branch_hours_schedules"
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("store_branches.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VERIFIED")
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date)
+    parser_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class BranchWeeklyHours(Base):
+    __tablename__ = "branch_weekly_hours"
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("branch_hours_schedules.branch_id", ondelete="CASCADE"), primary_key=True
+    )
+    weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    opens_at: Mapped[datetime.time | None] = mapped_column(Time)
+    closes_at: Mapped[datetime.time | None] = mapped_column(Time)
+
+
+class BranchHoursException(Base):
+    __tablename__ = "branch_hours_exceptions"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("branch_hours_schedules.branch_id", ondelete="CASCADE"), nullable=False
+    )
+    exception_date: Mapped[date] = mapped_column(Date, nullable=False)
+    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    opens_at: Mapped[datetime.time | None] = mapped_column(Time)
+    closes_at: Mapped[datetime.time | None] = mapped_column(Time)
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("branch_id", "exception_date", name="uq_branch_hours_exception_date"),
+    )
 
 
 class PriceObservation(Base):
