@@ -376,11 +376,11 @@ function Main({ initialNotice, onErase }: {
     return catalogue.products.filter(p => matchesSearchText(searchIndex.get(p.id) ?? "", tokens));
   }, [catalogue.products, query, searchIndex, searchOpen]);
   useEffect(() => setSuggestionLimit(tabBatchSize), [query, category]);
-  function thumbnail(p: Product) {
+  function thumbnail(p: Product, compact = false) {
     const art = productArtwork(p.groceryAliases ? { ...p, name: p.groceryAliases[0] } : p);
     return <ProductThumbnail key={catalog.revision} id={p.id} name={displayName(p)}
       uri={p.image_url} representativeUri={art.code ? thumbnailUrls[art.code] : undefined}
-      fallback={art.source} symbolic={art.symbolic} />;
+      fallback={art.source} symbolic={art.symbolic} compact={compact} />;
   }
   const comparison = useMemo(() => {
     if (!expandedId || !locality || category === "fuel") return null;
@@ -498,7 +498,7 @@ function Main({ initialNotice, onErase }: {
       case "basket": {
         const { product: p, quantity } = item.value;
         return (
-          <View key={p.id} style={s.panel}>
+          <View key={p.id} testID="basket-item" style={[s.panel, { padding: 8, gap: 6, borderRadius: 11 }]}>
             <View
               style={{
                 flexDirection: "row",
@@ -506,9 +506,9 @@ function Main({ initialNotice, onErase }: {
                 gap: 12,
               }}
             >
-              {(p.category_code === "groceries" || p.category_code === "technology") && thumbnail(p)}
-              <View style={{ flex: 1, gap: 5 }}>
-                <Text style={s.productName}>{displayName(p)}</Text>
+              {(p.category_code === "groceries" || p.category_code === "technology") && thumbnail(p, true)}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text numberOfLines={2} style={[s.productName, { fontSize: 14, lineHeight: 17 }]}>{displayName(p)}</Text>
                 {p.is_demo && (
                   <Text style={s.meta}>{t("demoProduct")}</Text>
                 )}
@@ -517,20 +517,23 @@ function Main({ initialNotice, onErase }: {
             <View style={s.row}>
               <Button
                 label="−"
+                compact
                 onPress={() => change(p, -1)}
               />
               <Text
                 accessibilityLabel={`${t("quantity")} ${quantity}`}
-                style={s.price}
+                style={[s.price, { fontSize: 16 }]}
               >
                 {quantity}
               </Text>
               <Button
                 label="+"
+                compact
                 onPress={() => change(p, 1)}
               />
               <Button
                 label={t("remove")}
+                compact
                 onPress={() => {
                   setBasket((items) =>
                     items.filter((i) => i.product.id !== p.id),
