@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest application revision:** `0c210a2f9d24bb8ffce35c865a7171eab5c44678` (single-line price dates, retailer marks in grocery/technology comparisons, fuel-logo display in chain and station views, working-hours menu entry, unified header actions).  
+**Latest application revision:** `5556653111ee36f75438ee1b906d50a3a239546b` (mobile-safe brand marks with immediate local monogram fallback for fuel, grocery and technology; remote logos overlay only after successful load).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -30,9 +30,9 @@ November/12 December next-actions as current. The approved visual reference is
 | Item | Exact evidence | Result |
 |---|---|---|
 | Previous ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully; 45,539,818 bytes and ARM64-only native libraries. This artifact predates current metadata/manual-source updates; it is not the new signed preview. |\n| Current ARM64 build check | [GitHub run 50650077180](https://github.com/Per5on/spestoslav/actions/runs/50650077180), run #56 | Previous unsigned verification build passed assembly and ARM64-only native-library checks; it is not the signed preview. |
-| Current versioned ARM64 APK | [GitHub run 50653634018](https://github.com/Per5on/spestoslav/actions/runs/50653634018), run #65 | Building from the final UI changes with artifact name `spestovnik-0.6.0-alpha.6-arm64-v8a`; assembly/ABI verification and upload pending. |
+| Previous versioned ARM64 APK | [GitHub run 50653634018](https://github.com/Per5on/spestoslav/actions/runs/50653634018), run #65 | Built successfully, but predates the mobile-safe brand-mark fallback and must not be used to judge the logo fix. |\n| Current versioned ARM64 APK | [GitHub run 50655051424](https://github.com/Per5on/spestoslav/actions/runs/50655051424), run #69 | Building commit `5556653111ee36f75438ee1b906d50a3a239546b`; artifact name `spestovnik-0.6.0-alpha.6-arm64-v8a`; assembly/ABI verification and upload pending. |
 | Backend regressions | [GitHub run 50649697725](https://github.com/Per5on/spestoslav/actions/runs/50649697725), commit `acc363a46fb49c8da2f0d341b82839b845c189cd` | Passed under SQLAlchemy 2.0 and 2.1, including manual-batch and manual-only workflow tests. |
-| Mobile verification | [GitHub run 50653551454](https://github.com/Per5on/spestoslav/actions/runs/50653551454), run #140 | Passed strict TypeScript, unit tests, Expo Android export and all browser regression suites on the retailer-logo-adjusted application commit. |
+| Mobile verification | [GitHub run 50655177825](https://github.com/Per5on/spestoslav/actions/runs/50655177825), run #146 | Strict TypeScript, unit tests and Expo Android export passed; browser regression is testing brand-mark fallbacks with remote logo requests blocked. |
 | Receipt browser workflow | [GitHub run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098), run #102 | Passed receipt upload, OCR, item review, price submission, moderation and deletion. The prior failures were test-fixture/locator issues, not app behaviour. |
 
 ### Implemented in the current branch
@@ -57,7 +57,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### P0 — finish the preview candidate
 
-1. Mobile run #140 is closed successfully on application commit `0c210a2f9d24bb8ffce35c865a7171eab5c44678`; strict typecheck, unit tests, Expo export and browser regression all passed.
+1. Mobile run #146 is verifying the mobile-safe brand marks. Strict typecheck, unit tests and Expo Android export have passed; browser regressions are still running.
 2. Keep the two-row grocery batch as a draft until its active product/retailer database
    matches are confirmed; do not publish without separate approval.
 3. Produce the signed ARM64 preview through the existing alpha-signing workflow and
@@ -135,4 +135,4 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 6. Next owner/engineering action
 
-Engineering owns the next action: close Mobile run #130 and Android build check #56, then finish the ARM64 signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
+Engineering owns the next action: close Mobile run #146 and Android build run #69, inspect the brand-mark regression evidence, then finish the separately approval-gated signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
