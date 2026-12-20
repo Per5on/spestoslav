@@ -4,7 +4,7 @@
 **Branch reviewed:** originally `preview/024-alpha5`; current implementation rechecked on `p3-a-remediation`  
 **Prepared:** 2026-12-16  
 **Scope:** Price synchronization, app-open refresh, and retailer working hours  
-**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers four official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. Monthly review automation and broader source coverage remain open.
+**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers four official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. A monthly offline source-freshness report is scheduled for the 6th in `Europe/Sofia`; it does not scrape or write to a database. The schedule becomes active only if this workflow reaches the default branch. Broader source coverage and actual monthly manual verification remain open.
 
 **Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B is implemented. P3-C data/API and P3-E UI are implemented on the branch; P3-D has an initial manually transcribed source batch and still needs coverage expansion and monthly review automation.
 
@@ -168,7 +168,7 @@ Do not infer missing hours from another branch, another chain, a general chain d
 
 ### P3-D — Monthly official-hours collection on the 6th
 
-**Status: partially prepared.** Manual source transcription is implemented; scheduled monthly review and broader coverage remain open.
+**Status: partially prepared.** Manual source transcription and an offline monthly freshness-report workflow are implemented; actual manual source rechecking, broader coverage and the default-branch activation remain open.
 
 **Remaining proposal**
 
@@ -190,7 +190,7 @@ Do not infer missing hours from another branch, another chain, a general chain d
 
 **Important limitation**
 
-The monthly schedule is a refresh attempt, not a guarantee that every retailer publishes updated data monthly. Some official pages may only expose a locator interface, load data dynamically, or publish temporary holiday hours separately. Those cases require source-specific handling and explicit coverage reporting.
+The monthly schedule currently generates a source-freshness review report only. It does not fetch retailer pages, scrape data, or update database rows. A person must manually revisit the official source pages, transcribe changed hours and approve the batch. The workflow schedule runs only from the repository default branch; this branch-only workflow will not execute on its cron until an approved merge. Some official pages may only expose a locator interface, load data dynamically, or publish temporary holiday hours separately. Those cases require source-specific handling and explicit coverage reporting.
 
 ### P3-E — Working-hours entry in the three-dot menu
 
@@ -386,3 +386,5 @@ Official source pages manually reviewed on 20 December 2026:
 No site scraping or automated source extraction was used. Source review was manual. The branch directory snapshot is used only to match the manually reviewed official branch identity; it is not treated as an hours source.
 
 **Remaining before app data appears:** run backend/mobile verification, review the dry-run branch matches against the preview database, obtain explicit approval for preview migration and import, then deploy the preview API. Do not merge or touch production as part of this task.
+
+Monthly review is intentionally a manual verification reminder, not an automated collector. This preserves the owner's no-scraping rule.
