@@ -385,8 +385,8 @@ Official source pages manually reviewed on 20 December 2026:
 - METRO Велико Търново: https://www.metro.bg/magazini/veliko-tarnovo
 - Technomarket Велико Търново: https://www.technomarket.bg/magazini/veliko-tyrnovo
 
-No site scraping or automated source extraction was used. Source review was manual. The branch directory snapshot is used only to match the manually reviewed official branch identity; it is not treated as an hours source.
+Read-only preview DB identity validation returned exactly one active branch match for each of the seven records. The three working-hours tables are still absent from preview; no migration or import was applied. No site scraping or automated source extraction was used. Source review was manual. The branch directory snapshot is used only to match the manually reviewed official branch identity; it is not treated as an hours source.
 
-**Remaining before app data appears:** run backend/mobile verification, review the dry-run branch matches against the preview database, obtain explicit approval for preview migration and import, then deploy the preview API. Do not merge or touch production as part of this task.
+**Remaining before app data appears:** mobile browser regression must finish; then obtain explicit approval for the additive preview migration and the seven-record import, and deploy the preview API. Do not merge or touch production as part of this task.
 
 Monthly review is intentionally a manual verification reminder, not an automated collector. This preserves the owner's no-scraping rule.
