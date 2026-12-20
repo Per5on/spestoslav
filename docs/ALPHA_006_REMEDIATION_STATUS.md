@@ -46,10 +46,7 @@ November/12 December next-actions as current. The approved visual reference is
 - Alpha.6 layout refinements, persistent category groups, removal of the obsolete manual
   catalogue refresh control, and receipt category filter selection styling are present.
 - Physical Android acceptance of the Alpha.6 ARM64 APK is **verified by user confirmation** (20 December 2026). This closes the physical-device acceptance task; device model, OS version and individual test observations were not separately recorded in this handoff.
-- The three-dot menu now includes `Работно време` in all supported languages. The destination
-  clearly states that verified hours are not yet available; no opening times are fabricated.
-  The branch-hours data/API and verified schedule display remain open under
-  [issue #45](https://github.com/Per5on/spestoslav/issues/45).
+- The three-dot menu now opens a working-hours screen in all supported languages. Branch-level schema, read-only API and mobile display are implemented on the branch. A manual official-source batch covers four weekly schedules and holiday exceptions for two Велико Търново branches; Lidl's ordinary schedule remains unpublished. Migration and import are not yet applied to preview or production. See [issue #45](https://github.com/Per5on/spestoslav/issues/45).
 - Product and fuel `Последна цена - DD.MM.YYYY` metadata is constrained to one line.
   Fuel-station logo matching recognizes Bulgarian and Latin retailer names and retailer codes.
   The basket and three-dot actions now share the same 44 px rounded header control styling.
@@ -76,11 +73,7 @@ November/12 December next-actions as current. The approved visual reference is
 ### P2 — separate product/data backlog
 
 7. **Physical Android acceptance — VERIFIED.** User confirmed Alpha.6 ARM64 physical-device acceptance on 20 December 2026. No further device acceptance action is pending. The device model, Android version and detailed observations were not separately recorded; retain this limitation in release evidence.
-8. **Retailer working hours.** The `Работно време` menu entry is now present, but currently
-   shows an explicit not-yet-available message. Implement the branch-hours experience from
-   official sources, with provenance, special-date exceptions, stale-data visibility and
-   monthly refresh on the 6th. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and
-   [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
+8. **Retailer working hours.** Branch-hours schema, read-only API, mobile screen and safe manual importer are implemented on the branch. Four official weekly schedules and holiday-only data for Lidl are prepared for Велико Търново. Backend/mobile verification, preview DB dry-run, explicit approval for preview migration/import, broader source coverage and monthly review automation remain open. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
 9. **Manual price intake.** `scripts/import_manual_prices.py` supports groceries, technology and fuel. Sources may be Broshura or official retailer pages; prices are transcribed manually, never scraped. The importer validates HTTPS provenance, timezone-aware observation/expiry, category-specific validity, duplicate rows and active product/retailer matching. It is dry-run by default; `--apply` requires the publisher DB URL and explicit category approvals. The current grocery draft `data/manual-price-batch-2026-12-20.json` contains two T MARKET no-card prices: сирене „Дунавия“ 400 g (€4.60) and кисело мляко OLYMPUS 3.6% 400 g (€0.87), both from the brochure valid through 21 December. The catalogue UUIDs derive from source product codes 332027 and 881873. The batch is not published; active production database matching remains pending.
 10. **Inventory reconciliation.** Issue #14 and the five-store PR #15 import remain a
     separate lane. Revalidate the candidate rows and current database baseline before any
