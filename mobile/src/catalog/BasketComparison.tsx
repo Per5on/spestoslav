@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
+import { BrandMark } from "./BrandMark";
 import { Button } from "../Action";
 import { Text, useUI } from "../ui";
 import type { ProductComparison } from "./productComparison";
@@ -27,27 +28,19 @@ function OfferRow({ row, prices, units }: {
 }) {
   const { t, styles: s, color, dark } = useUI();
   const [open, setOpen] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
   // One product needs no fold: the category label already names it.
   const variants = row.variants && row.variants.length > 1 ? row.variants : undefined;
   return (
     <View testID="product-offer" style={[s.panel, row.lowest && { borderColor: color("#267133") }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
-          {retailerDomains[row.retailerCode] && !logoFailed ? (
-            <Image
-              source={{ uri: `https://www.google.com/s2/favicons?domain=${retailerDomains[row.retailerCode]}&sz=128` }}
-              style={{ width: 40, height: 40 }}
-              resizeMode="contain"
-              accessibilityLabel={`${row.retailerName} logo`}
-              onError={() => setLogoFailed(true)}
-            />
-          ) : (
-            <Text style={{ color: merchantInk(row.retailerCode, dark), fontWeight: "800", fontSize: 13 }}>
-              {row.retailerName.slice(0, 3).toLocaleUpperCase()}
-            </Text>
-          )}
-        </View>
+        <BrandMark
+          name={row.retailerName}
+          code={row.retailerCode}
+          uri={retailerDomains[row.retailerCode]
+            ? `https://www.google.com/s2/favicons?domain=${retailerDomains[row.retailerCode]}&sz=128`
+            : undefined}
+          size={48}
+        />
         <View style={{ flex: 1, gap: 5 }}>
           <View style={s.headingRow}>
             <View style={{ flex: 1, gap: 3 }}>
