@@ -70,14 +70,8 @@ November/12 December next-actions as current. The approved visual reference is
    committed but are not deployed to `spestoslav-api-alpha`. The Render preview service
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
-5. **Verify publication database target consistency.** Privately verify that Render
-   `DATABASE_URL` and GitHub `PRICE_PUBLISH_DATABASE_URL` resolve to the intended Neon
-   project, branch, database (`bgprices`) and role, and that publisher writes are visible
-   through the API. Do not copy connection strings or secret values into chat or docs.
-6. **Verify price retention/fallback.** Confirm the latest still-valid Kolkostruva/brochure
-   batch remains available until replaced, dates and expiry are respected, and the
-   governmental source remains a usable alternative. A missing live retailer comparison
-   is diagnostic only; it must not suppress otherwise valid single-source prices.
+5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
+6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The current comparison checker still exits non-zero when no two-retailer match exists (groceries: 2 active offers, 0 comparable products/localities in run #50). The branch workflow also does not mark this diagnostic non-blocking. The governmental-source fallback has not been demonstrated by current workflow evidence. Do not treat comparison absence as grounds to delete or suppress otherwise valid prices.
 
 ### P2 — separate product/data backlog
 
