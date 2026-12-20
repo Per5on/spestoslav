@@ -30,7 +30,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .auth import current_user
 from .db import get_db
-from .models import StoreBranch
+from .models import StoreBranch, Retailer
 from .request_limits import request_limits
 from .marketplace import ReceiptScan, ReceiptItem
 from .workflows import ReceiptJob
@@ -229,7 +229,13 @@ def upload_receipt(
         )
     except (BotoCoreError, ClientError, OSError):
         raise HTTPException(503, "Receipt storage is unavailable") from None
-    scan = ReceiptScan(image_storage_key=key, branch_id=branch_id, status="UPLOADED")
+    category_code = None
+    if branch_id:
+        category_code = db.get(Retailer, branch.retailer_code).category_code
+    scan = ReceiptScan(
+        image_storage_key=key, branch_id=branch_id,
+        category_code=category_code, status="UPLOADED"
+    )
     commit_started = False
     try:
         db.add(scan)
@@ -303,6 +309,7 @@ def own_receipts(
             "status": scan.status,
             "created_at": scan.created_at,
             "branch_id": str(scan.branch_id) if scan.branch_id else None,
+            "category_code": scan.category_code,
         }
         for scan in rows
     ]
@@ -391,6 +398,7 @@ def receipt(
         "id": str(scan.id),
         "status": scan.status,
         "branch_id": str(scan.branch_id) if scan.branch_id else None,
+        "category_code": scan.category_code,
         "error": job.error,
         "extracted_text": scan.extracted_text,
         "items": [
