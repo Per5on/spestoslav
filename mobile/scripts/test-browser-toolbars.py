@@ -197,7 +197,7 @@ with sync_playwright() as playwright:
     startup.evaluate("window.finishThemeRead()")
     expect(header).to_have_css("background-color", "rgb(2, 47, 64)")
     expect(startup.get_by_test_id("location-search").locator("..")).to_have_css(
-        "background-color", "rgb(255, 255, 255)"
+        "background-color", "rgb(22, 30, 26)"
     )
     assert not errors, errors
     browser.close()
