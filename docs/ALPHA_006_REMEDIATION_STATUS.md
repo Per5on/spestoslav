@@ -21,16 +21,15 @@ November/12 December next-actions as current. The approved visual reference is
   `androidVariant: arm64-only`.
 - `mobile/package.json` and lockfile root version are `0.6.0-alpha.6`.
 - Android package: `bg.spestoslav.alpha`; minimum Android SDK: 29.
-- Current APK workflow explicitly builds and verifies **ARM64 only**. The preview
-  metadata still says `androidVariant: hybrid`, which normally denotes both ARM ABIs
-  in the metadata helper. This is a packaging-metadata inconsistency to resolve before
-  the next numbered build; do not describe the current APK as hybrid.
+- The APK workflow and preview metadata both specify **ARM64 only**. The metadata
+  helper and unit tests explicitly support `arm64-only`. The last APK artifact predates
+  this metadata correction and is not the current signed preview.
 
 ### Verified artifacts and checks
 
 | Item | Exact evidence | Result |
 |---|---|---|
-| ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully from the Alpha.6 app source. APK size 45,539,818 bytes. All native libraries are under `arm64-v8a`; no ARMv7 libraries. SHA-256: `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`. |
+| Previous ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully; 45,539,818 bytes and ARM64-only native libraries. This artifact predates the current metadata/manual-source updates; it is not the new signed preview. |
 | Backend regressions | [GitHub run 50649697725](https://github.com/Per5on/spestoslav/actions/runs/50649697725), commit `acc363a46fb49c8da2f0d341b82839b845c189cd` | Passed under SQLAlchemy 2.0 and 2.1, including manual-batch and manual-only workflow tests. |
 | Mobile verification | [GitHub run 50649697771](https://github.com/Per5on/spestoslav/actions/runs/50649697771), run #128 | Strict TypeScript and unit tests passed; Expo Android export and browser workflow are running. Previous full receipt browser verification passed in [run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098). |
 | Receipt browser workflow | [GitHub run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098), run #102 | Passed receipt upload, OCR, item review, price submission, moderation and deletion. The prior failures were test-fixture/locator issues, not app behaviour. |
