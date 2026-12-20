@@ -39,7 +39,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='SIM Олио 1 L',exact=True).click()
  expect(comparison.get_by_test_id("product-offer")).to_have_count(2)
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
- page.get_by_role('menuitem',name='Списък за пазаруване',exact=True).click()
+ page.get_by_role('button',name='Списък за пазаруване: 2',exact=True).click()
  expect(comparison).to_have_count(0)
  totals=page.get_by_role('button',name='Сравни цените',exact=True)
  totals.click()
