@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
     assert location_box["width"] >= 320
     assert location_box["x"] >= 0
     assert location_box["x"] + location_box["width"] <= page.viewport_size["width"]
-    assert location_field.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
+    assert location_field.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(22, 30, 26)"
     location = location_input.bounding_box()
     assert location["y"] + location["height"] < tabs.first.bounding_box()["y"]
     assert tabs.first.bounding_box()["height"] <= 57
