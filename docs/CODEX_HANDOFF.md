@@ -1,3 +1,16 @@
+# Current continuation — Alpha.6 Preview 025
+
+**Read first:** [Alpha.6 remediation status and consolidated task list](ALPHA_006_REMEDIATION_STATUS.md).
+The active branch is `p3-a-remediation`; current head at this checkpoint is
+`9380630a652cf3dbb9a77ae60966e3213289ae28`. The app candidate is
+`0.6.0-alpha.6`, sequence `025`.
+
+The Preview007 and alpha2M handoff material below is historical evidence.
+Do not resume its old branches, next-actions, build instructions or release gates
+as current work. Preserve it for audit and numbered-artifact history.
+
+---
+
 ## Latest verified artifact — Preview007
 
 - App/runtime source `5a1abb0a76ecc41da4c46c00f49dc3c5e22778e0`; backend CI44149787804 and Android44149787807 passed. Final native log explicitly confirms decoded Food/Technology images and five fuel choices, ordered tabs, shared location, camera permission denial/preview, synthetic barcode-image decoding, language/About metadata. No fatal app exception asserted. This is not three complete release passes.
