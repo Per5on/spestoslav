@@ -68,7 +68,7 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
 
 export function groceryBranchOffers(rows: Price[], stores: Store[], online: ComparableOffer[], now = Date.now()): ComparableOffer[] {
   const branches = new Map(stores.map(store => [store.id, store]));
-  const currentOnline = new Set(online.filter(row => !row.reference_date && Date.parse(row.valid_until) > now)
+  const currentOnline = new Set(online.filter(row => !(row.observed_at ?? row.reference_date) && Date.parse(row.valid_until) > now)
     .map(row => JSON.stringify([row.retailer_code, row.product_id])));
   const local = rows.flatMap((row): ComparableOffer[] => {
     if (row.source !== "KZP_OPEN_ARCHIVE" || !row.expires_at ||
@@ -90,7 +90,7 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
   for (const row of offers) {
     const price = Number(row.price_eur);
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || (!row.reference_date && !(Date.parse(row.valid_until) > now))) continue;
+        !Number.isFinite(price) || price <= 0 || (!(row.observed_at ?? row.reference_date) && !(Date.parse(row.valid_until) > now))) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
