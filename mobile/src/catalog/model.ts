@@ -62,7 +62,7 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
     const expiry = row.expires_at ?? "9999-12-31T00:00:00Z";
     if (!(Date.parse(expiry) > now)) return [];
     return [{ product_id: row.product_id, retailer_code: "moyat_magazin", price_eur: String(row.price_eur),
-      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH" }];
+      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH", reference_date: row.verified_at }];
   });
 }
 
@@ -78,7 +78,7 @@ export function groceryBranchOffers(rows: Price[], stores: Store[], online: Comp
     if (!branch?.retailer_code || branch.retailer_code === "moyat_magazin" ||
         currentOnline.has(JSON.stringify([branch.retailer_code, row.product_id]))) return [];
     return [{ product_id: row.product_id, retailer_code: branch.retailer_code, price_eur: String(row.price_eur),
-      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address }];
+      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address, reference_date: row.verified_at }];
   });
   return [...moyatMagazinOffers(rows, stores, now), ...local];
 }
@@ -95,8 +95,9 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousMaximum = previous?.price_scope === "PROMOTIONAL_MAXIMUM";
-    const reference = Boolean(row.reference_date);
-    const previousReference = Boolean(previous?.reference_date);
+    const updatedDate = row.observed_at ?? row.reference_date;
+    const reference = Boolean(updatedDate);
+    const previousReference = Boolean(previous?.observed_at ?? previous?.reference_date);
     if (!previous || (previousReference !== reference ? !reference :
       (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur)))) {
       chain.set(row.product_id, row);
@@ -110,11 +111,12 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
     const previous = products.get(id) ?? Infinity;
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousReference = referenceDates.has(id);
-    const reference = Boolean(row.reference_date);
+    const updatedDate = row.observed_at ?? row.reference_date;
+    const reference = Boolean(updatedDate);
     if (!products.has(id) || (previousReference !== reference ? !reference :
       price < previous || (price === previous && !maximum))) {
       products.set(id, price);
-      if (row.reference_date) referenceDates.set(id, row.reference_date);
+      if (updatedDate) referenceDates.set(id, updatedDate);
       else referenceDates.delete(id);
       if (maximum) promotionalMaxima.add(id);
       else promotionalMaxima.delete(id);
