@@ -10,9 +10,10 @@ type Props = {
   representativeUri?: string;
   fallback: ImageSourcePropType;
   symbolic: boolean;
+  compact?: boolean;
 };
 
-export function ProductThumbnail({ id, name, uri, representativeUri, fallback, symbolic }: Props) {
+export function ProductThumbnail({ id, name, uri, representativeUri, fallback, symbolic, compact = false }: Props) {
   const { styles: s, t } = useUI();
   const [failed, setFailed] = useState<string[]>([]);
   const url = [uri, representativeUri].find(candidate => candidate && !failed.includes(candidate));
@@ -32,6 +33,7 @@ export function ProductThumbnail({ id, name, uri, representativeUri, fallback, s
   }, [url]);
 
   const remote = resolved && resolved.url === url ? resolved : undefined;
+  const photoStyle = compact ? { width: 54, height: 54, borderRadius: 7 } : s.photo;
   const remoteLoaded = Boolean(remote && loadedPath === remote.path);
   const source = remoteLoaded && remote ? { uri: remote.path } : fallback;
   const photoName = (remoteLoaded && remote?.url === uri) || (id.startsWith("demo-") && !symbolic)
@@ -54,11 +56,11 @@ export function ProductThumbnail({ id, name, uri, representativeUri, fallback, s
         testID={`thumbnail-${fallbackLoaded || remoteLoaded ? "loaded" : "loading"}-${id}`}
         onPress={() => setEnlarged(true)}>
         <Image accessibilityLabel={photoName} aria-hidden={remoteLoaded}
-          source={fallback} style={[s.photo, remoteLoaded && { opacity: 0 }]}
+          source={fallback} style={[photoStyle, remoteLoaded && { opacity: 0 }]}
           resizeMode="contain" onLoad={() => setFallbackLoaded(true)} />
         {remote && <Image key={remote.path} accessibilityLabel={photoName} aria-hidden={!remoteLoaded}
           source={{ uri: remote.path }}
-          style={[s.photo, StyleSheet.absoluteFillObject, { opacity: remoteLoaded ? 1 : 0 }]}
+          style={[StyleSheet.absoluteFillObject, photoStyle, { opacity: remoteLoaded ? 1 : 0 }]}
           resizeMode="contain" onLoad={() => setLoadedPath(remote.path)} onError={handleError} />}
       </Pressable>
       {enlarged && (
