@@ -12,7 +12,7 @@ def upgrade():
     op.execute(
         """
         ALTER TABLE receipt_scans
-            ADD COLUMN category_code VARCHAR(64)
+            ADD COLUMN category_code VARCHAR(40)
             REFERENCES product_categories(code) ON DELETE SET NULL
         """
     )
