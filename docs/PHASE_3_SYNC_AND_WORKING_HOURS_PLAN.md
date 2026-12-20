@@ -4,7 +4,7 @@
 **Branch reviewed:** originally `preview/024-alpha5`; current implementation rechecked on `p3-a-remediation`  
 **Prepared:** 2026-12-16  
 **Scope:** Price synchronization, app-open refresh, and retailer working hours  
-**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers seven official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. A monthly offline source-freshness report is scheduled for the 6th in `Europe/Sofia`; it does not scrape or write to a database. The schedule becomes active only if this workflow reaches the default branch. Broader source coverage and actual monthly manual verification remain open.
+**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers six official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. A monthly offline source-freshness report is scheduled for the 6th in `Europe/Sofia`; it does not scrape or write to a database. The schedule becomes active only if this workflow reaches the default branch. Broader source coverage and actual monthly manual verification remain open.
 
 **Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B is implemented. P3-C data/API and P3-E UI are implemented on the branch; P3-D has an initial manually transcribed source batch and still needs coverage expansion and monthly review automation.
 
@@ -371,7 +371,7 @@ The following branch-only files now implement the first working-hours vertical s
 - `backend/migrations/versions/0012_branch_working_hours.py` adds branch-level source metadata, seven-day weekly schedules and date-specific exceptions. It is additive and cascades only when a branch is deleted; no migration has been applied to a live database.
 - `backend/app/models.py` and `backend/app/main.py` expose the schema and `GET /api/v1/working-hours?locality_id=...`. Missing hours are returned as `NOT_PUBLISHED`; schedules older than 45 days are presented as `STALE`. The API returns upcoming exceptions in the Europe/Sofia date window.
 - `mobile/src/catalog/WorkingHoursScreen.tsx` replaces the empty placeholder with branch cards, weekly hours, date exceptions, freshness state and official-source links. All screen strings are translated in the four supported app languages.
-- `data/working-hours/manual-verified-2026-12-20.json` contains seven official weekly schedules (Kaufland, ЗОРА, Ardes, Technopolis, METRO, Technomarket and Shell) and holiday exceptions for ЗОРА, METRO and Lidl. Lidl's ordinary weekly schedule remains explicitly unpublished. The preview directory has 32 active branches in Велико Търново; eight branch identities now have a manually verified record (seven weekly schedules and one holiday-only record).
+- `data/working-hours/manual-verified-2026-12-20.json` contains six official weekly schedules (Kaufland, ЗОРА, Ardes, Technopolis, METRO and Technomarket) and holiday exceptions for ЗОРА, METRO and Lidl. Lidl's ordinary weekly schedule remains explicitly unpublished. The preview directory has 32 active branches in Велико Търново; seven branch identities now have a manually verified record (six weekly schedules and one holiday-only record).
 - `scripts/import_working_hours.py` matches exact retailer/locality/address identities. It is read-only by default; writes require `--apply` and `WORKING_HOURS_IMPORT_APPROVED=YES`. No import has been applied.
 - `backend/tests/test_working_hours.py` covers API serialization, unpublished branches, schema shape and source-batch validation.
 
@@ -384,7 +384,6 @@ Official source pages manually reviewed on 20 December 2026:
 - Technopolis Велико Търново: https://www.technopolis.bg/stores
 - METRO Велико Търново: https://www.metro.bg/magazini/veliko-tarnovo
 - Technomarket Велико Търново: https://www.technomarket.bg/magazini/veliko-tyrnovo
-- Shell 3031 Велико Търново (forecourt hours): https://find.shell.com/bg/fuel/10032154-3031-veliko-tarnovo/bg_BG
 
 No site scraping or automated source extraction was used. Source review was manual. The branch directory snapshot is used only to match the manually reviewed official branch identity; it is not treated as an hours source.
 
