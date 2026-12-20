@@ -45,7 +45,7 @@ with sync_playwright() as p:
     expect(location).to_have_value("СОФИЯ")
     for tab in ("Техника", "Горива", "Храни"):
         page.get_by_role("tab", name=tab, exact=True).click()
-        expect(location).to_have_value("София")
+        expect(location).to_have_value("СОФИЯ")
     expect(location).to_have_count(1)
     proof["one_shared_location_field_searches_after_two_characters"] = True
     proof["transient_location_failure_recovers_without_manual_retry"] = True
