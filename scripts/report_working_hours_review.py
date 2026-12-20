@@ -9,11 +9,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BATCH = ROOT / "data/working-hours/manual-verified-2026-12-20.json"
+BATCH_DIR = ROOT / "data/working-hours"
+
+
+def latest_batch() -> Path:
+    batches = sorted(BATCH_DIR.glob("manual-verified-*.json"))
+    if not batches:
+        raise FileNotFoundError("No manually verified working-hours batches found")
+    return batches[-1]
 
 
 def main() -> int:
-    payload = json.loads(BATCH.read_text(encoding="utf-8"))
+    batch = latest_batch()
+    payload = json.loads(batch.read_text(encoding="utf-8"))
     checked_at = datetime.fromisoformat(payload["checked_at"].replace("Z", "+00:00"))
     if checked_at.tzinfo is None:
         raise ValueError("Hours source batch must have a timezone-aware checked_at")
