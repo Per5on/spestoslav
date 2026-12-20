@@ -23,10 +23,12 @@ type Summary = {
   status: string;
   created_at: string;
   branch_id: string | null;
+  category_code: "groceries" | "fuel" | "technology" | null;
 };
 type Receipt = {
   id: string;
   branch_id: string | null;
+  category_code: "groceries" | "fuel" | "technology" | null;
   status: string;
   extracted_text: string | null;
   items: {
@@ -46,12 +48,15 @@ export function ReceiptsScreen({
   const session = useSession(),
     { t, styles: s } = useUI();
   const catalogue = useCatalog("groceries", localityId, false, { active: !!session.user, includePrices: false });
-  const stores = catalogue.stores;
+  const fuelCatalogue = useCatalog("fuel", localityId, false, { active: !!session.user, includePrices: false });
+  const technologyCatalogue = useCatalog("technology", localityId, false, { active: !!session.user, includePrices: false });
+  const stores = [...catalogue.stores, ...fuelCatalogue.stores, ...technologyCatalogue.stores];
   const guest = session.ready && !session.user && Platform.OS !== "web";
   const [files, setFiles] = useState<string[]>([]);
   const [opened, setOpened] = useState<string>();
   const [rows, setRows] = useState<Summary[]>([]),
     [selected, setSelected] = useState<Receipt | null>(null),
+    [categoryFilter, setCategoryFilter] = useState<"all" | "groceries" | "fuel" | "technology" | "unclassified">("all"),
     [draft, setDraft] = useState<ImagePicker.ImagePickerAsset | null>(null),
     [branch, setBranch] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
@@ -112,6 +117,7 @@ export function ReceiptsScreen({
   }
   useEffect(() => {
     setRows([]);
+    setCategoryFilter("all");
     setSelected(null);
     setSubmittedReceipt(null);
     discard();
@@ -368,7 +374,7 @@ export function ReceiptsScreen({
                 onPress={() => setBranch(store.id)}
               >
                 <Text>
-                  {store.retailer_name} · {store.address}
+                  {t(store.category_code ?? "food")} · {store.retailer_name} · {store.address}
                 </Text>
               </Pressable>
             ))}
@@ -418,6 +424,7 @@ export function ReceiptsScreen({
       {selected && (
         <View style={s.panel}>
           <Text style={s.productName}>{status(selected.status)}</Text>
+          <Text style={s.meta}>{t(selected.category_code ?? "receiptUnclassified")}</Text>
           <Text style={s.meta}>{t("receiptReviewHelp")}</Text>
           {selected.items.map((item) => (
             <View key={item.id}>
@@ -478,18 +485,22 @@ export function ReceiptsScreen({
         </View>
       )}
       {!(guest ? files : rows).length && !busy && <Text style={s.meta}>{t("noReceipts")}</Text>}
-      {rows.map((row) => (
-        <Button
-          key={row.id}
-          label={
-            formatDate(row.created_at) +
-            " · " +
-            status(row.status)
-          }
-          disabled={busy}
-          onPress={() => detail(row.id)}
-        />
-      ))}
+      {!!rows.length && <>
+        <View style={s.row}>
+          <Button label={t("receiptCategoryAll")} disabled={busy} onPress={() => setCategoryFilter("all")} />
+          <Button label={t("food")} disabled={busy} onPress={() => setCategoryFilter("groceries")} />
+          <Button label={t("fuel")} disabled={busy} onPress={() => setCategoryFilter("fuel")} />
+          <Button label={t("technology")} disabled={busy} onPress={() => setCategoryFilter("technology")} />
+          <Button label={t("receiptUnclassified")} disabled={busy} onPress={() => setCategoryFilter("unclassified")} />
+        </View>
+        {rows.filter(row => categoryFilter === "all" ||
+          (categoryFilter === "unclassified" ? !row.category_code : row.category_code === categoryFilter)
+        ).map((row) => (
+          <Button key={row.id}
+            label={formatDate(row.created_at) + " · " + t(row.category_code ?? "receiptUnclassified") + " · " + status(row.status)}
+            disabled={busy} onPress={() => detail(row.id)} />
+        ))}
+      </>}
     </View>
   );
 }
