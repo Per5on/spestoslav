@@ -320,3 +320,21 @@ Local work only. Recommend isolated hosted checks before packaging or taking on 
 The owner accepts prices from kolkostruva.bg, retailer listings, broshura.bg and Fuelo as already verified at source. One identified source is sufficient. Drop the earlier requirement for independent confirmation or a second matching quote. This includes indicative Mini Mart and technology offers. Use Fuelo first for fuel and KARAI as a fallback. A missing second source never blocks display or renewal.
 
 Keep the source, observation date, applicable location, product model or pack, currency and promotion conditions. Show cached prices with their dates until refreshed. Label chain averages and sample offers as indicative. Continue checking import accuracy and app delivery. Release approvals and source access requirements remain in place.
+
+
+## 20 December 2026 — Alpha.6 status and backlog reconciliation
+
+The owner asked for a review of the documentation against the current Alpha.6
+Preview 025 candidate, reconciliation of logs and handoff, and one consolidated
+pending-task list. The current source of truth is now
+[ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md), with
+[UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) as the visual reference.
+
+The receipt category must be inferred from its selected store. The latest browser
+failure is caused by the fixture not selecting a store before upload; the app correctly
+does not render item review for an unclassified receipt. The next engineering action
+is to correct that test setup, not relax the app behaviour.
+
+The owner also reiterated that `Работно време` belongs in the three-dot menu.
+It remains deliberately deferred until remediation closes and is tracked in
+[issue #45](https://github.com/Per5on/spestoslav/issues/45).
