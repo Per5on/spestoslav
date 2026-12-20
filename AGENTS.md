@@ -13,7 +13,7 @@ Tell the owner what is happening now and who owns the next action. After a statu
 
 Keep user-facing features within the owner's approved scope. Ask before introducing optional buttons, links or navigation. Keep fuel source links in „За приложението“ under „Трети страни“.
 
-Follow `docs/FRONTEND_BRIEF.md` for confirmed design decisions. Latest direct user decisions override conflicting historical documents. Preserve original reference images and numbered previews/APKs; create a new sequence number for a changed released build. Never label demo data as real offers. Check exact-commit CI results before claiming success, and distinguish code, local tests, CI, deployed API and live data coverage.
+Follow `docs/UI_DESIGN_SPEC.md` for the approved Alpha.6 visual direction and `docs/ALPHA_006_REMEDIATION_STATUS.md` for current implementation/backlog. `docs/FRONTEND_BRIEF.md` is historical Preview 003–005 material. Latest direct user decisions override conflicting historical documents. Preserve original reference images and numbered previews/APKs; create a new sequence number for a changed released build. Never label demo data as real offers. Check exact-commit CI results before claiming success, and distinguish code, local tests, CI, deployed API and live data coverage.
 
 Use the current FastAPI/Expo architecture. Do not rewrite it to match historical Kotlin/Spring discussions. Credentials stay server-side. Inventory, branch prices, online offers and pending receipt/OCR observations have separate meanings. No invented branches, prices, closure status, GPS/radius or OSM features.
 
