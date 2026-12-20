@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import normalize_database_url
-from app.models import (
+from app.db import normalize_database_url  # noqa: E402
+from app.models import (  # noqa: E402
     BranchHoursSchedule, BranchWeeklyHours, BranchHoursException,
     Locality, Retailer, StoreBranch,
 )
