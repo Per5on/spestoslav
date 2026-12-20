@@ -11,6 +11,7 @@ export function Button({
   labelSize = 14,
   compactRefresh = false,
   compactGroup = false,
+  compact = false,
 }: {
   label: string;
   accessibilityLabel?: string;
@@ -21,6 +22,7 @@ export function Button({
   labelSize?: number;
   compactRefresh?: boolean;
   compactGroup?: boolean;
+  compact?: boolean;
 }) {
   const { styles: s, palette, color } = useUI();
   const [focused, setFocused] = useState(false);
@@ -37,6 +39,12 @@ export function Button({
       onBlur={() => setFocused(false)}
       style={[
         s.button,
+        compact && {
+          paddingHorizontal: 9,
+          paddingVertical: 5,
+          minHeight: 34,
+          borderRadius: 9,
+        },
         compactRefresh && {
           flexShrink: 0,
           paddingHorizontal: 7,
