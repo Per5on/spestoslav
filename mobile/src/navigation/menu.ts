@@ -7,6 +7,7 @@ export const overflowMenu = [
 ] as const;
 export type Screen =
   | "catalog"
+  | "basket"
   | "merchants"
   | "font"
   | "deleteData"
