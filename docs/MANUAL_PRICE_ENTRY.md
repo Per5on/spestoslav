@@ -2,8 +2,15 @@
 
 External source acquisition for Fuelo, Broshura and other providers is manual:
 open the source page, read the displayed offer, and transcribe the observation.
+This applies equally to groceries, technology and fuel. Broshura listings,
+brochures, and official retailer product pages are valid manual references.
 Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or
 automatically copy source content.
+
+Record the generally available price. The current batch schema does not encode
+loyalty-card eligibility, so do not publish a card-only price as if it were
+available to everyone. The first grocery example records T MARKET's no-card
+price and deliberately excludes its lower loyalty-card price.
 
 ## Batch format
 
@@ -42,3 +49,10 @@ and retailer in the same category. It publishes only national offers and records
 the source URL, observation time, validity and `manual-entry` verifier.
 
 The example file is documentation only; never publish it as-is.
+
+## First grocery batch
+
+`data/manual-price-batch-2026-12-20.json` contains one manually transcribed
+T MARKET brochure observation for сирене „Дунавия“ 400 g. It is a draft and has
+not been published. The importer checks that the product and retailer are
+active and in the same category when an approved `--apply` is run.
