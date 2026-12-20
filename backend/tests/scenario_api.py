@@ -78,6 +78,17 @@ with fixtures.TestingSessionLocal.begin() as db:
         barcode="96385074",
     )
     db.add(oil)
+    bread = Product(
+        category_code="groceries",
+        name="SIM Хляб 500 g",
+        normalized_name="sim хляб 500 g",
+    )
+    rice = Product(
+        category_code="groceries",
+        name="SIM Ориз 1 kg",
+        normalized_name="sim ориз 1 kg",
+    )
+    db.add_all([bread, rice])
     db.flush()
     db.add(
         CurrentPrice(
