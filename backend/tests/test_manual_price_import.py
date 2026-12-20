@@ -81,3 +81,16 @@ def test_manual_batch_rejects_duplicate_observations(tmp_path):
         assert "duplicate" in str(exc)
     else:
         raise AssertionError("Expected duplicate observation to be rejected")
+
+
+def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
+    batch = Path(__file__).resolve().parents[2] / "data" / "manual-price-batch-2026-12-20.json"
+    observed = datetime(2026, 12, 20, 16, 20, tzinfo=timezone.utc)
+    rows = manual.load_batch(batch, now=observed)
+    assert len(rows) == 1
+    assert rows[0]["category_code"] == "groceries"
+    assert rows[0]["product_id"] == "47c0bd3a-e991-5230-9ec7-7a2212202951"
+    assert rows[0]["retailer_code"] == "t_market"
+    assert rows[0]["price_eur"] == "4.60"
+    assert rows[0]["observed_at"] == observed.isoformat()
+    assert rows[0]["valid_until"] == "2026-12-21T19:59:59+00:00"
