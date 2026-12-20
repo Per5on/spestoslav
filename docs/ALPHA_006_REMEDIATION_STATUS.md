@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest application/test revision:** `982e7c33243c964706327f9523af0122b09f9479` (subsequent commits are documentation/workflow-only; automatic source collection is disabled on this branch).  
+**Latest application/test revision:** `acc363a46fb49c8da2f0d341b82839b845c189cd` (Alpha.6 metadata, manual grocery batch, manual-only source policy and regression tests).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -18,7 +18,7 @@ November/12 December next-actions as current. The approved visual reference is
 ### Candidate identity
 
 - `mobile/preview.json`: sequence `025`, version/label `0.6.0-alpha.6`,
-  `androidVariant: hybrid`.
+  `androidVariant: arm64-only`.
 - `mobile/package.json` and lockfile root version are `0.6.0-alpha.6`.
 - Android package: `bg.spestoslav.alpha`; minimum Android SDK: 29.
 - Current APK workflow explicitly builds and verifies **ARM64 only**. The preview
@@ -31,9 +31,9 @@ November/12 December next-actions as current. The approved visual reference is
 | Item | Exact evidence | Result |
 |---|---|---|
 | ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully from the Alpha.6 app source. APK size 45,539,818 bytes. All native libraries are under `arm64-v8a`; no ARMv7 libraries. SHA-256: `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`. |
-| Backend regressions | [GitHub run 50630861220](https://github.com/Per5on/spestoslav/actions/runs/50630861220), commit `c2815a599205ddeb8bd602906b58db55d84f09e4` | Passed, including receipt-category API and migration regressions. |
-| Mobile verification | [GitHub run 50647156101](https://github.com/Per5on/spestoslav/actions/runs/50647156101), commit `ce46f631b19baa2cfa658e27487fdf9939577aff` | Strict TypeScript, unit tests and Expo Android JS export passed. Receipt workflow passed end-to-end, including OCR, item review, price submission, moderation and deletion. Legal, menu, network, Preview007 and toolbar suites passed. Fuel suite reached live fixture prices but failed on a stale assertion expecting the fallback label `Последна цена`; current station prices correctly omit that label. Corrected in `982e7c3`; [new run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098) is in progress. |
-| Receipt browser failure | Job `156266485191`, step `verify-browser.py` | The old fixture uploaded without selecting a store, so the app correctly left the receipt unclassified and hid item review. **Fixed in commit `35d88b3c5132ae7e7be06b159e76ca858e82cefa`** by selecting `Храни · Симулация A · Тестова улица A` before upload. Follow-up Mobile verification run [50644063320](https://github.com/Per5on/spestoslav/actions/runs/50644063320) completed with a second test-only failure: OCR produces multiple unmatched items, each with its own `Провери реда` button, so the global exact locator is ambiguous. The store-selection part passed. The global review locator was corrected to `.first.click()` in commit `a1064eb`; the subsequent Mobile run passed the receipt workflow. Do not change app behaviour. |
+| Backend regressions | [GitHub run 50649697725](https://github.com/Per5on/spestoslav/actions/runs/50649697725), commit `acc363a46fb49c8da2f0d341b82839b845c189cd` | Passed under SQLAlchemy 2.0 and 2.1, including manual-batch and manual-only workflow tests. |
+| Mobile verification | [GitHub run 50649697771](https://github.com/Per5on/spestoslav/actions/runs/50649697771), run #128 | Strict TypeScript and unit tests passed; Expo Android export and browser workflow are running. Previous full receipt browser verification passed in [run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098). |
+| Receipt browser workflow | [GitHub run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098), run #102 | Passed receipt upload, OCR, item review, price submission, moderation and deletion. The prior failures were test-fixture/locator issues, not app behaviour. |
 
 ### Implemented in the current branch
 
@@ -50,19 +50,13 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 2. Priority work remaining
 
-### P0 — close the current remediation gate
+### P0 — finish the preview candidate
 
-1. **Correct the browser fixture.** Select the synthetic grocery branch
-   `Симулация A · Тестова улица A` in the receipt draft before uploading
-   `simulation-receipt.png`. Confirm the receipt returns `category_code=groceries`,
-   renders the review button, and completes product selection, price submission,
-   moderation and deletion.
-2. **Rerun Mobile verification on the exact new commit.** Follow the next failure, if any,
-   from its actual log. Do not change app behaviour merely to satisfy stale selectors.
-3. **Run final cross-checks on one exact source revision.** Record mobile strict typecheck,
-   unit suite, browser suites, Expo Android export, backend migration/API tests and APK
-   evidence separately. Do not call the release gate complete until the browser workflow
-   is green.
+1. Close Mobile run #128 and resolve only failures supported by its logs.
+2. Keep the two-row grocery batch as a draft until its active product/retailer database
+   matches are confirmed; do not publish without separate approval.
+3. Produce the signed ARM64 preview through the existing alpha-signing workflow and
+   inspect it before any final build decision.
 
 ### P1 — preview API and data acceptance (approval-gated)
 
@@ -71,7 +65,7 @@ November/12 December next-actions as current. The approved visual reference is
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
 5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
-6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The comparison checker returns success when no comparable sample exists; this is correctly informational. The four-hour workflow already marks the diagnostic non-blocking. The daily workflow was also corrected to make comparison diagnostics non-blocking. Following the source-use instruction, branch commits now disable scheduled automatic price-source checks, archive downloads, and automated price publication workflows; production/main is unchanged. Publication integrity checks remain blocking when the manual importer is explicitly used. No governmental-source fallback is demonstrated by current workflow evidence.
+6. **Price retention/fallback — open.** The latest recorded production publication run #50 published 2 grocery and 8 technology offers, but fuel renewal failed with `No usable fuel source`. The current branch now uses manual transcription for all three categories; the first grocery batch contains two T MARKET observations. No manual batch has been published. The comparison checker treats the absence of a two-retailer sample as informational, and the four-hour publication workflow on `main` already runs the diagnostic non-blocking. On `main`, scheduled source checks run daily and price publication runs every four hours; the 15-minute backend worker also contains a conditional Fuelo collector. On `p3-a-remediation`, scheduled source checks and publication are disabled, the Fuelo collector is explicitly disabled, and the receipt OCR worker remains scheduled. These are branch-only changes; merging them will stop automated price collection/publication while retaining receipt OCR. No production workflow or database has been changed.
 
 ### P2 — separate product/data backlog
 
@@ -81,7 +75,7 @@ November/12 December next-actions as current. The approved visual reference is
    provenance, special-date exceptions, stale-data visibility and monthly refresh on the
    6th. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and
    [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
-9. **Broshura and other source onboarding.** Manual intake is now implemented as `scripts/import_manual_prices.py` with schema template `data/manual-price-batch.example.json` and instructions in `docs/MANUAL_PRICE_ENTRY.md`. It accepts only pasted JSON observations, validates HTTPS provenance, timezone-aware observation/expiry, category-specific maximum validity (fuel 24h; grocery/technology 31d), duplicate rows, and active product/retailer category matching. It is dry-run by default; `--apply` requires the existing publisher DB URL and explicit category approvals. Automated scheduled source checks, Fuelo/KARAI collectors, Kolkostruva archive downloads, and price-publication workflows are disabled on `p3-a-remediation` until the manual path is validated. These workflow changes are branch-only. The existing schedules on `main` remain unchanged until this branch is reviewed and merged. No production workflow or database was changed. The importer and its validation tests passed the backend matrix in [run 50647156124](https://github.com/Per5on/spestoslav/actions/runs/50647156124) for SQLAlchemy 2.0 and 2.1. The Mobile browser run is pending separately. No manual price batch has been published.
+9. **Manual price intake.** `scripts/import_manual_prices.py` supports groceries, technology and fuel. Sources may be Broshura or official retailer pages; prices are transcribed manually, never scraped. The importer validates HTTPS provenance, timezone-aware observation/expiry, category-specific validity, duplicate rows and active product/retailer matching. It is dry-run by default; `--apply` requires the publisher DB URL and explicit category approvals. The current grocery draft `data/manual-price-batch-2026-12-20.json` contains two T MARKET no-card prices: сирене „Дунавия“ 400 g (€4.60) and кисело мляко OLYMPUS 3.6% 400 g (€0.87), both from the brochure valid through 21 December. The catalogue UUIDs derive from source product codes 332027 and 881873. The batch is not published; active production database matching remains pending.
 10. **Inventory reconciliation.** Issue #14 and the five-store PR #15 import remain a
     separate lane. Revalidate the candidate rows and current database baseline before any
     import; no shared/production import is authorized here.
@@ -93,7 +87,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### Source-use rule
 
-- Source acquisition is manual: visit the provider page, read the displayed price, and enter the observation into a batch. Do not create provider profiles; the instruction is to register prices in Спестовник, not register accounts on source sites.
+- Source acquisition is manual: visit the provider page, read the displayed price, and register the observation in Спестовник. Do not create provider profiles or accounts.
 - No scraping, automated extraction, crawling, undocumented API use, or bulk copying from Fuelo, Broshura, or other provider sites.
 - Preserve the exact source URL and observation/expiry timestamps. Never invent prices or extend validity to compensate for missing refreshes.
 - The manual importer is validation-only by default. Publishing requires explicit `--apply`, publisher DB configuration, and category approvals.
@@ -103,8 +97,11 @@ November/12 December next-actions as current. The approved visual reference is
 - No production database writes, production publication, merge to `main`, Render production
   deployment, database rename or destructive cleanup.
 - Preview API deployment and migration need separate approval.
-- A replacement APK, signing changes, distribution or Google Play publication need the
-  applicable separate approval. The existing ARM64 artifact is an internal preview artifact.
+- The alpha-signing workflow already pins the certificate fingerprint and uses the
+  `alpha-signing` environment. No certificate change is proposed. A signed preview build
+  has not yet been run on this exact revision; keep that separate from the unsigned
+  ARM64 compile/ABI verification workflow. A certificate change would require a data-
+  preserving installation strategy for locally saved receipts.
 - Keep secrets out of source, logs, handoffs and chat.
 - Preserve the Alpha.6 layout; do not restore an older layout or invent navigation.
 
@@ -133,4 +130,4 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 6. Next owner/engineering action
 
-Engineering owns the next action: investigate the fuel browser test's hard-coded price expectation and make its fixture derive the expected quote from the local API response. The receipt workflow is now green. Then replace automated source collectors with a manual paste/import flow, restore fuel coverage using manually supplied source observations, and keep publication integrity checks blocking. Prepare the preview API migration for explicit approval; do not deploy or import into production as part of this work.
+Engineering owns the next action: close Mobile run #128, then finish the ARM64 signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
