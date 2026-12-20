@@ -192,30 +192,31 @@ def test_retirement_removes_only_home_and_postal_data():
                         cache_id=cache.id,
                     )
                 )
-                scan = ReceiptScan(
-                    image_storage_key="synthetic-only/home.png",
-                    branch_id=home_branch.id,
+                scan_id = uuid.uuid4()
+                food_scan_id = uuid.uuid4()
+                # Seed the pre-0011 receipt schema without the later category column.
+                db.execute(
+                    text(
+                        "INSERT INTO receipt_scans (id,image_storage_key,branch_id) VALUES (:id,:key,:branch)"
+                    ),
+                    [
+                        {"id": scan_id, "key": "synthetic-only/home.png", "branch": home_branch.id},
+                        {"id": food_scan_id, "key": "synthetic-only/food.png", "branch": food_branch.id},
+                    ],
                 )
-                other_scan = ReceiptScan(
-                    image_storage_key="synthetic-only/food.png",
-                    branch_id=food_branch.id,
-                )
-                db.add_all([scan, other_scan])
-                db.flush()
-                food_scan_id = other_scan.id
                 # Seed the pre-0006 schema without fields introduced in later migrations.
-                db.execute(insert(ReceiptJob).values(id=uuid.uuid4(), scan_id=scan.id, owner_subject="test-user", attempts=0))
+                db.execute(insert(ReceiptJob).values(id=uuid.uuid4(), scan_id=scan_id, owner_subject="test-user", attempts=0))
                 db.add_all(
                     [
 
                         ReceiptItem(
-                            receipt_scan_id=scan.id,
+                            receipt_scan_id=scan_id,
                             product_id=home.id,
                             raw_description="Home",
                             status="UNMATCHED",
                         ),
                         ReceiptItem(
-                            receipt_scan_id=other_scan.id,
+                            receipt_scan_id=food_scan_id,
                             product_id=food.id,
                             raw_description="Food",
                             status="UNMATCHED",
