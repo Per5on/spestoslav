@@ -182,10 +182,11 @@ export function loadCatalogProducts(
 
 export const storesResource = catalogResource<Store>("stores",
   async (scope, signal) => await fuelSnapshotField("stores", scope, signal) ?? allPages(localPath("stores", scope), signal),
-  rows => rows.flatMap(row => {
+  (rows, _savedAt, _now, scope) => rows.flatMap(row => {
     if (typeof row?.id !== "string" || typeof row.retailer_name !== "string" ||
         typeof row.address !== "string") return [];
-    const { id, retailer_name, retailer_code, category_code, branch_name, address } = row;
+    const { id, retailer_name, retailer_code, branch_name, address } = row;
+    const category_code = row.category_code ?? scope.category;
     return [{ id, retailer_name, retailer_code, category_code, branch_name, address }];
   }), 7 * day);
 
