@@ -73,15 +73,12 @@ jobs:
         env:
           PRICE_PUBLISH_DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
           PRICE_REUSE_FUELO_APPROVED: ${{ vars.PRICE_REUSE_FUELO_APPROVED }}
-          FUELO_API_KEY: ${{ secrets.FUELO_API_KEY }}
         shell: bash
         run: |
           export PRICE_REUSE_APPROVED_CATEGORIES="$PRICE_REUSE_APPROVED_CATEGORIES fuel"
           args=()
-          if [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 && -n "$FUELO_API_KEY" ]]; then
-            args+=(--fuelo-api)
-          elif [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 ]]; then
-            echo "Using the dated Fuelo table with KARAI fallback."
+          if [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 ]]; then
+            args+=(--fuelo-daily)
           else
             echo "Only KARAI enabled."
           fi
