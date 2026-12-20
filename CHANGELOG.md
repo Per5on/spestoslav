@@ -12,7 +12,7 @@
   a store before upload. See [run #100](https://github.com/Per5on/spestoslav/actions/runs/50642776668).
 - This is an internal preview candidate, not a production or Play Store release.
 
-This lists the recorded Android previews and upcoming fixes. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
+This changelog records the current Alpha.6 preview and historical Android previews. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
 
 ## Historical · alpha2M follow-up (previously listed as upcoming)
 
