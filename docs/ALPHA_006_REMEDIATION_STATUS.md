@@ -5,7 +5,7 @@
 **Active branch:** `p3-a-remediation`  
 **Application/test source revision:** `9380630a652cf3dbb9a77ae60966e3213289ae28` (subsequent commits are documentation-only)  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
-**Project state:** ACTIVE — remediation and acceptance are not yet closed.
+**Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
 This is the consolidated current task list. It supersedes older "current" checkpoints in
 `PROJECT_STATUS.md`, `CODEX_HANDOFF.md`, `ACTIVITY_LOG.md` and
@@ -33,7 +33,7 @@ November/12 December next-actions as current. The approved visual reference is
 | ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully from the Alpha.6 app source. APK size 45,539,818 bytes. All native libraries are under `arm64-v8a`; no ARMv7 libraries. SHA-256: `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`. |
 | Backend regressions | [GitHub run 50630861220](https://github.com/Per5on/spestoslav/actions/runs/50630861220), commit `c2815a599205ddeb8bd602906b58db55d84f09e4` | Passed, including receipt-category API and migration regressions. |
 | Mobile verification | [GitHub run 50642776668](https://github.com/Per5on/spestoslav/actions/runs/50642776668), commit `9380630a652cf3dbb9a77ae60966e3213289ae28` | Failed only in the receipt browser workflow. Strict TypeScript, unit tests, Expo dependency check and Android JS export passed. Legal, menu, network, Preview007, fuel and toolbar browser suites passed. |
-| Receipt browser failure | Job `156266485191`, step `verify-browser.py` | Playwright timed out waiting for `Провери реда`. The test uploaded the receipt without selecting a store. The app correctly leaves its category unclassified when no store is selected, and only renders item review when a category is available. Fix the fixture to select the synthetic grocery store before upload; do not weaken category inference or add a fake review button. |
+| Receipt browser failure | Job `156266485191`, step `verify-browser.py` | The old fixture uploaded without selecting a store, so the app correctly left the receipt unclassified and hid item review. **Fixed in commit `35d88b3c5132ae7e7be06b159e76ca858e82cefa`** by selecting `Храни · Симулация A · Тестова улица A` before upload. Follow-up Mobile verification run [50644063320](https://github.com/Per5on/spestoslav/actions/runs/50644063320) was in progress at the time of this update; do not mark the regression closed until it passes. |
 
 ### Implemented in the current branch
 
@@ -44,6 +44,7 @@ November/12 December next-actions as current. The approved visual reference is
   once-per-local-day best-effort task after 07:00 local device time; Android may defer it.
 - Alpha.6 layout refinements, persistent category groups, removal of the obsolete manual
   catalogue refresh control, and receipt category filter selection styling are present.
+- Physical Android acceptance of the Alpha.6 ARM64 APK is **verified by user confirmation** (20 December 2026). This closes the physical-device acceptance task; device model, OS version and individual test observations were not separately recorded in this handoff.
 - The three-dot menu still lacks `Работно време`; this is deliberately deferred and tracked
   in [issue #45](https://github.com/Per5on/spestoslav/issues/45).
 
@@ -80,11 +81,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### P2 — separate product/data backlog
 
-7. **Physical Android acceptance.** Install the Alpha.6 ARM64 APK on a supported device.
-   Check cold start, selected locality, catalogue refresh/cache fallback, category groups,
-   receipt store selection/category inference, upload/review after the preview API is
-   deployed, and background-task best-effort behaviour. No physical-device result is
-   recorded yet.
+7. **Physical Android acceptance — VERIFIED.** User confirmed Alpha.6 ARM64 physical-device acceptance on 20 December 2026. No further device acceptance action is pending. The device model, Android version and detailed observations were not separately recorded; retain this limitation in release evidence.
 8. **Retailer working hours.** After remediation is closed, implement the deferred
    `Работно време` menu entry and branch-hours experience from official sources, with
    provenance, special-date exceptions, stale-data visibility and monthly refresh on the
@@ -137,7 +134,4 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 6. Next owner/engineering action
 
-Engineering owns the next action: fix the receipt browser fixture to select a store, push
-that test-only change, and rerun Mobile verification. The owner does not need to do
-anything for that step. Preview API deployment/migration and production operations remain
-approval gates, not implied next actions.
+Engineering owns the next action: monitor Mobile verification run [50644063320](https://github.com/Per5on/spestoslav/actions/runs/50644063320) for commit `35d88b3c5132ae7e7be06b159e76ca858e82cefa`; inspect and fix any remaining failure, then rerun the affected checks. The receipt fixture correction is already pushed. Preview API deployment/migration and production operations remain approval gates, not implied next actions.
