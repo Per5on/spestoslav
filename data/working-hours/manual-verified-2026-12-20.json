@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-20T17:15:00Z",
+  "checked_at": "2026-12-20T17:28:00Z",
   "effective_from": "2026-12-20",
   "records": [
     {
@@ -241,6 +241,174 @@
           "label": "Почивен ден",
           "is_closed": true,
           "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
+        }
+      ]
+    },
+    {
+      "retailer_name": "METRO",
+      "locality_name": "Велико Търново",
+      "address": "бул. България 78",
+      "source_url": "https://www.metro.bg/magazini/veliko-tarnovo",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "06:00",
+          "closes_at": "22:00"
+        }
+      ],
+      "exceptions": [
+        {
+          "date": "2026-12-24",
+          "label": "Бъдни вечер",
+          "opens_at": "06:00",
+          "closes_at": "19:00",
+          "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
+        },
+        {
+          "date": "2026-12-25",
+          "label": "Коледа",
+          "opens_at": "06:00",
+          "closes_at": "19:00",
+          "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
+        },
+        {
+          "date": "2026-12-26",
+          "label": "Втори ден Коледа",
+          "opens_at": "06:00",
+          "closes_at": "19:00",
+          "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
+        },
+        {
+          "date": "2026-12-31",
+          "label": "Новогодишна вечер",
+          "opens_at": "06:00",
+          "closes_at": "19:00",
+          "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
+        },
+        {
+          "date": "2027-01-01",
+          "label": "Нова година",
+          "is_closed": true,
+          "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
+        }
+      ]
+    },
+    {
+      "retailer_name": "Technomarket",
+      "locality_name": "Велико Търново",
+      "address": "ул. Магистрална 17",
+      "source_url": "https://www.technomarket.bg/magazini/veliko-tyrnovo",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "10:00",
+          "closes_at": "19:30"
+        }
+      ]
+    },
+    {
+      "retailer_name": "Shell",
+      "locality_name": "Велико Търново",
+      "address": "ул. Магистрална №19",
+      "source_url": "https://find.shell.com/bg/fuel/10032154-3031-veliko-tarnovo/bg_BG",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "00:00",
+          "closes_at": "23:59"
         }
       ]
     }
