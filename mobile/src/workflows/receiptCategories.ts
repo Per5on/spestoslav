@@ -1,5 +1,5 @@
 export type ReceiptCategoryFilter = "all" | "groceries" | "fuel" | "technology" | "unclassified";
-export type CategorizedReceipt = { category_code: "groceries" | "fuel" | "technology" | null };
+export type CategorizedReceipt = { category_code: string | null };
 
 export function filterReceiptsByCategory<T extends CategorizedReceipt>(
   receipts: T[],
