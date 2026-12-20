@@ -186,7 +186,7 @@ export const storesResource = catalogResource<Store>("stores",
     if (typeof row?.id !== "string" || typeof row.retailer_name !== "string" ||
         typeof row.address !== "string") return [];
     const { id, retailer_name, retailer_code, branch_name, address } = row;
-    const category_code = row.category_code ?? scope.category;
+    const category_code = scope.category;
     return [{ id, retailer_name, retailer_code, category_code, branch_name, address }];
   }), 7 * day);
 
