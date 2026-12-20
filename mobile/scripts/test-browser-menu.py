@@ -33,7 +33,7 @@ with sync_playwright() as p:
  about = page.get_by_test_id('about-screen')
  expect(about.get_by_role('link')).to_have_count(0)
  assert 'Лаптоп' not in about.inner_text() and 'https://' not in about.inner_text()
- expect(about.get_by_role('button')).to_have_count(2)
+ expect(about.get_by_role('button')).to_have_count(3)
  page.screenshot(path=str(args.output_dir/'about-bg.png'))
  about.get_by_role('button', name='Трети страни', exact=True).click()
  credits = page.get_by_test_id('third-parties-screen')
