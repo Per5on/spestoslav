@@ -17,6 +17,11 @@ with sync_playwright() as p:
  page.goto(args.base_url,wait_until='domcontentloaded')
  assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
  expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
+ basket_button=page.get_by_role('button',name='Списък за пазаруване: 0',exact=True)
+ menu_button=page.get_by_role('button',name='Отвори менюто',exact=True)
+ for prop in ['width','height','borderTopLeftRadius','backgroundColor']:
+  assert basket_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop)==menu_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop),prop
+ proof['basket_and_overflow_header_actions_share_design']=True
  expect(page.get_by_role('button', name='Плодове и зеленчуци', exact=True)).to_be_visible()
  expect(page.get_by_role('button', name='Месо, колбаси и риба', exact=True)).to_be_visible()
  expect(page.get_by_role('button', name='Млечни продукти и яйца', exact=True)).to_be_visible()
