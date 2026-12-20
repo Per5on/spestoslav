@@ -106,7 +106,7 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
             <View style={{ gap: 4 }}>
               {branch.weekly.map(row => (
                 <View key={row.weekday} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={s.meta}>{t(weekdays[row.weekday])}</Text>
+                  <Text style={s.meta}>{t(weekdays[row.weekday] ?? "workingHoursMonday")}</Text>
                   <Text style={s.meta}>{hoursLabel(row)}</Text>
                 </View>
               ))}
