@@ -38,26 +38,24 @@ async def trial(browser, locality, delay, legacy=False):
         await page.route(API + "/api/v1/**", intercept)
         await page.goto(WEB, wait_until="domcontentloaded")
         tab = page.get_by_role("tab", name="Горива", exact=True)
-        await tab.evaluate(
-            """(el, price) => {
-                const start = performance.now();
-                function inspect() {
-                    if (document.body.innerText.includes(price)) {
-                        window.fuelResult = {
-                            fromTab: Math.round(performance.now() - start),
-                            fromNavigation: Math.round(performance.now())
-                        };
-                    } else requestAnimationFrame(inspect);
+        await page.evaluate("window.fuelStart = performance.now()")
+        await tab.click()
+        await page.wait_for_function(
+            """price => {
+                if (!window.fuelResult && document.body.innerText.includes(price)) {
+                    window.fuelResult = {
+                        fromTab: Math.round(performance.now() - window.fuelStart),
+                        fromNavigation: Math.round(performance.now())
+                    };
                 }
-                el.click();
-                requestAnimationFrame(inspect);
+                return Boolean(window.fuelResult);
             }""",
-            PRICE,
+            arg=PRICE,
+            timeout=10000,
         )
         if delay:
             await expect(page.get_by_text("Последна цена", exact=False).first).to_be_visible()
             await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
-        await page.wait_for_function("window.fuelResult", timeout=10000)
         result = await page.evaluate("window.fuelResult")
         expected = (
             ["fuel-snapshot", "national-offers", "prices/current", "products", "stores"]
@@ -120,18 +118,20 @@ async def check_cold_offline_fallback(browser):
         await page.route(API + "/api/v1/**", lambda route: route.abort())
         await page.goto(WEB, wait_until="domcontentloaded")
         tab = page.get_by_role("tab", name="Горива", exact=True)
-        elapsed = await tab.evaluate(
-            """el => new Promise(resolve => {
-                const started = performance.now();
-                el.click();
-                function inspect() {
-                    if (document.body.innerText.includes('1.43 €/L')) {
-                        resolve(Math.round(performance.now() - started));
-                    } else requestAnimationFrame(inspect);
-                }
-                requestAnimationFrame(inspect);
-                setTimeout(() => resolve(null), 2000);
-            })"""
+        await page.evaluate("window.fuelStart = performance.now()")
+        await tab.click()
+        try:
+            await page.wait_for_function(
+                "() => document.body.innerText.includes('1.43 €/L')",
+                timeout=2000,
+            )
+        except Exception as exc:
+            from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+            if not isinstance(exc, PlaywrightTimeoutError):
+                raise
+            raise AssertionError("Bundled offline fuel price did not render") from exc
+        elapsed = await page.evaluate(
+            "Math.round(performance.now() - window.fuelStart)"
         )
         assert elapsed is not None
         for grade, price in [("Дизел", "1.73 €/L"), ("Автогаз", "0.77 €/L"), ("Дизел +", "1.96 €/L"), ("Бензин 98+", "1.65 €/L")]:
