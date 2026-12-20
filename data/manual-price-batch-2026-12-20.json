@@ -5,8 +5,8 @@
     "retailer_code": "t_market",
     "price_eur": "4.60",
     "source_reference": "https://ebroshura.bg/wp-admin/admin-post.php?action=download_brochure_pdf&brochure_id=27414",
-    "observed_at": "2026-12-20T16:20:00+00:00",
-    "valid_until": "2026-12-21T21:59:59+00:00"
+    "observed_at": "2026-12-20T18:20:45+02:00",
+    "valid_until": "2026-12-21T23:59:59+02:00"
   },
   {
     "category_code": "groceries",
@@ -14,7 +14,7 @@
     "retailer_code": "t_market",
     "price_eur": "0.87",
     "source_reference": "https://ebroshura.bg/wp-admin/admin-post.php?action=download_brochure_pdf&brochure_id=27414#page=3",
-    "observed_at": "2026-12-20T16:25:00+00:00",
-    "valid_until": "2026-12-21T21:59:59+00:00"
+    "observed_at": "2026-12-20T18:20:45+02:00",
+    "valid_until": "2026-12-21T23:59:59+02:00"
   }
 ]
