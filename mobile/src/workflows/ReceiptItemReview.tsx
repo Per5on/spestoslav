@@ -9,6 +9,7 @@ export function ReceiptItemReview({
   receiptId,
   itemId,
   receiptBranch,
+  categoryCode,
   products,
   stores,
   onSubmitted,
@@ -16,6 +17,7 @@ export function ReceiptItemReview({
   receiptId: string;
   itemId: string;
   receiptBranch: string | null;
+  categoryCode: "groceries" | "fuel" | "technology";
   products: Product[];
   stores: Store[];
   onSubmitted: () => Promise<void>;
@@ -114,7 +116,7 @@ export function ReceiptItemReview({
           .filter(
             (p) =>
               !p.is_demo &&
-              p.category_code === "groceries" &&
+              p.category_code === categoryCode &&
               matchesProduct(p, query),
           )
           .slice(0, 12)
