@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest application/test revision:** `bf57ee7190ffd9dc84133cc967af03dd15a5818b` (ARM64-only Expo config guard and regression test).  
+**Latest application/test revision:** `c44d7d6f81e66e91fc5e9a7a1c1387e44b23043b` (single-line price dates, fuel-logo aliases/code matching, working-hours menu entry, unified header actions and browser regression assertions).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
