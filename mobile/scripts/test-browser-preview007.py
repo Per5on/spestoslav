@@ -40,7 +40,8 @@ with sync_playwright() as p:
  expect(page.get_by_test_id("catalog-footer").get_by_text("Снимките са илюстративни.",exact=True)).to_be_visible()
  toolbar=page.get_by_test_id('catalog-toolbar')
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
- page.get_by_role('menuitem',name='Търговски обекти',exact=True).click()
+ page.get_by_role('menuitem',name='За приложението',exact=True).click()
+ page.get_by_role('button',name='Търговски обекти',exact=True).click()
  directory=page.get_by_test_id('merchant-directory')
  for name in ['Зора','Technopolis','Technomarket','Techmart','Вали','Ardes','Jar Computers']:
   expect(directory.get_by_text(name,exact=False)).to_be_visible(timeout=15000)
