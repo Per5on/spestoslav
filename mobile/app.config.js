@@ -28,7 +28,7 @@ module.exports = {
       ...plugin[1],
       android: {
         ...plugin[1].android,
-        buildArchs: dryAbi ? [dryAbi] : ["arm64-v8a", "armeabi-v7a"],
+        buildArchs: ["arm64-v8a"],
         ...(dryShrink ? {
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
