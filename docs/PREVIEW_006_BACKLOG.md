@@ -1,3 +1,5 @@
+> **Historical backlog:** this document contains Preview 006 and older beta tasks, including stale checklists. It is not the current active task list. Use [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md) for current priorities and [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) for the approved Alpha.6 visual direction. Revalidate any old item before reopening it.
+
 ## Preview 10.9.1 bug-fix release plan
 
 Use the signed preview 10.8.1 (build 016) as the comparison baseline. The approved APK uses build 017 and app version 0.5.10. This plan covers the 24 November changes and carries over the unresolved defects that affect them.
