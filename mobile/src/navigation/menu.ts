@@ -1,5 +1,4 @@
 export const overflowMenu = [
-  { id: "basket", label: "list", icon: "list-outline" },
   { id: "scan", label: "scan", icon: "scan-outline" },
   { id: "receipts", label: "receipts", icon: "receipt-outline" },
   { id: "login", label: "login", icon: "person-outline" },
