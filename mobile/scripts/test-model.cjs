@@ -187,7 +187,7 @@ const translations = { exports: loadTS("src/i18n.ts",
       : name === "./experienceMessages" ? loadTS("src/experienceMessages.ts") : require(name),
 ) };
 const keys = Object.keys(translations.exports.messages.bg).sort();
-assert.equal(translations.exports.languages.length, 6);
+assert.equal(translations.exports.languages.length, 4);
 for (const value of Object.values(translations.exports.messages))
   assert.deepEqual(Object.keys(value).sort(), keys);
 
