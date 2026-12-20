@@ -95,27 +95,27 @@ def main():
             if not args.apply:
                 print("DRY RUN — no database rows changed.")
                 return
-            with db.begin():
-                for record, branch in matched:
-                    schedule = db.get(BranchHoursSchedule, branch.id)
-                    if schedule is None:
-                        schedule = BranchHoursSchedule(branch_id=branch.id)
-                        db.add(schedule)
-                    schedule.status = "VERIFIED"
-                    schedule.source_url = record["source_url"]
-                    schedule.checked_at = checked_at
-                    schedule.effective_from = effective_from
-                    schedule.parser_id = record["parser_id"]
-                    db.flush()
-                    db.query(BranchWeeklyHours).filter_by(branch_id=branch.id).delete()
-                    for row in record["weekly"]:
-                        db.add(BranchWeeklyHours(
-                            branch_id=branch.id,
-                            weekday=row["weekday"],
-                            is_closed=bool(row.get("is_closed", False)),
-                            opens_at=time.fromisoformat(row["opens_at"]) if row.get("opens_at") else None,
-                            closes_at=time.fromisoformat(row["closes_at"]) if row.get("closes_at") else None,
-                        ))
+            for record, branch in matched:
+                schedule = db.get(BranchHoursSchedule, branch.id)
+                if schedule is None:
+                    schedule = BranchHoursSchedule(branch_id=branch.id)
+                    db.add(schedule)
+                schedule.status = "VERIFIED"
+                schedule.source_url = record["source_url"]
+                schedule.checked_at = checked_at
+                schedule.effective_from = effective_from
+                schedule.parser_id = record["parser_id"]
+                db.flush()
+                db.query(BranchWeeklyHours).filter_by(branch_id=branch.id).delete()
+                for row in record["weekly"]:
+                    db.add(BranchWeeklyHours(
+                        branch_id=branch.id,
+                        weekday=row["weekday"],
+                        is_closed=bool(row.get("is_closed", False)),
+                        opens_at=time.fromisoformat(row["opens_at"]) if row.get("opens_at") else None,
+                        closes_at=time.fromisoformat(row["closes_at"]) if row.get("closes_at") else None,
+                    ))
+            db.commit()
             print("APPLIED — verified branch schedules saved.")
     finally:
         engine.dispose()
