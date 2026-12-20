@@ -872,3 +872,25 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Next engineering action: fix the receipt browser fixture, push the test-only change
   and rerun Mobile verification. Preview API deployment and production operations
   remain separate approval gates.
+
+
+### 2026-12-20 · Manual price intake and current CI
+
+- Owner clarified the source instruction: do not create provider profiles; manually read
+  Fuelo, Broshura and other source pages, then register the new price observations in
+  Спестовник. No scraping, crawling, automated extraction or bulk copying.
+- Added `scripts/import_manual_prices.py`, its JSON example and
+  `docs/MANUAL_PRICE_ENTRY.md`. The importer is validation-only by default;
+  `--apply` requires the publisher DB URL and explicit category approvals. It checks
+  HTTPS provenance, timestamps, duplicate observations, validity windows, and
+  product/retailer category matching before writing.
+- Disabled scheduled source checks, Fuelo/KARAI collectors, Kolkostruva archive
+  downloads and automatic publication workflows on `p3-a-remediation`. These changes
+  are branch-only; `main` remains unchanged until review and merge.
+- Backend CI run 50647156124 passed for SQLAlchemy 2.0 and 2.1, including the manual
+  batch validation tests. Mobile run 50647156101 passed typecheck, unit tests and Expo
+  export plus all browser suites except fuel. The remaining fuel failure was a stale
+  assertion expecting the fallback label on current station prices. Corrected in
+  commit `982e7c3`; Mobile run 50647460098 is pending.
+- No manual price batch has been published. No production database, API deployment or
+  production workflow was changed.
