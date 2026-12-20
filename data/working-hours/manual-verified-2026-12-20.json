@@ -89,6 +89,35 @@
           "opens_at": "10:00",
           "closes_at": "19:00"
         }
+      ],
+      "exceptions": [
+        {
+          "date": "2026-12-24",
+          "label": "Бъдни вечер",
+          "opens_at": "09:30",
+          "closes_at": "18:00",
+          "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo"
+        },
+        {
+          "date": "2026-12-25",
+          "label": "Коледа",
+          "opens_at": "10:00",
+          "closes_at": "18:00",
+          "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo"
+        },
+        {
+          "date": "2026-12-31",
+          "label": "Новогодишна вечер",
+          "opens_at": "09:30",
+          "closes_at": "17:00",
+          "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo"
+        },
+        {
+          "date": "2027-01-01",
+          "label": "Нова година",
+          "is_closed": true,
+          "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo"
+        }
       ]
     },
     {
@@ -175,6 +204,43 @@
           "weekday": 6,
           "opens_at": "10:00",
           "closes_at": "19:00"
+        }
+      ]
+    },
+    {
+      "retailer_name": "Lidl",
+      "locality_name": "Велико Търново",
+      "address": "ул. Серес 3",
+      "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/",
+      "parser_id": "manual-official-holiday-2026-12",
+      "status": "NOT_PUBLISHED",
+      "weekly": [],
+      "exceptions": [
+        {
+          "date": "2026-12-24",
+          "label": "Празнично работно време",
+          "opens_at": "07:30",
+          "closes_at": "19:00",
+          "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
+        },
+        {
+          "date": "2026-12-25",
+          "label": "Почивен ден",
+          "is_closed": true,
+          "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
+        },
+        {
+          "date": "2026-12-31",
+          "label": "Празнично работно време",
+          "opens_at": "07:30",
+          "closes_at": "19:00",
+          "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
+        },
+        {
+          "date": "2027-01-01",
+          "label": "Почивен ден",
+          "is_closed": true,
+          "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
         }
       ]
     }
