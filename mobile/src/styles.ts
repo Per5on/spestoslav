@@ -3,6 +3,7 @@ export const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#195b27" },
   header: {
     backgroundColor: "#195b27",
+    height: 60,
     paddingHorizontal: 16,
     paddingVertical: 7,
     flexDirection: "row",
