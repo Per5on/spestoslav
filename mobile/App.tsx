@@ -453,7 +453,7 @@ function Main({ initialNotice, onErase }: {
               <Text style={s.productName}>{chain.name}</Text>
               <Text style={s.meta}>{t("chainOverview")}</Text>
               {estimate && <Text style={s.price}>{Number(estimate.price_eur).toFixed(2)} €/L</Text>}
-              {!!estimate?.reference_date && <Text style={s.meta}>{t("fuelReference")} · {formatDate(estimate.reference_date)}</Text>}
+              {!!estimate?.reference_date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} - {formatDate(estimate.reference_date)}</Text>}
             </View>
           </View>
         );
@@ -478,7 +478,7 @@ function Main({ initialNotice, onErase }: {
               </>
             )}
             {row.stations.map(({ store, price }) => {
-              const logo = fuelStationLogo(store.retailer_name);
+              const logo = fuelStationLogo(`${store.retailer_name} ${store.retailer_code ?? ""}`);
               return (
                 <View key={store.id} style={{ gap: 4 }}>
                   <Text style={s.meta}>{store.address}</Text>
@@ -660,7 +660,7 @@ function Main({ initialNotice, onErase }: {
                 <View style={s.store}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    <Text style={s.meta}>{t("fuelReference")} · {formatDate(fuelReference.date)}</Text>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} - {formatDate(fuelReference.date)}</Text>
                   </View>
                 </View>
               )}
