@@ -49,5 +49,5 @@ def test_manual_price_batch_is_the_only_enabled_price_entry_path():
     instructions = (ROOT / "docs" / "MANUAL_PRICE_ENTRY.md").read_text(encoding="utf-8")
     importer = (ROOT / "scripts" / "import_manual_prices.py").read_text(encoding="utf-8")
     assert "transcribe" in instructions.lower()
-    assert "without --apply" in importer
+    assert "Without --apply" in importer
     assert 'parser.add_argument("--apply"' in importer
