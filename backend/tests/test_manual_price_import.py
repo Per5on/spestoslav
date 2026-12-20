@@ -96,5 +96,5 @@ def test_first_manual_grocery_batch_is_well_formed_and_time_bounded():
     assert cheese["price_eur"] == "4.60"
     assert yogurt["price_eur"] == "0.87"
     assert cheese["observed_at"] == "2026-12-20T16:20:45+00:00"
-    assert yogurt["observed_at"] == "2026-12-20T18:20:45+02:00"
+    assert yogurt["observed_at"] == "2026-12-20T16:20:45+00:00"
     assert cheese["valid_until"] == yogurt["valid_until"] == "2026-12-21T21:59:59+00:00"
