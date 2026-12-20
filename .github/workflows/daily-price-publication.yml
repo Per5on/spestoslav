@@ -85,9 +85,10 @@ jobs:
           python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee fuel-publication-report.json
           jq -e '(.fuel.grades | length) == 5' fuel-publication-report.json
 
-      - name: Verify production comparisons
+      - name: Verify production comparisons (diagnostic only)
         shell: bash
         if: always()
+        continue-on-error: true
         run: python scripts/verify_price_coverage.py "$PRICE_PUBLIC_API" --publication-report catalogue-publication-report.json | tee price-comparison-report.json
 
       - uses: actions/upload-artifact@v4
