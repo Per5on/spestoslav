@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-20T17:15:00Z",
+  "effective_from": "2026-12-20",
+  "records": [
+    {
+      "retailer_name": "Kaufland",
+      "locality_name": "Велико Търново",
+      "address": "ул. Краков 2Б",
+      "source_url": "https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "07:00",
+          "closes_at": "21:30"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "08:00",
+          "closes_at": "21:30"
+        }
+      ]
+    },
+    {
+      "retailer_name": "Зора",
+      "locality_name": "Велико Търново",
+      "address": "ул. Магистрална 40",
+      "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "09:30",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "10:00",
+          "closes_at": "19:00"
+        }
+      ]
+    },
+    {
+      "retailer_name": "Ardes",
+      "locality_name": "Велико Търново",
+      "address": "ул. Мармарлийска 35, Green Park, ет. 2",
+      "source_url": "https://ardes.bg/magazini/veliko-tarnovo",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "09:30",
+          "closes_at": "18:30"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "09:30",
+          "closes_at": "18:30"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "09:30",
+          "closes_at": "18:30"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "09:30",
+          "closes_at": "18:30"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "09:30",
+          "closes_at": "18:30"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "10:00",
+          "closes_at": "15:00"
+        },
+        {
+          "weekday": 6,
+          "is_closed": true
+        }
+      ]
+    },
+    {
+      "retailer_name": "Technopolis",
+      "locality_name": "Велико Търново",
+      "address": "ул. Магистрална 4",
+      "source_url": "https://www.technopolis.bg/stores",
+      "parser_id": "manual-official-2026-12",
+      "weekly": [
+        {
+          "weekday": 0,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 1,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 2,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 3,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 4,
+          "opens_at": "10:00",
+          "closes_at": "20:00"
+        },
+        {
+          "weekday": 5,
+          "opens_at": "10:00",
+          "closes_at": "19:00"
+        },
+        {
+          "weekday": 6,
+          "opens_at": "10:00",
+          "closes_at": "19:00"
+        }
+      ]
+    }
+  ]
+}
