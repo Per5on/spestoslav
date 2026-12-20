@@ -30,8 +30,9 @@ November/12 December next-actions as current. The approved visual reference is
 | Item | Exact evidence | Result |
 |---|---|---|
 | Previous ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully; 45,539,818 bytes and ARM64-only native libraries. This artifact predates current metadata/manual-source updates; it is not the new signed preview. |\n| Current ARM64 build check | [GitHub run 50650077180](https://github.com/Per5on/spestoslav/actions/runs/50650077180), run #56 | Previous unsigned verification build passed assembly and ARM64-only native-library checks; it is not the signed preview. |
+| Current versioned ARM64 APK | [GitHub run 50653634018](https://github.com/Per5on/spestoslav/actions/runs/50653634018), run #65 | Building from the final UI changes with artifact name `spestovnik-0.6.0-alpha.6-arm64-v8a`; assembly/ABI verification and upload pending. |
 | Backend regressions | [GitHub run 50649697725](https://github.com/Per5on/spestoslav/actions/runs/50649697725), commit `acc363a46fb49c8da2f0d341b82839b845c189cd` | Passed under SQLAlchemy 2.0 and 2.1, including manual-batch and manual-only workflow tests. |
-| Mobile verification | [GitHub run 50651930016](https://github.com/Per5on/spestoslav/actions/runs/50651930016), run #131 | Passed strict TypeScript, unit tests, Expo Android export and all browser regression suites, including the latest header/menu adjustments. |
+| Mobile verification | [GitHub run 50653551454](https://github.com/Per5on/spestoslav/actions/runs/50653551454), run #140 | Passed strict TypeScript, unit tests, Expo Android export and all browser regression suites on the retailer-logo-adjusted application commit. |
 | Receipt browser workflow | [GitHub run 50647460098](https://github.com/Per5on/spestoslav/actions/runs/50647460098), run #102 | Passed receipt upload, OCR, item review, price submission, moderation and deletion. The prior failures were test-fixture/locator issues, not app behaviour. |
 
 ### Implemented in the current branch
@@ -56,7 +57,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### P0 — finish the preview candidate
 
-1. Mobile run #131 is closed successfully. Re-run mobile verification on the final logo-adjusted branch head and resolve only failures supported by its logs.
+1. Mobile run #140 is closed successfully on application commit `0c210a2f9d24bb8ffce35c865a7171eab5c44678`; strict typecheck, unit tests, Expo export and browser regression all passed.
 2. Keep the two-row grocery batch as a draft until its active product/retailer database
    matches are confirmed; do not publish without separate approval.
 3. Produce the signed ARM64 preview through the existing alpha-signing workflow and
