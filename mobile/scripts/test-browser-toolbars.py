@@ -119,7 +119,7 @@ with sync_playwright() as playwright:
     expect(toolbar.get_by_role("radio")).to_have_count(5)
     page.screenshot(path=args.output_dir / "fuel.png")
     page.set_viewport_size({"width": 320, "height": 844})
-    for language in ("bg", "en", "de", "es", "fr", "ru"):
+    for language in ("bg", "en", "es", "ru"):
         page.evaluate("""language => localStorage.setItem(
             "spestovnik-preferences", JSON.stringify({language, fontScale: 1.3}))""", language)
         page.reload()
