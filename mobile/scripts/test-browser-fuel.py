@@ -36,6 +36,7 @@ async def trial(browser, locality, delay, legacy=False):
 
     try:
         await page.route(API + "/api/v1/**", intercept)
+        await page.route("https://bg.fuelo.net/img/logos/**", lambda route: route.abort())
         await page.goto(WEB, wait_until="domcontentloaded")
         tab = page.get_by_role("tab", name="Горива", exact=True)
         await page.evaluate("window.fuelStart = performance.now()")
@@ -53,6 +54,8 @@ async def trial(browser, locality, delay, legacy=False):
             arg=PRICE,
             timeout=10000,
         )
+        await expect(page.get_by_test_id("brand-mark").first).to_be_visible()
+        await expect(page.get_by_test_id("brand-mark-fallback").first).to_be_visible()
         if delay:
             # Current station prices do not carry the "last reference price" label.
             await expect(page.get_by_text(PRICE, exact=True)).to_be_visible()
