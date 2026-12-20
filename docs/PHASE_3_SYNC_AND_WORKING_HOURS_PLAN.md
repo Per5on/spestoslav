@@ -1,12 +1,12 @@
 # Phase 3 — Synchronization and Retailer Working-Hours Plan
 
-**Status:** Partially implemented; working-hours stages remain proposed/deferred  
+**Status:** P3-B implemented; P3-C and P3-E implemented on branch; P3-D partially prepared; preview migration/data import and monthly review automation remain open  
 **Branch reviewed:** originally `preview/024-alpha5`; current implementation rechecked on `p3-a-remediation`  
 **Prepared:** 2026-12-16  
 **Scope:** Price synchronization, app-open refresh, and retailer working hours  
-**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented and covered by mobile tests. Server publication target verification remains open. Working-hours schema/API, monthly collection and menu UI are not implemented; defer them until remediation closes.
+**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented. Branch-hours ORM schema, additive migration `0012_branch_working_hours`, read-only API and mobile screen are implemented on `p3-a-remediation`. The migration has not been applied to preview or production. A manual source batch covers four official weekly schedules and one Lidl holiday-only schedule in Велико Търново; the importer is dry-run by default and has not written to any database. Monthly review automation and broader source coverage remain open.
 
-**Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B mobile refresh is implemented; P3-C–E working-hours work is deferred.
+**Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B is implemented. P3-C data/API and P3-E UI are implemented on the branch; P3-D has an initial manually transcribed source batch and still needs coverage expansion and monthly review automation.
 
 ## 1. Goals
 
@@ -75,7 +75,7 @@ Read-only inspection of the named Neon preview database found 31 active retailer
 - Groceries: ABC Market, BILLA, BulMag, Burlex, CBA, Fantastico, HIT Max, Kaufland, Klasiko, Lidl, METRO, Mini Mart, ProMarket, T MARKET, Моят магазин.
 - Technology: Ardes, Jar Computers, Plasico, Plesio, Techmart, Technomarket, Technopolis, Вали, Зора.
 
-The `catalog_retailers` table has a retailer name, category and optional website URL. The `store_branches` table has branch address and locality. Neither table stores opening hours. The current merchant-directory API returns branch addresses but no working-hours data. The mobile overflow menu has no working-hours screen entry.
+The `catalog_retailers` table has a retailer name, category and optional website URL. The `store_branches` table has branch address and locality. At the time of this baseline review, neither table stored opening hours. The branch now adds separate schedule, weekly-hours and date-exception tables. The working-hours API reads these records per locality; the mobile overflow menu is connected to a dedicated screen. The migration remains unapplied to any live database.
 
 Some retailer records do not have a website URL. A complete and reliable official-hours source therefore cannot be assumed for every active retailer.
 
@@ -137,7 +137,9 @@ Some retailer records do not have a website URL. A complete and reliable officia
 
 ### P3-C — Working-hours data model and source provenance
 
-**Proposal**
+**Status: implemented on `p3-a-remediation`; migration not applied.**
+
+**Implemented**
 
 Add branch-level opening-hours storage rather than one generic opening schedule per retailer.
 
@@ -166,7 +168,9 @@ Do not infer missing hours from another branch, another chain, a general chain d
 
 ### P3-D — Monthly official-hours collection on the 6th
 
-**Proposal**
+**Status: partially prepared.** Manual source transcription is implemented; scheduled monthly review and broader coverage remain open.
+
+**Remaining proposal**
 
 - Create a dedicated monthly collection workflow scheduled for day 6 at a defined time in `Europe/Sofia`.
 - Start from the active retailer and branch inventory, then map each retailer to its official store-locator or branch-hours page.
@@ -190,7 +194,9 @@ The monthly schedule is a refresh attempt, not a guarantee that every retailer p
 
 ### P3-E — Working-hours entry in the three-dot menu
 
-**Proposal**
+**Status: implemented on `p3-a-remediation`; data availability depends on applying migration and importing verified records.**
+
+**Implemented**
 
 - Add a Bulgarian menu entry, provisionally labelled `Работно време`, to the existing overflow menu.
 - Open a dedicated screen grouped by category, retailer and locality/branch.
@@ -356,3 +362,27 @@ Expected behaviour after the approved code change:
 - Existing cache timestamps, request coalescing and stale-cache fallback remain unchanged.
 
 Tests must cover 06:59:59 → 07:00:00 for winter and summer dates, and verify that 17:59:59 → 18:00:00 and 18:00 → 23:59 do not change the window. No product code has been changed as part of this documentation update.
+
+
+## 10. Branch implementation update — 2026-12-20
+
+The following branch-only files now implement the first working-hours vertical slice:
+
+- `backend/migrations/versions/0012_branch_working_hours.py` adds branch-level source metadata, seven-day weekly schedules and date-specific exceptions. It is additive and cascades only when a branch is deleted; no migration has been applied to a live database.
+- `backend/app/models.py` and `backend/app/main.py` expose the schema and `GET /api/v1/working-hours?locality_id=...`. Missing hours are returned as `NOT_PUBLISHED`; schedules older than 45 days are presented as `STALE`. The API returns upcoming exceptions in the Europe/Sofia date window.
+- `mobile/src/catalog/WorkingHoursScreen.tsx` replaces the empty placeholder with branch cards, weekly hours, date exceptions, freshness state and official-source links. All screen strings are translated in the four supported app languages.
+- `data/working-hours/manual-verified-2026-12-20.json` contains four official weekly schedules (Kaufland, ЗОРА, Ardes and Technopolis) and four holiday exceptions each for ЗОРА and Lidl. Lidl's ordinary weekly schedule remains explicitly unpublished.
+- `scripts/import_working_hours.py` matches exact retailer/locality/address identities. It is read-only by default; writes require `--apply` and `WORKING_HOURS_IMPORT_APPROVED=YES`. No import has been applied.
+- `backend/tests/test_working_hours.py` covers API serialization, unpublished branches, schema shape and source-batch validation.
+
+Official source pages manually reviewed on 20 December 2026:
+
+- Kaufland Велико Търново: https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html
+- Lidl Велико Търново, ул. Серес 3 (holiday-only information): https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/
+- ЗОРА Велико Търново: https://zora.bg/page/magazini-zora?grad=veliko-tarnovo
+- Ardes Велико Търново: https://ardes.bg/magazini/veliko-tarnovo
+- Technopolis Велико Търново: https://www.technopolis.bg/stores
+
+No site scraping or automated source extraction was used. Source review was manual. The branch directory snapshot is used only to match the manually reviewed official branch identity; it is not treated as an hours source.
+
+**Remaining before app data appears:** run backend/mobile verification, review the dry-run branch matches against the preview database, obtain explicit approval for preview migration and import, then deploy the preview API. Do not merge or touch production as part of this task.
