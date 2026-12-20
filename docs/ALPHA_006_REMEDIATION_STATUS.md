@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Verified branch head:** `9380630a652cf3dbb9a77ae60966e3213289ae28`  
+**Application/test source revision:** `9380630a652cf3dbb9a77ae60966e3213289ae28` (subsequent commits are documentation-only)  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — remediation and acceptance are not yet closed.
 
