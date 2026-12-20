@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from app.db import normalize_database_url
 from app.models import (
-    BranchHoursSchedule, BranchWeeklyHours, Locality, Retailer, StoreBranch,
+    BranchHoursSchedule, BranchWeeklyHours, BranchHoursException,
+    Locality, Retailer, StoreBranch,
 )
 
 
@@ -37,14 +38,28 @@ def load_batch(path: Path):
     for record in payload["records"]:
         if not record["source_url"].startswith("https://"):
             raise ValueError("Official source URLs must use HTTPS")
-        if len(record["weekly"]) != 7 or {row["weekday"] for row in record["weekly"]} != set(range(7)):
-            raise ValueError("Each branch must provide exactly one row for every weekday")
-        for row in record["weekly"]:
+        weekly = record.get("weekly", [])
+        if weekly and (len(weekly) != 7 or {row["weekday"] for row in weekly} != set(range(7))):
+            raise ValueError("A weekly schedule must contain exactly one row for every weekday")
+        if not weekly and record.get("status", "VERIFIED") == "VERIFIED":
+            raise ValueError("Verified schedules require a complete weekly schedule")
+        if record.get("status", "VERIFIED") not in {"VERIFIED", "NOT_PUBLISHED", "UNAVAILABLE"}:
+            raise ValueError("Unsupported schedule status")
+        for row in weekly:
             if row.get("is_closed"):
                 if row.get("opens_at") or row.get("closes_at"):
                     raise ValueError("Closed days cannot have opening/closing times")
             elif not row.get("opens_at") or not row.get("closes_at"):
                 raise ValueError("Open days require both opening and closing times")
+        for exception in record.get("exceptions", []):
+            date.fromisoformat(exception["date"])
+            if not exception.get("source_url", record["source_url"]).startswith("https://"):
+                raise ValueError("Exception source URLs must use HTTPS")
+            if exception.get("is_closed"):
+                if exception.get("opens_at") or exception.get("closes_at"):
+                    raise ValueError("Closed exceptions cannot have opening/closing times")
+            elif not exception.get("opens_at") or not exception.get("closes_at"):
+                raise ValueError("Open exceptions require both opening and closing times")
     return payload, checked_at, effective_from
 
 
@@ -100,20 +115,31 @@ def main():
                 if schedule is None:
                     schedule = BranchHoursSchedule(branch_id=branch.id)
                     db.add(schedule)
-                schedule.status = "VERIFIED"
+                schedule.status = record.get("status", "VERIFIED")
                 schedule.source_url = record["source_url"]
                 schedule.checked_at = checked_at
                 schedule.effective_from = effective_from
                 schedule.parser_id = record["parser_id"]
                 db.flush()
                 db.query(BranchWeeklyHours).filter_by(branch_id=branch.id).delete()
-                for row in record["weekly"]:
+                db.query(BranchHoursException).filter_by(branch_id=branch.id).delete()
+                for row in record.get("weekly", []):
                     db.add(BranchWeeklyHours(
                         branch_id=branch.id,
                         weekday=row["weekday"],
                         is_closed=bool(row.get("is_closed", False)),
                         opens_at=time.fromisoformat(row["opens_at"]) if row.get("opens_at") else None,
                         closes_at=time.fromisoformat(row["closes_at"]) if row.get("closes_at") else None,
+                    ))
+                for exception in record.get("exceptions", []):
+                    db.add(BranchHoursException(
+                        branch_id=branch.id,
+                        exception_date=date.fromisoformat(exception["date"]),
+                        label=exception["label"],
+                        is_closed=bool(exception.get("is_closed", False)),
+                        opens_at=time.fromisoformat(exception["opens_at"]) if exception.get("opens_at") else None,
+                        closes_at=time.fromisoformat(exception["closes_at"]) if exception.get("closes_at") else None,
+                        source_url=exception.get("source_url", record["source_url"]),
                     ))
             db.commit()
             print("APPLIED — verified branch schedules saved.")
