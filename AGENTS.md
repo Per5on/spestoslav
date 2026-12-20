@@ -15,6 +15,13 @@ Keep user-facing features within the owner's approved scope. Ask before introduc
 
 Follow `docs/UI_DESIGN_SPEC.md` for the approved Alpha.6 visual direction and `docs/ALPHA_006_REMEDIATION_STATUS.md` for current implementation/backlog. `docs/FRONTEND_BRIEF.md` is historical Preview 003–005 material. Latest direct user decisions override conflicting historical documents. Preserve original reference images and numbered previews/APKs; create a new sequence number for a changed released build. Never label demo data as real offers. Check exact-commit CI results before claiming success, and distinguish code, local tests, CI, deployed API and live data coverage.
 
+## Price-source policy
+
+- Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or automate extraction from Fuelo, Broshura, Kolkostruva, or other provider websites.
+- Read source pages manually and transcribe only the necessary price observations into a batch. Do not create provider accounts; “register prices” means enter the observations in Спестовник.
+- Use `scripts/import_manual_prices.py` and `docs/MANUAL_PRICE_ENTRY.md`. It validates pasted data and is dry-run by default; publishing requires explicit approval and the dedicated publisher database configuration.
+- Do not re-enable scheduled source-collection or publication workflows without replacing the old collectors and getting explicit approval.
+
 Use the current FastAPI/Expo architecture. Do not rewrite it to match historical Kotlin/Spring discussions. Credentials stay server-side. Inventory, branch prices, online offers and pending receipt/OCR observations have separate meanings. No invented branches, prices, closure status, GPS/radius or OSM features.
 
 Own verification through the release checkpoint. Before a commit, inspect dependency and asset references, run the relevant automated checks and compare the changed behavior or measurable benefit against the baseline. Use the mobile verification workflow and local browser runner for app changes and the existing backend matrix for server changes. Follow up on failures and record any missing test environment with the result. Routine checks, dry compilation and evidence collection do not require owner review. A signed APK still follows the explicit approval already recorded for the candidate.
