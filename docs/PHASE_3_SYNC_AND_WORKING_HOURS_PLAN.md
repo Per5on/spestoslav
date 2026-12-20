@@ -1,10 +1,12 @@
 # Phase 3 — Synchronization and Retailer Working-Hours Plan
 
-**Status:** Proposed; investigation only  
-**Branch reviewed:** `preview/024-alpha5`  
+**Status:** Partially implemented; working-hours stages remain proposed/deferred  
+**Branch reviewed:** originally `preview/024-alpha5`; current implementation rechecked on `p3-a-remediation`  
 **Prepared:** 2026-12-16  
 **Scope:** Price synchronization, app-open refresh, and retailer working hours  
-**Implementation status:** No product code, database schema, environment variables, schedules, or services changed.
+**Implementation status (20 Dec 2026):** App-open/foreground refresh and best-effort daily Android catalogue sync are implemented and covered by mobile tests. Server publication target verification remains open. Working-hours schema/API, monthly collection and menu UI are not implemented; defer them until remediation closes.
+
+**Current task list:** [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md). P3-B mobile refresh is implemented; P3-C–E working-hours work is deferred.
 
 ## 1. Goals
 
