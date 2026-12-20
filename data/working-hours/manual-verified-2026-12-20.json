@@ -367,50 +367,6 @@
           "closes_at": "19:30"
         }
       ]
-    },
-    {
-      "retailer_name": "Shell",
-      "locality_name": "Велико Търново",
-      "address": "ул. Магистрална №19",
-      "source_url": "https://find.shell.com/bg/fuel/10032154-3031-veliko-tarnovo/bg_BG",
-      "parser_id": "manual-official-2026-12",
-      "weekly": [
-        {
-          "weekday": 0,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 1,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 2,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 3,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 4,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 5,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        },
-        {
-          "weekday": 6,
-          "opens_at": "00:00",
-          "closes_at": "23:59"
-        }
-      ]
     }
   ]
 }
