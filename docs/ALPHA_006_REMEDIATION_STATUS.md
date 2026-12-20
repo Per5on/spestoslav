@@ -1,0 +1,143 @@
+# Alpha.6 Preview 025 — remediation status and handoff
+
+**Last reconciled:** 20 December 2026  
+**Repository:** `Per5on/spestoslav`  
+**Active branch:** `p3-a-remediation`  
+**Verified branch head:** `9380630a652cf3dbb9a77ae60966e3213289ae28`  
+**App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
+**Project state:** ACTIVE — remediation and acceptance are not yet closed.
+
+This is the consolidated current task list. It supersedes older "current" checkpoints in
+`PROJECT_STATUS.md`, `CODEX_HANDOFF.md`, `ACTIVITY_LOG.md` and
+`PROJECT_COMMUNICATION.md`. Those files remain historical evidence; do not treat their
+November/12 December next-actions as current. The approved visual reference is
+[UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md), not the older Preview 005 brief.
+
+## 1. Current candidate and evidence
+
+### Candidate identity
+
+- `mobile/preview.json`: sequence `025`, version/label `0.6.0-alpha.6`,
+  `androidVariant: hybrid`.
+- `mobile/package.json` and lockfile root version are `0.6.0-alpha.6`.
+- Android package: `bg.spestoslav.alpha`; minimum Android SDK: 29.
+- Current APK workflow explicitly builds and verifies **ARM64 only**. The preview
+  metadata still says `androidVariant: hybrid`, which normally denotes both ARM ABIs
+  in the metadata helper. This is a packaging-metadata inconsistency to resolve before
+  the next numbered build; do not describe the current APK as hybrid.
+
+### Verified artifacts and checks
+
+| Item | Exact evidence | Result |
+|---|---|---|
+| ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully from the Alpha.6 app source. APK size 45,539,818 bytes. All native libraries are under `arm64-v8a`; no ARMv7 libraries. SHA-256: `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`. |
+| Backend regressions | [GitHub run 50630861220](https://github.com/Per5on/spestoslav/actions/runs/50630861220), commit `c2815a599205ddeb8bd602906b58db55d84f09e4` | Passed, including receipt-category API and migration regressions. |
+| Mobile verification | [GitHub run 50642776668](https://github.com/Per5on/spestoslav/actions/runs/50642776668), commit `9380630a652cf3dbb9a77ae60966e3213289ae28` | Failed only in the receipt browser workflow. Strict TypeScript, unit tests, Expo dependency check and Android JS export passed. Legal, menu, network, Preview007, fuel and toolbar browser suites passed. |
+| Receipt browser failure | Job `156266485191`, step `verify-browser.py` | Playwright timed out waiting for `Провери реда`. The test uploaded the receipt without selecting a store. The app correctly leaves its category unclassified when no store is selected, and only renders item review when a category is available. Fix the fixture to select the synthetic grocery store before upload; do not weaken category inference or add a fake review button. |
+
+### Implemented in the current branch
+
+- Receipt category is inferred from the selected store's retailer category.
+- The inferred category is snapshotted on `ReceiptScan.category_code`, with migration/backfill,
+  list/detail API exposure, category-aware product selection and receipt filters.
+- App-open/foreground refresh is present. Android background catalogue refresh is a
+  once-per-local-day best-effort task after 07:00 local device time; Android may defer it.
+- Alpha.6 layout refinements, persistent category groups, removal of the obsolete manual
+  catalogue refresh control, and receipt category filter selection styling are present.
+- The three-dot menu still lacks `Работно време`; this is deliberately deferred and tracked
+  in [issue #45](https://github.com/Per5on/spestoslav/issues/45).
+
+## 2. Priority work remaining
+
+### P0 — close the current remediation gate
+
+1. **Correct the browser fixture.** Select the synthetic grocery branch
+   `Симулация A · Тестова улица A` in the receipt draft before uploading
+   `simulation-receipt.png`. Confirm the receipt returns `category_code=groceries`,
+   renders the review button, and completes product selection, price submission,
+   moderation and deletion.
+2. **Rerun Mobile verification on the exact new commit.** Follow the next failure, if any,
+   from its actual log. Do not change app behaviour merely to satisfy stale selectors.
+3. **Run final cross-checks on one exact source revision.** Record mobile strict typecheck,
+   unit suite, browser suites, Expo Android export, backend migration/API tests and APK
+   evidence separately. Do not call the release gate complete until the browser workflow
+   is green.
+
+### P1 — preview API and data acceptance (approval-gated)
+
+4. **Preview API migration/deployment.** Receipt-category migration and API changes are
+   committed but are not deployed to `spestoslav-api-alpha`. The Render preview service
+   has auto-deploy disabled. Deploying the API and applying its migration require explicit
+   approval. Production service/database remain out of scope.
+5. **Verify publication database target consistency.** Privately verify that Render
+   `DATABASE_URL` and GitHub `PRICE_PUBLISH_DATABASE_URL` resolve to the intended Neon
+   project, branch, database (`bgprices`) and role, and that publisher writes are visible
+   through the API. Do not copy connection strings or secret values into chat or docs.
+6. **Verify price retention/fallback.** Confirm the latest still-valid Kolkostruva/brochure
+   batch remains available until replaced, dates and expiry are respected, and the
+   governmental source remains a usable alternative. A missing live retailer comparison
+   is diagnostic only; it must not suppress otherwise valid single-source prices.
+
+### P2 — separate product/data backlog
+
+7. **Physical Android acceptance.** Install the Alpha.6 ARM64 APK on a supported device.
+   Check cold start, selected locality, catalogue refresh/cache fallback, category groups,
+   receipt store selection/category inference, upload/review after the preview API is
+   deployed, and background-task best-effort behaviour. No physical-device result is
+   recorded yet.
+8. **Retailer working hours.** After remediation is closed, implement the deferred
+   `Работно време` menu entry and branch-hours experience from official sources, with
+   provenance, special-date exceptions, stale-data visibility and monthly refresh on the
+   6th. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and
+   [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
+9. **Broshura source integration.** Not implemented. The prior terms review found limits
+   on copying substantial parts of the source database. Do not bulk scrape/import until
+   an authorized API/feed or reuse permission is established.
+10. **Inventory reconciliation.** Issue #14 and the five-store PR #15 import remain a
+    separate lane. Revalidate the candidate rows and current database baseline before any
+    import; no shared/production import is authorized here.
+11. **Receipt orphan audit.** Keep it report-only and read-only until age, object scope,
+    database references and in-flight upload handling are proven. No cleanup/deletion.
+12. **Feedback delivery.** Treat provider configuration and a controlled inbox delivery
+    test as separate from UI/API fixture checks. Do not claim live delivery while the
+    production availability endpoint is false or the provider is not verified.
+
+## 3. Approval boundaries
+
+- No production database writes, production publication, merge to `main`, Render production
+  deployment, database rename or destructive cleanup.
+- Preview API deployment and migration need separate approval.
+- A replacement APK, signing changes, distribution or Google Play publication need the
+  applicable separate approval. The existing ARM64 artifact is an internal preview artifact.
+- Keep secrets out of source, logs, handoffs and chat.
+- Preserve the Alpha.6 layout; do not restore an older layout or invent navigation.
+
+## 4. Documentation reconciliation
+
+| Document | Current treatment |
+|---|---|
+| `UI_DESIGN_SPEC.md` | Canonical Alpha.6 visual reference. The `Работно време` design requirement remains deferred under issue #45. |
+| `PROJECT_STATUS.md` | Update its opening checkpoint to this document; older entries are historical. |
+| `CODEX_HANDOFF.md` | Large historical handoff. This file is the current compact handoff; old Preview007/alpha2M instructions are not current. |
+| `ACTIVITY_LOG.md` / `PROJECT_COMMUNICATION.md` | Append this reconciliation and future verified changes; do not rewrite old evidence. |
+| `CHANGELOG.md` | Add Alpha.6 as the current preview; relabel the old alpha2M "Upcoming" entry as historical. |
+| `FRONTEND_BRIEF.md` | Preview 005-era content is superseded by `UI_DESIGN_SPEC.md`; do not use its old tab/language/menu details as current. |
+| `PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md` | P3-B mobile refresh is implemented; exact Android background execution remains best-effort. Working-hours collection/UI/monthly sync remain deferred. |
+| `P3_A_FINDINGS_AND_REMEDIATION_LOG.md` | Its database-target and price-retention checks remain open. Its branch label and old run references need reconciliation with the current branch. |
+| `PREVIEW_006_BACKLOG.md` | Historical backlog; only items explicitly carried into this document remain active. |
+
+## 5. GitHub issue hygiene
+
+- [#45 — Работно време](https://github.com/Per5on/spestoslav/issues/45): current, open, intentionally deferred.
+- [#14 — inventory reconciliation](https://github.com/Per5on/spestoslav/issues/14): open, separate data lane; revalidate before import.
+- [#1](https://github.com/Per5on/spestoslav/issues/1), [#8](https://github.com/Per5on/spestoslav/issues/8)
+  and [#10](https://github.com/Per5on/spestoslav/issues/10) are old Preview 005/007-era
+  specifications. They should be audited against current code before closure or reuse;
+  they are not the current remediation checklist.
+
+## 6. Next owner/engineering action
+
+Engineering owns the next action: fix the receipt browser fixture to select a store, push
+that test-only change, and rerun Mobile verification. The owner does not need to do
+anything for that step. Preview API deployment/migration and production operations remain
+approval gates, not implied next actions.
