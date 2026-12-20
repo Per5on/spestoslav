@@ -1,6 +1,6 @@
 # Спестовник
 
-Android price comparison app for Bulgaria, using Expo/React Native + TypeScript, FastAPI, Neon PostgreSQL and Render. Bulgarian is the default language; four upper tabs (three categories and a saved list) share one searchable locality selection.
+Android price-comparison app for Bulgaria, built with Expo/React Native + TypeScript, FastAPI, Neon PostgreSQL and Render. Bulgarian is the default language. The current Alpha.6 visual reference and project continuation status are linked below.
 
 **Continue the ongoing project:** [current Alpha.6 remediation status and task list](docs/ALPHA_006_REMEDIATION_STATUS.md), [project status history](docs/PROJECT_STATUS.md), [activity log](docs/ACTIVITY_LOG.md), [Alpha.6 UI reference](docs/UI_DESIGN_SPEC.md). Historical handoffs are linked from the status file. Keep numbered previews and APKs separate.
 
