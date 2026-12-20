@@ -2,5 +2,5 @@
   "sequence": "025",
   "version": "0.6.0-alpha.6",
   "label": "0.6.0-alpha.6",
-  "androidVariant": "hybrid"
+  "androidVariant": "arm64-only"
 }
