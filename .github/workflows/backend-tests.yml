@@ -3,6 +3,7 @@ name: Backend tests
 on:
   push:
     branches: [main, preview/024-alpha5, p3-a-remediation]
+    paths: [backend/**, scripts/**, data/**, .github/workflows/backend-tests.yml]
   pull_request:
 
 jobs:
