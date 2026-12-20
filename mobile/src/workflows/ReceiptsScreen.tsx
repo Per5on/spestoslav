@@ -51,6 +51,7 @@ export function ReceiptsScreen({
   const fuelCatalogue = useCatalog("fuel", localityId, false, { active: !!session.user, includePrices: false });
   const technologyCatalogue = useCatalog("technology", localityId, false, { active: !!session.user, includePrices: false });
   const stores = [...catalogue.stores, ...fuelCatalogue.stores, ...technologyCatalogue.stores];
+  const products = [...catalogue.products, ...fuelCatalogue.products, ...technologyCatalogue.products];
   const guest = session.ready && !session.user && Platform.OS !== "web";
   const [files, setFiles] = useState<string[]>([]);
   const [opened, setOpened] = useState<string>();
@@ -435,12 +436,13 @@ export function ReceiptsScreen({
                 </Text>
               )}
               {item.status === "UNMATCHED" &&
-                selected.status === "NEEDS_REVIEW" && (
+                selected.status === "NEEDS_REVIEW" && selected.category_code && (
                   <ReceiptItemReview
                     receiptId={selected.id}
                     itemId={item.id}
                     receiptBranch={selected.branch_id}
-                    products={catalogue.products}
+                    categoryCode={selected.category_code}
+                    products={products}
                     stores={stores}
                     onSubmitted={async () => {
                       setSubmittedReceipt(selected.id);
@@ -486,7 +488,7 @@ export function ReceiptsScreen({
       )}
       {!(guest ? files : rows).length && !busy && <Text style={s.meta}>{t("noReceipts")}</Text>}
       {!!rows.length && <>
-        <View style={s.row}>
+        <View style={[s.row, { flexWrap: "wrap" }]}>
           <Button label={t("receiptCategoryAll")} disabled={busy} onPress={() => setCategoryFilter("all")} />
           <Button label={t("food")} disabled={busy} onPress={() => setCategoryFilter("groceries")} />
           <Button label={t("fuel")} disabled={busy} onPress={() => setCategoryFilter("fuel")} />
