@@ -1,5 +1,23 @@
 # Спестовник — active project status
 
+**Current checkpoint: 20 December 2026.** The active branch is `p3-a-remediation`
+at `9380630a652cf3dbb9a77ae60966e3213289ae28`. The current app candidate is
+`0.6.0-alpha.6`, preview sequence `025`.
+
+**Canonical current handoff and pending-task list:**
+[Alpha.6 remediation status](ALPHA_006_REMEDIATION_STATUS.md).
+It records the current CI results, the receipt browser-test failure, approval gates,
+and deferred backlog. The Alpha.6 visual source of truth is
+[UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md).
+
+The historical checkpoints below are retained for audit only. Their older
+"current task" and "next action" statements are superseded by the canonical
+Alpha.6 remediation status. Append new verified work to
+[ACTIVITY_LOG.md](ACTIVITY_LOG.md) and owner decisions to
+[PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md).
+
+---
+
 ## 12 December 2026 — Preview 023 Experimental
 
 The owner requested hosted verification and a commit. Prepared 0.6.0-alpha.4, versionCode 23 on experiment/three-tab-comparison. Strict TypeScript and npm test passed locally. GitHub rejected the credential with HTTP 401. Next push this branch with authenticated access and run Mobile verification at its tip. Hosted checks and physical device testing are pending.
