@@ -149,7 +149,9 @@ const catalogue = load("catalogData", {
   assert.equal(saved.size, 0);
 
   let task;
-  let registered;
+  let registered = { name: "spestovnik-catalog-sync", minimumInterval: 60 };
+  let unregistered = false;
+  saved.set("spestovnik-catalog-sync:schedule-version", "1");
   const product = { id: "a95", name: "A95", category_code: "fuel", fuel_type: "petrol" };
   saved.set("saved-locality", JSON.stringify({ locality: { id: "sofia" } }));
   fetchResult = async path => {
@@ -168,12 +170,19 @@ const catalogue = load("catalogData", {
     "expo-background-task": {
       getStatusAsync: async () => 2, BackgroundTaskStatus: { Available: 2 },
       BackgroundTaskResult: { Success: 1, Failed: 2 },
+      unregisterTaskAsync: async name => {
+        assert.equal(name, "spestovnik-catalog-sync");
+        registered = undefined;
+        unregistered = true;
+      },
       registerTaskAsync: async (name, options) => { registered = { name, ...options }; },
     },
     "../localData": { savedListKey: "saved-locality" }, "./catalogData": catalogue, "./dailySync": load("dailySync", {}),
   });
   await background.enableCatalogSync();
+  assert.equal(unregistered, true);
   assert.deepEqual(registered, { name: "spestovnik-catalog-sync", minimumInterval: 15 });
+  assert.equal(saved.get("spestovnik-catalog-sync:schedule-version"), "2");
   paths.length = 0;
   const beforeTask = Date.now;
   Date.now = () => Date.parse("2026-11-26T08:00:00Z");
