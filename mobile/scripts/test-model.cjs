@@ -389,7 +389,7 @@ assert.equal(startupCatalogue("groceries", true).offers.length, 0);
   const references = displayOnlinePrices([], tech.offers, later);
   assert(new Set(references.map(row => row.product_id)).size >= 942);
   const product = tech.products.find(p => p.id === references[0].product_id);
-  const national = { ...references[0], price_eur: "42", reference_date: undefined, valid_until: "2027-01-02T00:00:00Z" };
+  const national = { ...references[0], price_eur: "42", observed_at: undefined, reference_date: undefined, valid_until: "2027-01-02T00:00:00Z" };
   const shown = displayOnlinePrices([national], tech.offers, later);
   const rows = comparePublishedProducts([product], [product], shown, [], later).groups[0].rows;
   assert(rows.some(row => row.online && row.price === 42 && !row.referenceDate));
