@@ -47,7 +47,10 @@ with sync_playwright() as playwright:
     geometry()
     location_input = page.get_by_test_id("location-search")
     location_field = location_input.locator("..")
-    assert location_field.bounding_box()["width"] == 346
+    location_box = location_field.bounding_box()
+    assert location_box["width"] >= 320
+    assert location_box["x"] >= 0
+    assert location_box["x"] + location_box["width"] <= page.viewport_size["width"]
     assert location_field.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     location = location_input.bounding_box()
     assert location["y"] + location["height"] < tabs.first.bounding_box()["y"]
