@@ -100,6 +100,17 @@ jobs:
           done
           exit 1
 
+      - name: Verify APK contains only ARM64 native libraries
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          mapfile -t abis < <(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && NF >= 3 { print $2 }' | sort -u)
+          printf 'APK native ABIs: %s\\n' "${abis[*]}"
+          test "${#abis[@]}" -eq 1
+          test "${abis[0]}" = "arm64-v8a"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
