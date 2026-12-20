@@ -52,7 +52,9 @@ The example file is documentation only; never publish it as-is.
 
 ## First grocery batch
 
-`data/manual-price-batch-2026-12-20.json` contains one manually transcribed
-T MARKET brochure observation for сирене „Дунавия“ 400 g. It is a draft and has
-not been published. The importer checks that the product and retailer are
-active and in the same category when an approved `--apply` is run.
+`data/manual-price-batch-2026-12-20.json` contains two manually transcribed
+T MARKET brochure observations: сирене „Дунавия“ 400 g (€4.60) and кисело
+мляко OLYMPUS 3.6% 400 g (€0.87). Both are the generally available, no-card
+prices; card-only prices are excluded. The batch is a draft and has not been
+published. The importer checks that each product and retailer are active and
+in the same category when an approved `--apply` is run.
