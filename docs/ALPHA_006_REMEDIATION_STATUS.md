@@ -3,7 +3,7 @@
 **Last reconciled:** 20 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Application/test source revision:** `9380630a652cf3dbb9a77ae60966e3213289ae28` (subsequent commits are documentation-only)  
+**Latest branch revision:** `1b181a77116baacfb966047bf592db0cc177b1ca` (includes a daily diagnostic workflow fix; app/test code remains unchanged since `a1064eb7f2a3d266d335f6a9a0c185a70680ff72`)  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -32,7 +32,7 @@ November/12 December next-actions as current. The approved visual reference is
 |---|---|---|
 | ARM64 APK | [GitHub run 50632296912](https://github.com/Per5on/spestoslav/actions/runs/50632296912), artifact [17368608178](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178) | Built successfully from the Alpha.6 app source. APK size 45,539,818 bytes. All native libraries are under `arm64-v8a`; no ARMv7 libraries. SHA-256: `f894a51ee386735048f2418baad11a62cb2a8cb85858a89fa88637dd0ffee013`. |
 | Backend regressions | [GitHub run 50630861220](https://github.com/Per5on/spestoslav/actions/runs/50630861220), commit `c2815a599205ddeb8bd602906b58db55d84f09e4` | Passed, including receipt-category API and migration regressions. |
-| Mobile verification | [GitHub run 50642776668](https://github.com/Per5on/spestoslav/actions/runs/50642776668), commit `9380630a652cf3dbb9a77ae60966e3213289ae28` | Failed only in the receipt browser workflow. Strict TypeScript, unit tests, Expo dependency check and Android JS export passed. Legal, menu, network, Preview007, fuel and toolbar browser suites passed. |
+| Mobile verification | [GitHub run 50646286631](https://github.com/Per5on/spestoslav/actions/runs/50646286631), commit `a1064eb7f2a3d266d335f6a9a0c185a70680ff72` | Strict TypeScript, unit tests and Expo Android JS export passed. Receipt workflow now passes end-to-end, including OCR, item review, price submission, moderation and deletion. Legal, menu, network, Preview007 and toolbar suites passed. The only remaining failure is the fuel browser performance test timing out while waiting for its hard-coded `1.45 €/L` fixture value; investigate the fixture/API expectation, not the receipt flow. |
 | Receipt browser failure | Job `156266485191`, step `verify-browser.py` | The old fixture uploaded without selecting a store, so the app correctly left the receipt unclassified and hid item review. **Fixed in commit `35d88b3c5132ae7e7be06b159e76ca858e82cefa`** by selecting `Храни · Симулация A · Тестова улица A` before upload. Follow-up Mobile verification run [50644063320](https://github.com/Per5on/spestoslav/actions/runs/50644063320) completed with a second test-only failure: OCR produces multiple unmatched items, each with its own `Провери реда` button, so the global exact locator is ambiguous. The store-selection part passed. Next fixture correction: select the first review button (or scope by receipt item) rather than assuming one unmatched item. Do not change app behaviour. |
 
 ### Implemented in the current branch
@@ -71,7 +71,7 @@ November/12 December next-actions as current. The approved visual reference is
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
 5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
-6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The current comparison checker still exits non-zero when no two-retailer match exists (groceries: 2 active offers, 0 comparable products/localities in run #50). The branch workflow also does not mark this diagnostic non-blocking. The governmental-source fallback has not been demonstrated by current workflow evidence. Do not treat comparison absence as grounds to delete or suppress otherwise valid prices.
+6. **Price retention/fallback — open.** The current main-branch price publication run #50 successfully published and API-verified 2 grocery and 8 technology national offers. Its fuel refresh failed with `ValueError: No usable fuel source`; Fuelo approval/credentials were unset, and the KARAI source was unavailable to that run. The separate source-check run [#34](https://github.com/Per5on/spestoslav/actions/runs/50507840070) had found 17 KARAI fuel observations across 6 chains on 19 December. Existing national offers are filtered by `valid_until`, so the failed refresh must be addressed before those values expire. The Kolkostruva daily importer exists only on `p3-a-remediation`; there is no corresponding active workflow on `main`, and no production import evidence is recorded. The comparison checker returns success when no comparable sample exists; this is correctly informational. The four-hour workflow already marks the diagnostic non-blocking. The daily workflow previously allowed checker/API errors to fail its job; branch commit `1b181a7` now adds `continue-on-error: true` to align it. Publication integrity checks remain blocking. No governmental-source fallback is demonstrated by current workflow evidence.
 
 ### P2 — separate product/data backlog
 
@@ -81,9 +81,7 @@ November/12 December next-actions as current. The approved visual reference is
    provenance, special-date exceptions, stale-data visibility and monthly refresh on the
    6th. See [issue #45](https://github.com/Per5on/spestoslav/issues/45) and
    [Phase 3 plan](PHASE_3_SYNC_AND_WORKING_HOURS_PLAN.md).
-9. **Broshura source integration.** Not implemented. The prior terms review found limits
-   on copying substantial parts of the source database. Do not bulk scrape/import until
-   an authorized API/feed or reuse permission is established.
+9. **Broshura and other source onboarding.** Use a manual, account-based workflow: visit the provider, register/sign in where required, and paste the specific information made available to the account into a controlled import form/file. Do not scrape pages, automate browser extraction, crawl endpoints, or bulk-copy source databases. Store source URL, provider/account context, observation date/time, units, and any visible reuse conditions with each submitted batch. Validate and preview the pasted data before any database write. The existing Fuelo HTML parser and automatic external source collectors must be retired or bypassed for this workflow; replace them with a manual paste/import path. Do not assume registration alone authorizes automated reuse or redistribution.
 10. **Inventory reconciliation.** Issue #14 and the five-store PR #15 import remain a
     separate lane. Revalidate the candidate rows and current database baseline before any
     import; no shared/production import is authorized here.
@@ -92,6 +90,12 @@ November/12 December next-actions as current. The approved visual reference is
 12. **Feedback delivery.** Treat provider configuration and a controlled inbox delivery
     test as separate from UI/API fixture checks. Do not claim live delivery while the
     production availability endpoint is false or the provider is not verified.
+
+### Source-use rule
+
+- Source acquisition is manual: visit, register/sign in, and paste permitted observations. No scraping or automated extraction from Fuelo, Broshura, or other provider sites.
+- Prefer provider-provided exports or APIs only when the provider explicitly makes them available and their terms permit the intended use.
+- Preserve provenance and observation timestamps. Never invent or extend validity to compensate for missing refreshes.
 
 ## 3. Approval boundaries
 
@@ -128,4 +132,4 @@ November/12 December next-actions as current. The approved visual reference is
 
 ## 6. Next owner/engineering action
 
-Engineering owns the next action: change the receipt fixture locator to review the first unmatched OCR line (the synthetic receipt legitimately creates multiple review buttons), push the test-only correction, and rerun Mobile verification. Then address the blocking production price-publication issues and prepare the preview API migration for explicit approval. Do not deploy or import into production as part of this work.
+Engineering owns the next action: investigate the fuel browser test's hard-coded price expectation and make its fixture derive the expected quote from the local API response. The receipt workflow is now green. Then replace automated source collectors with a manual paste/import flow, restore fuel coverage using manually supplied source observations, and keep publication integrity checks blocking. Prepare the preview API migration for explicit approval; do not deploy or import into production as part of this work.
