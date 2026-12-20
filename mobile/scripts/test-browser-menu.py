@@ -40,6 +40,8 @@ with sync_playwright() as p:
  hours=page.get_by_test_id('working-hours-branch')
  expect(hours).to_have_count(1)
  expect(hours.get_by_text('Kaufland',exact=False)).to_be_visible()
+ expect(hours.get_by_text('Понеделник',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Неделя',exact=True)).to_be_visible()
  expect(hours.get_by_text('07:00–21:30',exact=True)).to_be_visible()
  expect(hours.get_by_text('Проверено от официален източник',exact=True)).to_be_visible()
  expect(hours.get_by_text('Официален източник',exact=True)).to_be_visible()
