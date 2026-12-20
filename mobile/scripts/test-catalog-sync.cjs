@@ -170,13 +170,23 @@ const catalogue = load("catalogData", {
       BackgroundTaskResult: { Success: 1, Failed: 2 },
       registerTaskAsync: async (name, options) => { registered = { name, ...options }; },
     },
-    "../localData": { savedListKey: "saved-locality" }, "./catalogData": catalogue,
+    "../localData": { savedListKey: "saved-locality" }, "./catalogData": catalogue, "./dailySync": load("dailySync", {}),
   });
   await background.enableCatalogSync();
-  assert.deepEqual(registered, { name: "spestovnik-catalog-sync", minimumInterval: 60 });
+  assert.deepEqual(registered, { name: "spestovnik-catalog-sync", minimumInterval: 15 });
   paths.length = 0;
-  assert.equal(await task(), 1);
-  // The scheduled task now also reads the category prices of the saved place (one extra grocery request).
+  const beforeTask = Date.now;
+  Date.now = () => Date.parse("2026-11-26T08:00:00Z");
+  try {
+    assert.equal(await task(), 1);
+    assert.equal(saved.get("spestovnik-catalog-sync:last-successful-day"), "2026-11-26");
+    const requestsAfterFirstRun = paths.length;
+    assert.equal(await task(), 1);
+    assert.equal(paths.length, requestsAfterFirstRun);
+  } finally {
+    Date.now = beforeTask;
+  }
+  // The scheduled task also reads the category prices of the saved place.
   assert.equal(paths.length, 11);
   assert.equal(paths.filter(path => path.includes("locality_id=sofia")).length, 6);
   assert.equal(paths.filter(path => path.startsWith("/api/v1/category-prices?locality_id=sofia")).length, 1);
