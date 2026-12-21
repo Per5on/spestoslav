@@ -496,7 +496,7 @@ def price_history(
     if branch_id:
         statement = statement.where(PriceObservation.branch_id == branch_id)
     rows = db.scalars(
-        statement.order_by(PriceObservation.collected_at.desc(), PriceObservation.id)
+        statement.order_by(PriceObservation.collected_at.desc().nullslast(), PriceObservation.id)
         .offset(offset)
         .limit(limit)
     ).all()
