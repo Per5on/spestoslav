@@ -21,14 +21,14 @@ const products = [
 const response = {
   categories: [
     { category_code: 12, label: butterLabel, offers: [
-      { retailer_code: "billa", price_eur: "1.2900", promo_price_eur: null, item_count: 24, observed_on: "2026-12-01", source: "kolkostruva.bg" },
-      { retailer_code: "lidl", price_eur: "1.3900", promo_price_eur: "1.1000", item_count: 34, observed_on: "2026-12-01", source: "kolkostruva.bg" },
-      { retailer_code: "kaufland", price_eur: "1.4900", promo_price_eur: "2.4900", item_count: 27, observed_on: "2026-12-01", source: "kolkostruva.bg" },
-      { retailer_code: "bad", price_eur: "0", promo_price_eur: null, item_count: 1, observed_on: "2026-12-01", source: "kolkostruva.bg" },
+      { retailer_code: "billa", price_eur: "1.2900", promo_price_eur: null, item_count: 24, observed_on: "2026-12-01", collected_at: "2026-12-02T10:00:00Z", source: "kolkostruva.bg" },
+      { retailer_code: "lidl", price_eur: "1.3900", promo_price_eur: "1.1000", item_count: 34, observed_on: "2026-12-01", collected_at: "2026-12-02T10:00:00Z", source: "kolkostruva.bg" },
+      { retailer_code: "kaufland", price_eur: "1.4900", promo_price_eur: "2.4900", item_count: 27, observed_on: "2026-12-01", collected_at: "2026-12-02T10:00:00Z", source: "kolkostruva.bg" },
+      { retailer_code: "bad", price_eur: "0", promo_price_eur: null, item_count: 1, observed_on: "2026-12-01", collected_at: "2026-12-02T10:00:00Z", source: "kolkostruva.bg" },
       { retailer_code: "undated", price_eur: "1.0000", promo_price_eur: null, item_count: 1, observed_on: "yesterday", source: "kolkostruva.bg" },
     ] },
     { category_code: 52, label: bananaLabel, offers: [
-      { retailer_code: "billa", price_eur: "1.8400", promo_price_eur: null, item_count: 2, observed_on: "2026-12-01", source: "kolkostruva.bg" },
+      { retailer_code: "billa", price_eur: "1.8400", promo_price_eur: null, item_count: 2, observed_on: "2026-12-01", collected_at: "2026-12-02T10:00:00Z", source: "kolkostruva.bg" },
     ] },
   ],
 };
@@ -47,7 +47,7 @@ assert.deepEqual(forProduct("ban"), [["billa", "1.8400"]]);
 assert.deepEqual(forProduct("bread"), []);
 assert.deepEqual(forProduct("demo"), []);
 assert.deepEqual(forProduct("router"), []);
-assert(offers.every(offer => offer.price_scope === "CATEGORY_LOWEST" && offer.reference_date === "2026-12-01"));
+assert(offers.every(offer => offer.price_scope === "CATEGORY_LOWEST" && offer.reference_date === "2026-12-02T10:00:00Z"));
 assert(!offers.some(offer => ["bad", "undated"].includes(offer.retailer_code)));
 
 // 2. Reference offers never expire, and an exact offer of the same chain always wins over them.
@@ -57,8 +57,8 @@ const index = model.indexIndicativePrices([...offers, exact], undefined, Date.no
 const reversed = model.indexIndicativePrices([exact, ...offers], undefined, Date.now());
 assert.equal(reversed.chains.get("billa").get("b125").price_eur, "1.7000");
 assert.equal(index.chains.get("billa").get("b125").price_eur, "1.7000");
-assert.equal(index.chains.get("lidl").get("b125").reference_date, "2026-12-01");
-assert.equal(index.referenceDates.get("b250"), "2026-12-01");
+assert.equal(index.chains.get("lidl").get("b125").reference_date, "2026-12-02T10:00:00Z");
+assert.equal(index.referenceDates.get("b250"), "2026-12-02T10:00:00Z");
 assert.equal(model.indexIndicativePrices(offers, undefined, Date.now() + 400 * 24 * 3600 * 1000).products.get("b125"), 1.1);
 
 // 3. Comparison: one row per chain per category, a fold for several variants, no unit price, never "lowest".
@@ -69,7 +69,7 @@ const butter = result.groups.find(group => group.title === "Краве масл�
 assert.equal(butter.rows.length, 3);
 assert.deepEqual(butter.rows.map(row => row.retailerCode), ["lidl", "billa", "kaufland"]);
 assert(butter.rows.every(row => row.categoryLabel === butterLabel && row.basis === "package" &&
-  row.lowest === false && row.referenceDate === "2026-12-01" && row.price === row.unitPrice));
+  row.lowest === false && row.referenceDate === "2026-12-02T10:00:00Z" && row.price === row.unitPrice));
 assert.deepEqual(butter.rows[0].variants.map(variant => variant.id), ["b250", "b125"]); // sorted by name
 const single = comparison.comparePublishedProducts([products[2]], products, offers, stores, Date.now());
 assert.equal(single.groups[0].rows.length, 1);
