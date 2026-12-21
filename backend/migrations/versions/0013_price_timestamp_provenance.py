@@ -1,0 +1,76 @@
+"""Separate source observation, collection and verification timestamps.
+
+Legacy timestamp columns are retained under explicit legacy names because the
+old write path sometimes stored source observation time in collected_at (and
+sometimes collection time in observed_at). Their original meaning cannot be
+reliably reconstructed.
+"""
+from alembic import op
+import sqlalchemy as sa
+
+revision = "0013_price_timestamp_provenance"
+down_revision = "0012_branch_working_hours"
+branch_labels = None
+depends_on = None
+
+
+def _add_timestamp(table, name, nullable=True):
+    op.add_column(table, sa.Column(name, sa.DateTime(timezone=True), nullable=True))
+    op.alter_column(table, name, server_default=sa.text("now()"))
+
+
+def upgrade():
+    # Keep ambiguous historic values for audit, but do not expose them as
+    # trustworthy observation or collection timestamps.
+    op.alter_column(
+        "current_prices", "observed_at",
+        new_column_name="legacy_price_timestamp",
+    )
+    _add_timestamp("current_prices", "observed_at")
+    _add_timestamp("current_prices", "collected_at")
+
+    op.alter_column(
+        "price_cache", "collected_at",
+        new_column_name="legacy_price_timestamp",
+    )
+    _add_timestamp("price_cache", "observed_at")
+    _add_timestamp("price_cache", "collected_at")
+
+    op.alter_column(
+        "price_observations", "collected_at",
+        new_column_name="legacy_price_timestamp",
+    )
+    _add_timestamp("price_observations", "observed_at")
+    _add_timestamp("price_observations", "collected_at")
+    op.add_column(
+        "price_observations",
+        sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
+    )
+
+    _add_timestamp("national_offers", "collected_at")
+
+
+def downgrade():
+    op.drop_column("national_offers", "collected_at")
+
+    op.drop_column("price_observations", "verified_at")
+    op.drop_column("price_observations", "collected_at")
+    op.drop_column("price_observations", "observed_at")
+    op.alter_column(
+        "price_observations", "legacy_price_timestamp",
+        new_column_name="collected_at",
+    )
+
+    op.drop_column("price_cache", "collected_at")
+    op.drop_column("price_cache", "observed_at")
+    op.alter_column(
+        "price_cache", "legacy_price_timestamp",
+        new_column_name="collected_at",
+    )
+
+    op.drop_column("current_prices", "collected_at")
+    op.drop_column("current_prices", "observed_at")
+    op.alter_column(
+        "current_prices", "legacy_price_timestamp",
+        new_column_name="observed_at",
+    )
