@@ -63,6 +63,12 @@ class ImageInput(Input):
         return value
 
 
+def api_timestamp(value):
+    if value is not None and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
 class NationalOfferInput(Input):
     product_id: UUID
     retailer_code: str = Field(min_length=1, max_length=64)
@@ -417,10 +423,10 @@ def national_offers(
             "price_eur": str(o.price_eur),
             "price_scope": "NATIONAL_ONLINE",
             "branch_id": None,
-            "observed_at": o.observed_at,
-            "collected_at": o.collected_at,
-            "verified_at": o.verified_at,
-            "valid_until": o.valid_until,
+            "observed_at": api_timestamp(o.observed_at),
+            "collected_at": api_timestamp(o.collected_at),
+            "verified_at": api_timestamp(o.verified_at),
+            "valid_until": api_timestamp(o.valid_until),
             "source_reference": o.source_reference,
         }
         for o in rows
@@ -500,11 +506,11 @@ def price_history(
             "branch_id": str(p.branch_id),
             "price_scope": "BRANCH",
             "price_eur": str(p.price_eur),
-            "observed_at": p.observed_at,
-            "collected_at": p.collected_at,
-            "verified_at": p.verified_at,
-            "valid_from": p.valid_from,
-            "valid_until": p.valid_until,
+            "observed_at": api_timestamp(p.observed_at),
+            "collected_at": api_timestamp(p.collected_at),
+            "verified_at": api_timestamp(p.verified_at),
+            "valid_from": api_timestamp(p.valid_from),
+            "valid_until": api_timestamp(p.valid_until),
             "source": p.source,
             "source_reference": p.source_reference,
         }
