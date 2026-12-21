@@ -582,3 +582,28 @@ was also corrected to rebuild the two `price_observations` timestamp indexes
 on the new clean `collected_at` column after renaming the ambiguous legacy
 column. Its downgrade recreates those indexes against the restored column.
 This migration edit has not been executed or CI-tested.
+
+
+### Dual Alembic lineage and ORM contract implementation — 21 December 2026
+
+**Implementation is now present on `p3-a-remediation`; it is not yet validated by a completed CI run or by execution against a disposable legacy database.**
+
+Changes committed on this branch:
+- Labelled the original `0001_initial` root as `fresh`.
+- Added `0015_fresh_schema_contract` after 0014. It aligns the fresh schema with the ORM contract, adds the missing mapped columns/indexes/constraints, and refuses to synthesize historical coordinates or timestamps when the fresh-only tables are not empty. Its downgrade is guarded and only permitted while the affected tables remain empty.
+- Added assertion-only root `1000_legacy_flyway_v6_baseline`, labelled `legacy`. It checks the database name, exact successful Flyway V5/V6 history, required tables, the pre-reconciliation timestamp layout and the known legacy-only column contract. It does not stamp an earlier Alembic revision or change application tables.
+- Added `1001_legacy_price_provenance` as the legacy forward migration. It adds receipt category provenance, adds category-price collection time while leaving existing rows NULL, preserves ambiguous timestamps under `legacy_price_timestamp`, and widens legacy price-observation numeric precision from 2 to 4 decimal places.
+- Corrected `0013_price_timestamp_provenance`: clean `observed_at` columns have **no server default**; only `collected_at` defaults to `now()`. This prevents a missing source observation date from being fabricated as the migration time.
+- Extended ORM metadata for the inspected legacy column lengths, nullability, server defaults, indexes and checks. This includes `UserSubmission.submission_type VARCHAR(24)`, `PriceObservation.currency CHAR(3)`, nullable `StoreBranch.locality_id`, and the actual legacy `UserSubmission` location fields.
+- Added offline ORM/Alembic graph contract tests and updated the PostgreSQL migration test to target `fresh@head` explicitly and compare metadata directly. Unqualified `alembic upgrade head` remains prohibited because there are two independent heads.
+
+**Verification state:**
+- The latest code commit at the time of this note is `c8564a9a076432891a1ca4d98359feaf8c9b1661`.
+- Backend CI run [50872858195](https://github.com/Per5on/spestoslav/actions/runs/50872858195) was still running on commit `63edae143c2f144ad98bd71eb0c7d4ff34204ab5).
+- Backend CI run [50873015397](https://github.com/Per5on/spestoslav/actions/runs/50873015397) was queued on `c8564a9a076432891a1ca4d98359feaf8c9b1661).
+- Mobile verification run [50872858221](https://github.com/Per5on/spestoslav/actions/runs/50872858221) was still running on `63edae143c2f144ad98bd71eb0c7d4ff34204ab5`.
+- The backend workflow executes the full pytest suite, including `test_price_refresh.py`. These runs were triggered automatically by pushes; no workflow was intentionally dispatched. The connected GitHub integration has no workflow-cancellation action, so cancellation must be performed from the GitHub Actions run page if still required.
+- No migration was executed, no Alembic revision was stamped, and neither preview nor production was modified. No deployment, merge or APK build was performed.
+
+**Next authorization point:** after CI results are reviewed and code-level issues are resolved, end-to-end validation of `legacy@head` requires a new temporary Neon branch created directly from preview and deleted after the test. The earlier disposable-branch approval was used for the previous reconciliation test and is not treated as blanket approval for another branch. I will request approval before creating it. Applying migrations to preview itself remains a separate approval.
+
