@@ -541,8 +541,7 @@ def current_prices(
             func.coalesce(
                 CurrentPrice.observed_at,
                 CurrentPrice.collected_at,
-                CurrentPrice.verified_at,
-            ).desc(),
+            ).desc().nullslast(),
             CurrentPrice.id,
         )
         .offset(offset)
