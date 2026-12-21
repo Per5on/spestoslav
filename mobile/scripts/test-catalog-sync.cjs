@@ -69,13 +69,13 @@ const catalogue = load("catalogData", {
   await assert.rejects(pricesResource.load(scope, signal, true, rows => { cached = rows; }), /unreachable/);
   assert.deepEqual(cached, [replacement]);
   const onlineKey = Array.from(saved.keys()).find(key => key.endsWith(":online:fuel"));
-  const retained = { ...offer, valid_until: new Date(Date.now() - 60000).toISOString() };
+  const retained = { ...offer, collected_at: "2026-12-20T10:00:00Z", valid_until: new Date(Date.now() - 60000).toISOString() };
   const cachedFuel = JSON.parse(saved.get(onlineKey));
   saved.set(onlineKey, JSON.stringify({ ...cachedFuel, rows: [retained] }));
   const { fuelDisplayOffers, fuelIds } = fuelReference;
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
-    retained.valid_until.slice(0, 10));
-  assert(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && row.reference_date));
+    retained.collected_at);
+  assert(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && !row.reference_date));
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
   fetchResult = async () => [];
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
