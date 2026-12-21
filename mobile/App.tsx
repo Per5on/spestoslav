@@ -203,7 +203,7 @@ function Main({ initialNotice, onErase }: {
   const tabList = useRef<FlatList<TabRow>>(null);
   const [category, setCategory] = useState<Category>("groceries"),
     [screen, setScreen] = useState<Screen>("catalog");
-  const [locality, setLocality] = useState<Locality | null>(null),
+  const [locality, setLocality] = useState<Locality | null>(null),\n    [radiusKm, setRadiusKm] = useState<0 | 5 | 10>(0),
     [basket, setBasket] = useState<BasketItem[]>([]),
     [restored, setRestored] = useState(false);
   const [fuel, setFuel] = useState<FuelChoice>("petrol");
@@ -232,7 +232,7 @@ function Main({ initialNotice, onErase }: {
       .then((raw) => {
         if (!alive || !raw) return;
         const saved = JSON.parse(raw);
-        setBasket(restoreBasket(saved.basket));
+        setBasket(restoreBasket(saved.basket));\n        if (saved.radiusKm === 5 || saved.radiusKm === 10) setRadiusKm(saved.radiusKm);
         const l = saved.locality;
         if (l && typeof l.id === "string" && typeof l.name === "string")
           setLocality({
@@ -259,9 +259,9 @@ function Main({ initialNotice, onErase }: {
     if (restored)
       AsyncStorage.setItem(
         storageKey,
-        JSON.stringify({ basket, locality }),
+        JSON.stringify({ basket, locality, radiusKm }),
       ).catch(() => setNotice("saveError"));
-  }, [basket, locality, restored]);
+  }, [basket, locality, radiusKm, restored]);
   const qualifiers = useMemo(() => duplicateProductQualifiers([
     ...basket.map(item => item.product), ...catalog.products,
   ]), [basket, catalog.products]);
