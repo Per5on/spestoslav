@@ -113,9 +113,7 @@ class NationalOffer(Base):
     )
     price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     source_reference: Mapped[str] = mapped_column(String(1000), nullable=False)
-    observed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     collected_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
