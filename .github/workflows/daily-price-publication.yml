@@ -65,23 +65,6 @@ jobs:
             python scripts/refresh_live_prices.py "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee catalogue-publication-report.json
           fi
 
-      - name: Refresh and verify fuel offers
-        if: ${{ !cancelled() }}
-        env:
-          PRICE_PUBLISH_DATABASE_URL: ${{ secrets.PRICE_PUBLISH_DATABASE_URL }}
-          PRICE_REUSE_FUELO_APPROVED: ${{ vars.PRICE_REUSE_FUELO_APPROVED }}
-        shell: bash
-        run: |
-          export PRICE_REUSE_APPROVED_CATEGORIES="$PRICE_REUSE_APPROVED_CATEGORIES fuel"
-          args=()
-          if [[ "$PRICE_REUSE_FUELO_APPROVED" == 1 ]]; then
-            args+=(--fuelo-daily)
-          else
-            echo "Only KARAI enabled."
-          fi
-          python scripts/refresh_live_prices.py --category fuel "${args[@]}" --apply --cache "$RUNNER_TEMP/price-base.sqlite" --verify-api "$PRICE_PUBLIC_API" | tee fuel-publication-report.json
-          jq -e '(.fuel.grades | length) == 5' fuel-publication-report.json
-
       - name: Verify production comparisons (diagnostic only)
         shell: bash
         if: always()
