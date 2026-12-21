@@ -198,8 +198,10 @@ export const pricesResource = catalogResource<Price>("prices",
     const expiry = row.expires_at ?? new Date(savedAt + day).toISOString();
     if (!(Date.parse(expiry) > now)) return [];
     const { product_id, branch_id, price_eur, observed_at, collected_at, verified_at, source } = row;
-    return [{ product_id, branch_id, price_eur, observed_at, collected_at, verified_at,
-      expires_at: expiry, valid_until: row.valid_until ?? expiry, ...(source ? { source } : {}) }];
+    return [{ product_id, branch_id, price_eur,
+      ...(observed_at ? { observed_at } : {}),
+      ...(collected_at ? { collected_at } : {}),
+      verified_at, expires_at: expiry, ...(source ? { source } : {}) }];
   }),
 );
 
