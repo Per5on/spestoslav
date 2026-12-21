@@ -17,10 +17,8 @@ type Props = {
   apiBaseUrl: string;
   selected: Locality | null;
   onSelect: (value: Locality) => void;
-  radiusKm?: 5 | 10;
-  onRadiusChange: (value: 0 | 5 | 10) => void;
 };
-export function LocationPicker({ apiBaseUrl, selected, onSelect, radiusKm, onRadiusChange }: Props) {
+export function LocationPicker({ apiBaseUrl, selected, onSelect }: Props) {
   const { t, localStyle, color } = useUI();
   const [query, setQuery] = useState<string | null>(null),
     [results, setResults] = useState<Locality[]>([]),
@@ -90,23 +88,6 @@ export function LocationPicker({ apiBaseUrl, selected, onSelect, radiusKm, onRad
           style={s.input}
         />
       </View>
-      {selected && (
-        <View style={s.radiusRow} accessibilityLabel="Search radius">
-          {[0, 5, 10].map(value => (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: (radiusKm ?? 0) === value }}
-              onPress={() => onRadiusChange(value as 0 | 5 | 10)}
-              style={[s.radiusOption, (radiusKm ?? 0) === value && s.radiusSelected]}
-            >
-              <Text style={(radiusKm ?? 0) === value ? s.radiusSelectedText : s.radiusText}>
-                {value === 0 ? "0 km" : `+${value}km`}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
       {query !== null && query.trim().length >= 2 && (
         <ScrollView style={{ maxHeight: 180 }} keyboardShouldPersistTaps="handled">
           {loading && <ActivityIndicator color={color("#19562a")} />}
@@ -178,14 +159,6 @@ const s = StyleSheet.create({
     fontWeight: "800",
     color: "#234b2d",
   },
-  radiusRow: { flexDirection: "row", gap: 7 },
-  radiusOption: {
-    flex: 1, alignItems: "center", justifyContent: "center", minHeight: 34,
-    borderRadius: 10, borderWidth: 1, borderColor: "#dce4d6", backgroundColor: "#fff",
-  },
-  radiusSelected: { backgroundColor: "#19562a", borderColor: "#19562a" },
-  radiusText: { fontSize: 13, fontWeight: "700", color: "#234b2d" },
-  radiusSelectedText: { fontSize: 13, fontWeight: "800", color: "#fff" },
   option: {
     paddingVertical: 10,
     minHeight: 44,
