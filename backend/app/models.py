@@ -226,9 +226,11 @@ class PriceObservation(Base):
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    collected_at: Mapped[datetime] = mapped_column(
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    collected_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (CheckConstraint("price_eur > 0", name="ck_price_positive"),)
 
 
