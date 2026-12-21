@@ -1,6 +1,6 @@
 # Price-source and freshness remediation
 
-**Status:** Approved remediation plan; implementation in progress  
+**Status:** Approved remediation plan; source cleanup, timestamp pipeline, source ranking, stale-price policy and KARAI API path implemented. Release/production-readiness checks remain open.  
 **Branch:** `p3-a-remediation`  
 **Scope:** Price-source provenance, timestamp semantics, source ranking, stale-price handling and release regression checks.
 
@@ -75,9 +75,27 @@ The first timestamp-remediation pass is implemented on `p3-a-remediation`:
 - Added backend and mobile regression assertions for distinct timestamps,
   missing source observation dates and collection-date display.
 
-The retired Fuelo collector's old test module was also removed after the first
-CI run correctly failed during test collection because it still imported the
-deleted collector.
+The Fuelo-only automation cleanup is complete:
+- Removed `backend/app/collectors/fuelo.py`, `scripts/collect_fuelo.py`,
+  `scripts/fuelo_daily.py`, and the empty Fuelo mapping.
+- Removed the Fuelo job from the worker workflow and the Fuelo feed from
+  `scripts/refresh_live_prices.py`; no workflow references to Fuelo
+  collection remain. Manual Fuelo observations are still supported.
+- Removed/updated obsolete Fuelo collector tests and refresh fixtures.
+
+The KARAI public JSON path is implemented and covered by tests:
+- `scripts/collect_karai_fuel_offers.py` validates live same-day API data,
+  timezone-aware `fetchedAt`, supported A95/diesel/LPG values, nulls,
+  duplicate/unmapped providers and the 24-hour validity window.
+- SQL publication preserves source `fetchedAt` as `observed_at`, records
+  local collection time separately as `collected_at`, and keeps
+  `verified_at` separate. Attribution points to the KARAI Fuel Index.
+- Methane remains intentionally unmapped because the app has no kg-based
+  catalogue product; no EUR/kg value is treated as EUR/litre.
+- The API collector is not on a recurring schedule; publication workflows
+  remain disabled pending separate approval.
+
+
 
 The source-ranking and stale-display pass is now implemented in mobile:
 - Within a retailer, newer source observations win; collection time is the
@@ -164,3 +182,13 @@ A code-level audit found three gaps where implementation did not yet match the a
 - Cached national retailer offers now remain available for up to seven days after expiry as explicitly stale/last-known values. Offers older than that window are dropped from active catalogue data. Collection date remains the displayed refresh date; stale status is separate.
 
 Regression assertions were added for freshness-first cross-retailer selection and national-offer stale retention. Backend CI passed on commit f923d0b564502b89385a16052b83bbaa99b43bca (including SQLAlchemy 2.0/2.1 matrix). The first mobile verification run exposed an outdated expiry-boundary expectation in the catalogue-sync test; the assertion was corrected. The follow-up run was cancelled during dependency installation before tests ran, so no mobile pass is claimed yet.
+
+## Verification on current branch head
+
+- Commit: `af3760bde567f95b943d77f8338578b212959a1a`.
+- Backend CI passed with SQLAlchemy 2.0 and 2.1, including compile, Ruff,
+  inventory validation, migrations and pytest.
+- Mobile CI passed type-checking, unit tests, Expo dependency validation,
+  Android JavaScript bundle verification and Playwright browser regression.
+- These checks do not apply migrations or deploy services.
+
