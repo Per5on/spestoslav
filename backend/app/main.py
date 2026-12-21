@@ -10,7 +10,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
 from .db import get_db
-from .geo import locality_radius_filter
 from .request_limits import client_address, limit_locality_search, request_limits
 from .grocery import GroceryGroup, GroceryIdentity
 from .technology import TechnologyIdentity
@@ -330,31 +329,24 @@ def stores_for_locality(
     locality_id: UUID | None = None,
     region: str | None = Query(default=None, max_length=160),
     category_code: str | None = None,
-    radius_km: int | None = Query(default=None, ge=5, le=10),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
     if locality_id is None and not region:
         raise HTTPException(422, "Provide a canonical locality_id or region")
-    if radius_km is not None and (locality_id is None or radius_km not in (5, 10)):
-        raise HTTPException(422, "Radius search requires a locality and radius of 5 or 10 km")
-    statement = (
+    rows = db.execute(
         select(StoreBranch, Retailer.name, Retailer.category_code, Locality.name_bg, Locality.name)
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True))
         .where(
             StoreBranch.locality_id == locality_id
-            if locality_id and radius_km is None
-            else (StoreBranch.locality_id.is_not(None) if locality_id else Locality.region == region)
+            if locality_id
+            else Locality.region == region
         )
         .where(Retailer.category_code == category_code if category_code else True)
-    )
-    if radius_km is not None:
-        statement = statement.where(locality_radius_filter(db, locality_id, radius_km))
-    rows = db.execute(
-        statement.order_by(Retailer.name, StoreBranch.address, StoreBranch.id)
+        .order_by(Retailer.name, StoreBranch.address, StoreBranch.id)
         .offset(offset)
         .limit(limit)
     ).all()
@@ -505,13 +497,10 @@ def current_prices(
     branch_id: UUID | None = None,
     locality_id: UUID | None = None,
     category_code: str | None = None,
-    radius_km: int | None = Query(default=None, ge=5, le=10),
     limit: int = Query(default=500, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    if radius_km is not None and (locality_id is None or radius_km not in (5, 10)):
-        raise HTTPException(422, "Radius search requires a locality and radius of 5 or 10 km")
     stmt = (
         select(CurrentPrice)
         .join(StoreBranch, StoreBranch.id == CurrentPrice.branch_id)
@@ -529,10 +518,8 @@ def current_prices(
         stmt = stmt.where(CurrentPrice.product_id == product_id)
     if branch_id:
         stmt = stmt.where(CurrentPrice.branch_id == branch_id)
-    if locality_id and radius_km is None:
+    if locality_id:
         stmt = stmt.where(StoreBranch.locality_id == locality_id)
-    if radius_km is not None:
-        stmt = stmt.where(locality_radius_filter(db, locality_id, radius_km))
     if category_code:
         stmt = stmt.where(Product.category_code == category_code)
     now = datetime.now(timezone.utc)
@@ -578,8 +565,8 @@ def fuel_snapshot(locality_id: UUID, db: Session = Depends(get_db)):
         "schema_version": 1,
         "locality_id": str(locality_id),
         "products": collect(browse_products, 100, q=""),
-        "stores": collect(stores_for_locality, 500, locality_id=locality_id, radius_km=None),
-        "prices": collect(current_prices, 500, locality_id=locality_id, radius_km=None),
+        "stores": collect(stores_for_locality, 500, locality_id=locality_id),
+        "prices": collect(current_prices, 500, locality_id=locality_id),
         "online": collect(national_offers, 100, locality_id=locality_id),
     }
 
