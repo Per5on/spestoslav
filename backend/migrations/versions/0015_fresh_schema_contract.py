@@ -485,6 +485,7 @@ def downgrade():
         postgresql_using="latitude::numeric(9,6)",
     )
     op.alter_column("store_branches", "locality_id", nullable=False)
+    op.create_index("ix_branch_locality", "store_branches", ["locality_id", "active"])
     op.execute("ALTER TABLE store_branches ALTER COLUMN id DROP DEFAULT")
 
     op.drop_index("idx_products_normalized_name", table_name="products")
