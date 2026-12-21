@@ -37,7 +37,7 @@ function indicativePrice(row: CategoryOfferRow) {
 const categoryKey = (label: string) => label.trim().replace(/%%/g, "%");
 
 // One reference offer per retailer for every grocery product in the category. The source date is kept for
-// ranking; the visible refresh date comes from collected_at. Reference offers never expire and rank below exact offers.
+// ranking; the visible refresh date comes from collected_at. Snapshots become stale after seven days and are dropped after 30.
 const CATEGORY_CURRENT_MS = 7 * 24 * 60 * 60 * 1000;
 const CATEGORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
