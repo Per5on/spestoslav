@@ -1,0 +1,91 @@
+# Price-source and freshness remediation
+
+**Status:** Approved remediation plan; implementation in progress  
+**Branch:** `p3-a-remediation`  
+**Scope:** Price-source provenance, timestamp semantics, source ranking, stale-price handling and release regression checks.
+
+This document records the agreed decisions and is the implementation checklist. It does not authorize a merge, production database write, deployment or APK build.
+
+## 1. Source collection policy
+
+### Fuelo
+- Fuelo is a manual-observation source only. Visit the public site, read the displayed station prices and enter the observations into Спестовник.
+- Do not call Fuelo APIs, scrape pages, automate collection or schedule Fuelo collection.
+- Remove the Fuelo API collector, its runner, mappings and workflow references.
+- Retain generic HTTP dependencies only where other application features require them.
+
+### KARAI
+- KARAI may be integrated through its public HTTPS JSON price API, subject to its published terms and rate limits.
+- Attribute KARAI with a visible link to `https://karai.bg`.
+- Preserve source units: petrol/diesel/LPG in EUR per litre; methane in EUR per kilogram. A `null` price means unavailable, never zero.
+- Store retrieval/collection time separately from any source-reported observation time. Do not scrape KARAI web pages.
+- Do not assume broader redistribution rights beyond attributed in-app display.
+
+### Broshura and retailer sources
+- Broshura brochures are inspected manually page by page. Capture prices from every page, even though the app's brochure preview may show only page one.
+- Official retailer pages may also be inspected manually.
+- No scraping or automated PDF extraction. Do not create accounts on source websites.
+- Preserve brochure validity dates and source/page references independently of the date the price was inspected and recorded.
+
+## 2. Timestamp contract
+
+Keep these timestamps distinct end-to-end (database, importer, API and mobile model):
+
+| Field | Meaning |
+|---|---|
+| `observed_at` | When the source says/displays that price was valid or observed; nullable when unknown. |
+| `collected_at` | When the application/user retrieved or transcribed the price. Always recorded. |
+| `verified_at` | When a reviewer approved/verified the observation. |
+| `valid_until` | End of the price's validity window; nullable only where the source/category contract permits it. |
+
+Rules:
+- Never substitute one timestamp for another.
+- Never invent a source observation date. If absent, keep `observed_at` unknown and record `collected_at`.
+- API responses must preserve the timestamps needed by clients; mobile mapping must not turn approval time into an observation or collection time.
+- The one date shown to users for the refresh label is `collected_at`, displayed as **Обновено на** / **Updated on**.
+- A brochure validity period is not a collection timestamp; API retrieval time is not necessarily the source's observation time.
+
+## 3. Price selection and source precedence
+
+- Among eligible, non-expired observations for the same product/branch, freshness is the primary ranking criterion.
+- Remove unconditional priority for `verified_by == "fuelo-chain-reference"`; that identifier alone must never outrank a newer valid observation.
+- Source reliability/selection may be a secondary criterion, but it must be explicit, documented and based on actual source quality and usage—not a hard-coded legacy identifier.
+- Apply consistent rules to manual Fuelo observations, KARAI, Broshura, official retailer sources and other registered sources.
+- Missing timestamps must not be fabricated or silently treated as newer than known timestamps.
+- Add regression cases for competing sources, newer versus older observations, ties, missing timestamps, verification status and validity boundaries.
+
+## 4. Stale-price policy
+
+- Expired or stale observations must not displace a newer valid price.
+- Historical observations may be retained, but must be distinguishable from current prices.
+- Define and test maximum freshness by source and category before treating a price as current.
+- Do not silently display an indefinitely old fuel reference as current. If retained as a last-known value, communicate its age/status clearly.
+- Do not invent dates to satisfy freshness rules.
+
+## 5. Production-readiness checks
+
+- Verify JWT audience enforcement in the actual production configuration; do not infer safety from code defaults.
+- Reconcile migrations against the actual preview schema before any preview deployment; production schema and secrets remain untouched absent separate approval.
+- Verify API/mobile timestamp compatibility and backwards compatibility.
+- Verify source attribution, units, validity and collection timestamps.
+- Confirm removal of Fuelo automation does not disable receipt OCR or unrelated scheduled jobs.
+- Keep production deployment, production writes, merge and APK build approval-gated.
+
+## 6. Required regression evidence
+
+1. Backend unit/integration tests for timestamp semantics, source ranking, freshness limits and validity boundaries.
+2. API contract tests proving `observed_at`, `collected_at`, `verified_at` and `valid_until` survive serialization without substitution.
+3. Mobile tests proving **Обновено на** uses `collected_at` for all applicable product/fuel prices.
+4. Cross-source tests proving a newer eligible price beats an older Fuelo chain-reference row, while explicit source reliability rules remain deterministic.
+5. Workflow validation proving Fuelo collection is absent and receipt OCR remains independently scheduled.
+6. Fresh backend and mobile CI against the exact release-candidate commit.
+
+## 7. Implementation order
+
+1. Remove Fuelo automated collector, runner, mapping and workflow job.
+2. Trace the existing timestamp schema and importer paths; implement `collected_at` end-to-end without conflating it with `observed_at` or `verified_at`.
+3. Expose timestamp fields in the API and update mobile refresh-date mapping.
+4. Correct source ranking and implement explicit stale-price policy.
+5. Add regression tests, run CI and update the remediation handoff with exact commit/test evidence.
+
+**Out of scope for this work:** production changes, merges, deployments, APK builds, source-site accounts, scraping and automatic Fuelo collection.
