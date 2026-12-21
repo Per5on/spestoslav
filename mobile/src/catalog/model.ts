@@ -109,8 +109,9 @@ function offerSourceRank(row: ComparableOffer): number {
 
 function preferWithinRetailer(candidate: ComparableOffer, previous: ComparableOffer): boolean {
   if (Boolean(candidate.is_stale) !== Boolean(previous.is_stale)) return !candidate.is_stale;
-  const freshness = offerFreshness(candidate) - offerFreshness(previous);
-  if (freshness !== 0) return freshness > 0;
+  const candidateFreshness = offerFreshness(candidate);
+  const previousFreshness = offerFreshness(previous);
+  if (candidateFreshness !== previousFreshness) return candidateFreshness > previousFreshness;
   const candidateRank = offerSourceRank(candidate);
   const previousRank = offerSourceRank(previous);
   if (candidateRank !== previousRank) return candidateRank > previousRank;
