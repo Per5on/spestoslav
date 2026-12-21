@@ -46,7 +46,8 @@ UPSERT_PRICE = """INSERT INTO category_price_observations
     VALUES (%s, %s, %s, %s, %s, %s, %s)
     ON CONFLICT (retailer_code, ekatte_code, category_code) DO UPDATE SET
         price_eur = EXCLUDED.price_eur, promo_price_eur = EXCLUDED.promo_price_eur,
-        item_count = EXCLUDED.item_count, observed_on = EXCLUDED.observed_on, source = 'kolkostruva.bg'
+        item_count = EXCLUDED.item_count, observed_on = EXCLUDED.observed_on,
+        collected_at = now(), source = 'kolkostruva.bg'
     WHERE category_price_observations.observed_on <= EXCLUDED.observed_on"""
 
 
