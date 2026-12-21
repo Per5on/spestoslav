@@ -255,7 +255,7 @@ class PriceObservation(Base):
     )
     price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     regular_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    currency: Mapped[str] = mapped_column(CHAR(1), nullable=False, default="EUR", server_default="EUR")
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, default="EUR", server_default="EUR")
     source: Mapped[str] = mapped_column(String(), nullable=False)
     source_reference: Mapped[str | None] = mapped_column(String())
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
