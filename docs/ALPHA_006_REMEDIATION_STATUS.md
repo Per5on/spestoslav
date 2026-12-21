@@ -607,3 +607,33 @@ Changes committed on this branch:
 
 **Next authorization point:** after CI results are reviewed and code-level issues are resolved, end-to-end validation of `legacy@head` requires a new temporary Neon branch created directly from preview and deleted after the test. The earlier disposable-branch approval was used for the previous reconciliation test and is not treated as blanket approval for another branch. I will request approval before creating it. Applying migrations to preview itself remains a separate approval.
 
+
+
+### Follow-up correction batch — 21 December 2026
+
+The user authorized one consolidated correction batch and one new CI cycle.
+The following fixes are included in a single branch push to avoid a sequence
+of unnecessary test-triggering commits:
+
+- The destructive-retirement PostgreSQL test now seeds the historical
+  `0005` schema with SQL using only columns that exist at that revision.
+  It no longer inserts through current ORM mappings that include later
+  compatibility columns.
+- The retirement test explicitly upgrades `fresh@head`; it does not use
+  ambiguous unqualified `head` or run the multi-head `alembic check` command.
+  Fresh PostgreSQL schema equivalence is checked in
+  `test_postgres_migrations.py` instead.
+- The fresh compatibility migration no longer blocks populated tables with
+  a blanket emptiness assertion. Its added columns are nullable or have
+  documented defaults; it preserves existing rows and does not fabricate
+  source observation/collection dates.
+- The legacy baseline now checks Neon runtime identity using
+  `current_setting('neon.project_id')` and
+  `current_setting('neon.branch_id')`, in addition to the database name,
+  Flyway history and schema signature. It fails closed unless the exact
+  reviewed preview project/branch is selected.
+
+One new push is authorized to trigger the next backend/mobile CI cycle.
+That backend workflow includes `test_price_refresh.py`; no additional
+test-triggering commits are authorized beyond this consolidated push.
+No database migration or deployment is included in this authorization.

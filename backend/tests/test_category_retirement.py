@@ -4,6 +4,7 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -69,12 +70,16 @@ def test_retirement_removes_only_home_and_postal_data():
                     ]
                 )
                 db.flush()
-                locality = Locality(
-                    source="TEST", source_id="retain-me", name="Sofija", name_bg="София"
-                )
-                db.add(locality)
-                db.flush()
+                locality = SimpleNamespace(id=uuid.uuid4())
                 locality_id = locality.id
+                db.execute(
+                    text(
+                        "INSERT INTO inhabited_localities "
+                        "(id, source, source_id, name, name_bg) "
+                        "VALUES (:id, 'TEST', 'retain-me', 'Sofija', 'София')"
+                    ),
+                    {"id": locality_id},
+                )
                 db.execute(
                     text(
                         "INSERT INTO locality_postal_codes (id,locality_id,postal_code,source) VALUES (:id,:locality,'1000','TEST')"
@@ -94,31 +99,32 @@ def test_retirement_removes_only_home_and_postal_data():
                     ]
                 )
                 db.flush()
-                home = Product(
-                    category_code="home",
-                    name="Home product",
-                    normalized_name="home product",
+                home = SimpleNamespace(id=uuid.uuid4())
+                food = SimpleNamespace(id=uuid.uuid4())
+                db.execute(
+                    text(
+                        "INSERT INTO products (id, category_code, name, normalized_name) "
+                        "VALUES (:home_id, 'home', 'Home product', 'home product'), "
+                        "(:food_id, 'groceries', 'Food product', 'food product')"
+                    ),
+                    {"home_id": home.id, "food_id": food.id},
                 )
-                food = Product(
-                    category_code="groceries",
-                    name="Food product",
-                    normalized_name="food product",
-                )
-                db.add_all([home, food])
-                db.flush()
                 food_id = food.id
-                home_branch = StoreBranch(
-                    retailer_code="home-shop",
-                    locality_id=locality_id,
-                    address="Home test address",
+                home_branch = SimpleNamespace(id=uuid.uuid4())
+                food_branch = SimpleNamespace(id=uuid.uuid4())
+                db.execute(
+                    text(
+                        "INSERT INTO store_branches "
+                        "(id, retailer_code, locality_id, address) "
+                        "VALUES (:home_id, 'home-shop', :locality_id, 'Home test address'), "
+                        "(:food_id, 'food-shop', :locality_id, 'Food test address')"
+                    ),
+                    {
+                        "home_id": home_branch.id,
+                        "food_id": food_branch.id,
+                        "locality_id": locality_id,
+                    },
                 )
-                food_branch = StoreBranch(
-                    retailer_code="food-shop",
-                    locality_id=locality_id,
-                    address="Food test address",
-                )
-                db.add_all([home_branch, food_branch])
-                db.flush()
                 food_branch_id = food_branch.id
                 db.add_all(
                     [
@@ -210,8 +216,7 @@ def test_retirement_removes_only_home_and_postal_data():
                         ),
                     ]
                 )
-            command.upgrade(config, "head")
-            command.check(config)
+            command.upgrade(config, "fresh@head")
             with sessions() as db:
                 assert db.get(Locality, locality_id) is not None
                 assert (

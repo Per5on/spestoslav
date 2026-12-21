@@ -66,15 +66,9 @@ def _assert_max_length(table, column, maximum):
 
 
 def upgrade():
-    # The fresh lineage is for an empty database. These required values have
-    # no trustworthy historical source in the original Alembic schema.
-    for table in (
-        "products",
-        "store_branches",
-        "price_observations",
-        "user_submissions",
-    ):
-        _assert_empty(table)
+    # Added legacy-compatible fields are nullable or receive a documented
+    # non-provenance default. Existing rows are preserved; no observation or
+    # collection timestamp is synthesized here.
 
     _assert_max_length("products", "name", 240)
     _assert_max_length("products", "normalized_name", 320)

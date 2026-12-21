@@ -51,6 +51,26 @@ def upgrade():
             f"Legacy Flyway baseline only accepts database bgprices, not {database!r}."
         )
 
+    neon_identity = bind.execute(
+        sa.text(
+            """
+            SELECT
+                current_setting('neon.project_id', true) AS project_id,
+                current_setting('neon.branch_id', true) AS branch_id
+            """
+        )
+    ).one()
+    if neon_identity.project_id != "long-resonance-77491878":
+        raise RuntimeError(
+            "Legacy Flyway baseline requires the reviewed Neon project "
+            "long-resonance-77491878."
+        )
+    if neon_identity.branch_id != "br-soft-dust-bae0ndfr":
+        raise RuntimeError(
+            "Legacy Flyway baseline requires the exact reviewed preview branch "
+            "br-soft-dust-bae0ndfr."
+        )
+
     history = bind.execute(
         sa.text(
             """
