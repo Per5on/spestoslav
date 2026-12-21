@@ -409,7 +409,8 @@ assert.equal(startupCatalogue("groceries", true).offers.length, 0);
   const rows = comparePublishedProducts([product], [product], shown, [], later).groups[0].rows;
   assert(rows.some(row => row.online && row.price === 42 && !row.referenceDate));
   const offline = comparePublishedProducts([product], [product], references, [], later).groups[0].rows;
-  assert(offline.some(row => row.online && row.referenceDate));
+  assert(offline.some(row => row.online));
+  assert(offline.every(row => !row.referenceDate)); // no collection timestamp: do not show source date as refreshed-on
   const branch = { ...national, price_scope: "BRANCH" };
   assert.equal(comparePublishedProducts([product], [product], [branch], [], later).groups[0].rows.length, 0);
 }
