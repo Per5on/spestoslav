@@ -11,15 +11,12 @@ import { useCatalog } from "./useCatalog";
 type Props = {
   basket: BasketItem[];
   localityId?: string;
-  radiusKm?: 5 | 10;
   displayName: (product: Product) => string;
 };
 
-function VendorTotals({
-  category, basket, localityId, radiusKm, displayName,
-}: Props & { category: "groceries" | "technology" }) {
+function VendorTotals({ category, basket, localityId, displayName }: Props & { category: "groceries" | "technology" }) {
   const { t, styles: s, dark, language } = useUI();
-  const catalog = useCatalog(category, localityId, SIMULATION_MODE, {}, radiusKm);
+  const catalog = useCatalog(category, localityId, SIMULATION_MODE);
   const { offers } = pricedCatalogue(category, catalog);
   const { quotes, cheapest } = comparePublishedBasket(basket, offers, catalog.stores);
   const eur = new Intl.NumberFormat(language, { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
