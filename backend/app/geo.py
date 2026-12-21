@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from .models import StoreBranch
 
@@ -27,7 +27,7 @@ def locality_radius_filter(db, locality_id, radius_km: int):
         func.cos(center_lat) * func.cos(lat) * func.cos(lon - center_lon)
         + func.sin(center_lat) * func.sin(lat)
     )
-    distance_km = 6371.0088 * func.acos(func.least(1.0, func.greatest(-1.0, cosine)))
+    clamped_cosine = case((cosine > 1.0, 1.0), (cosine < -1.0, -1.0), else_=cosine)\n    distance_km = 6371.0088 * func.acos(clamped_cosine)
     return (
         StoreBranch.latitude.is_not(None),
         StoreBranch.longitude.is_not(None),
