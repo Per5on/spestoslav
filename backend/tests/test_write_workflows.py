@@ -113,6 +113,46 @@ def test_submission_idempotency_ownership_and_approval():
     )
 
 
+def test_price_timestamps_remain_distinct_through_submission_review_and_api():
+    user()
+    payload = price()
+    observed = datetime.now(timezone.utc) - timedelta(hours=2)
+    payload["observed_at"] = observed.isoformat()
+    submitted = fixtures.client.post(
+        "/api/v1/submissions/prices",
+        json=payload,
+        headers={"Idempotency-Key": "timestamp-provenance-123"},
+    )
+    assert submitted.status_code == 201, submitted.text
+    pending = submitted.json()
+    assert pending["observed_at"] == observed.isoformat()
+    assert pending["collected_at"] is not None
+    assert datetime.fromisoformat(pending["collected_at"]) > observed
+    assert pending["verified_at"] is None
+    assert pending["valid_until"] == payload["expires_at"]
+
+    reviewed = fixtures.client.post(
+        "/api/v1/admin/submissions/" + pending["id"] + "/review",
+        json={"decision": "APPROVED", "note": "Timestamp provenance checked"},
+        headers=ADMIN,
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    current = fixtures.client.get("/api/v1/prices/current").json()
+    row = next(item for item in current if item["product_id"] == payload["product_id"])
+    assert row["observed_at"] == observed.isoformat()
+    assert row["collected_at"] == pending["collected_at"]
+    assert row["verified_at"] is not None
+    assert datetime.fromisoformat(row["verified_at"]) >= datetime.fromisoformat(row["collected_at"])
+    assert row["valid_until"] == payload["expires_at"]
+    history = fixtures.client.get(
+        "/api/v1/prices/history", params={"product_id": payload["product_id"]}
+    ).json()
+    observation = next(item for item in history if item["price_eur"] == payload["price_eur"])
+    assert observation["observed_at"] == observed.isoformat()
+    assert observation["collected_at"] == pending["collected_at"]
+    assert observation["verified_at"] is not None
+
+
 def test_expired_submissions_are_read_only_and_do_not_fill_the_review_queue():
     user()
     created = fixtures.client.post(
