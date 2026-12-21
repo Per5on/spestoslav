@@ -466,3 +466,47 @@ through `current_setting('neon.project_id', true)` and
 `current_setting('neon.branch_id', true)`. This strengthens the guard
 against accidental execution on production or another branch; it does not
 replace a restore point or the required disposable-branch execution test.
+
+
+### Preview-derived disposable reconciliation test — 21 December 2026
+
+**Authorized test completed.** Created temporary Neon branch
+`br-broad-band-bazeo0rc` directly from preview branch
+`br-soft-dust-bae0ndfr` at parent LSN `0/6BCFFA0`. The branch therefore
+started from the actual preview schema/data, unlike the earlier prepared
+migration attempt that used the project default branch.
+
+Executed the reconciliation statements in one database transaction on the
+temporary branch. The only runtime substitution from the committed SQL was
+the exact branch ID in the preflight guard (preview ID replaced with the
+temporary branch ID); project ID, database, schema, Flyway history,
+0012 structure and all four data-count fingerprint checks remained intact.
+No application migration, Alembic stamp, 0013/0014 migration, or other schema
+change was included.
+
+**Postflight results:**
+- `receipt_scans.category_code`: present, nullable, with FK to
+  `product_categories(code)` and `ON DELETE SET NULL`.
+- `category_price_observations.collected_at`: present, nullable, default
+  `now()`.
+- All 17,862 existing category-price rows retained NULL
+  `collected_at`; no collection dates were fabricated.
+- Receipt scans remained 0; data counts and existing category-price rows
+  remained intact.
+- Table descriptions confirmed the expected columns, FK, default and
+  nullability.
+
+**Isolation verified:** a separate read-only query against original preview
+still showed both target columns absent and 17,862 category-price rows.
+The temporary branch was deleted after verification; a subsequent branch
+search returned no branch with its temporary name.
+
+This proves the two additive reconciliation statements execute successfully
+against a copy of the inspected preview schema and pass their postconditions.
+It does **not** establish a complete Alembic baseline or prove that
+`alembic upgrade head` is safe. The unresolved legacy ORM/schema deviations
+(`user_submissions`, nullable `store_branches.locality_id`, and index
+differences) remain documented. The committed SQL remains pinned to the
+original preview branch and has **not** been run against preview itself.
+No preview or production data/schema was changed; no deployment, merge or APK
+build was performed.
