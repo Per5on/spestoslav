@@ -176,3 +176,16 @@ A stale Fuelo collector test was removed after CI exposed its obsolete import.
 **Verification still pending:** fresh backend and mobile CI against the
 post-cleanup head, PostgreSQL migration round-trip/schema check, and any
 failures found there. No migration has been applied to preview or production.
+
+
+### Source ranking and stale-price remediation
+
+The mobile catalogue now ranks comparable observations by freshness, then
+source class and price; it no longer gives a legacy Fuelo identifier priority.
+Current offers outrank stale ones. National retailer/fuel references have a
+seven-day last-known retention window; category snapshots are current for
+seven days and retained as stale up to 30 days from their source date. Expired
+branch station prices are hidden while their history remains available.
+Stale values are labelled **Последна известна цена** rather than appearing
+current. Regression coverage was added for the ranking and retention
+boundaries. Fresh CI against the exact current head is still required.
