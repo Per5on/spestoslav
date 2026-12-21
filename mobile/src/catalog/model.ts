@@ -77,7 +77,8 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
 
 export function groceryBranchOffers(rows: Price[], stores: Store[], online: ComparableOffer[], now = Date.now()): ComparableOffer[] {
   const branches = new Map(stores.map(store => [store.id, store]));
-  const currentOnline = new Set(online.filter(row => !(row.observed_at ?? row.collected_at ?? row.reference_date) && Date.parse(row.valid_until) > now)
+  const currentOnline = new Set(online.filter(row => row.price_scope === "NATIONAL_ONLINE" &&
+    !row.is_stale && Date.parse(row.valid_until) > now)
     .map(row => JSON.stringify([row.retailer_code, row.product_id])));
   const local = rows.flatMap((row): ComparableOffer[] => {
     if (row.source !== "KZP_OPEN_ARCHIVE" || !row.expires_at ||
