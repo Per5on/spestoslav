@@ -59,7 +59,7 @@ def test_retirement_removes_only_home_and_postal_data():
         os.environ, {"DATABASE_URL": scoped.render_as_string(hide_password=False)}
     ):
         try:
-            command.upgrade(config, "head")
+            command.upgrade(config, "0005_catalog_and_freshness")
             now = datetime.now(timezone.utc)
             with sessions.begin() as db:
                 db.add_all(
@@ -122,26 +122,6 @@ def test_retirement_removes_only_home_and_postal_data():
                 food_branch_id = food_branch.id
                 db.add_all(
                     [
-                        CurrentPrice(
-                            product_id=home.id,
-                            branch_id=home_branch.id,
-                            price_eur=2,
-                            source="TEST",
-                            verified_at=now,
-                        ),
-                        CurrentPrice(
-                            product_id=food.id,
-                            branch_id=food_branch.id,
-                            price_eur=3,
-                            source="TEST",
-                            verified_at=now,
-                        ),
-                        PriceObservation(
-                            product_id=home.id,
-                            branch_id=home_branch.id,
-                            price_eur=2,
-                            source="TEST",
-                        ),
                         Promotion(
                             product_id=home.id,
                             branch_id=home_branch.id,
@@ -165,36 +145,43 @@ def test_retirement_removes_only_home_and_postal_data():
                             retailer_code="home-shop",
                             origin="https://example.test",
                         ),
-                        NationalOffer(
-                            product_id=home.id,
-                            retailer_code="home-shop",
-                            price_eur=2,
-                            source_reference="https://example.test",
-                            observed_at=now,
-                            verified_at=now,
-                            verified_by="test-admin",
-                            valid_until=now + timedelta(days=1),
-                        ),
                     ]
                 )
-                cache = PriceCache(
-                    product_id=home.id,
-                    branch_id=home_branch.id,
-                    submitted_price_eur=2,
-                    source="TEST",
-                )
-                db.add(cache)
-                db.flush()
+                # Core inserts deliberately target the 0005 schema: newer timestamp
+                # columns are added by later migrations and are not present yet.
+                db.execute(insert(CurrentPrice).values(
+                    product_id=home.id, branch_id=home_branch.id, price_eur=2,
+                    source="TEST", verified_at=now,
+                ))
+                db.execute(insert(CurrentPrice).values(
+                    product_id=food.id, branch_id=food_branch.id, price_eur=3,
+                    source="TEST", verified_at=now,
+                ))
+                db.execute(insert(PriceObservation).values(
+                    product_id=home.id, branch_id=home_branch.id, price_eur=2,
+                    source="TEST", verified=True,
+                ))
+                db.execute(insert(NationalOffer).values(
+                    product_id=home.id, retailer_code="home-shop", price_eur=2,
+                    source_reference="https://example.test", observed_at=now,
+                    verified_at=now, verified_by="test-admin",
+                    valid_until=now + timedelta(days=1),
+                ))
+                cache_id = uuid.uuid4()
+                db.execute(insert(PriceCache).values(
+                    id=cache_id, product_id=home.id, branch_id=home_branch.id,
+                    submitted_price_eur=2, source="TEST", status="PENDING",
+                ))
                 db.add(
                     ReviewSubmission(
                         owner_subject="test-user",
                         request_key="home-request",
-                        cache_id=cache.id,
+                        cache_id=cache_id,
                     )
                 )
                 scan_id = uuid.uuid4()
                 food_scan_id = uuid.uuid4()
-                # Seed the pre-0011 receipt schema without the later category column.
+                # Seed receipt rows without setting the optional category snapshot.
                 db.execute(
                     text(
                         "INSERT INTO receipt_scans (id,image_storage_key,branch_id) VALUES (:id,:key,:branch)"
@@ -204,7 +191,7 @@ def test_retirement_removes_only_home_and_postal_data():
                         {"id": food_scan_id, "key": "synthetic-only/food.png", "branch": food_branch.id},
                     ],
                 )
-                # Seed the pre-0006 schema without fields introduced in later migrations.
+                # Core insert only uses fields available at this migration revision.
                 db.execute(insert(ReceiptJob).values(id=uuid.uuid4(), scan_id=scan_id, owner_subject="test-user", attempts=0))
                 db.add_all(
                     [
