@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, or_, select
 
 from .models import StoreBranch
 
@@ -29,8 +29,10 @@ def locality_radius_filter(db, locality_id, radius_km: int):
     )
     clamped_cosine = case((cosine > 1.0, 1.0), (cosine < -1.0, -1.0), else_=cosine)
     distance_km = 6371.0088 * func.acos(clamped_cosine)
-    return (
+    nearby = and_(
         StoreBranch.latitude.is_not(None),
         StoreBranch.longitude.is_not(None),
         distance_km <= radius_km,
     )
+    # Keep every branch in the selected locality, even when its own pin is missing.
+    return or_(StoreBranch.locality_id == locality_id, nearby)
