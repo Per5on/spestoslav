@@ -320,13 +320,16 @@ def create_national_offer(
         or source.password
     ):
         raise HTTPException(422, "An official retailer evidence URL is required")
+    max_validity = timedelta(hours=24) if product.category_code.lower() == "fuel" else timedelta(days=31)
+    validity_start = payload.observed_at or now
     if (
-        not now < payload.valid_until <= now + timedelta(days=31)
+        not now < payload.valid_until <= now + max_validity
+        or payload.valid_until - validity_start > max_validity
         or (payload.observed_at is not None and
             (payload.observed_at > now or payload.observed_at >= payload.valid_until))
     ):
         raise HTTPException(
-            422, "Offer must have a past observation and future expiry within 31 days"
+            422, "Fuel offers are valid for at most 24 hours; other offers for at most 31 days"
         )
     offer = NationalOffer(
         **payload.model_dump(exclude={"source_reference"}),
