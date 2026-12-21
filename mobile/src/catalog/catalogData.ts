@@ -40,7 +40,12 @@ function catalogResource<T>(
     async clear() {
       generation += 1;
       latest.clear();
-      await AsyncStorage.multiRemove(categories.flatMap(category => [prefix + slot + ":" + category, prefix + slot + ":" + category + ":radius-5", prefix + slot + ":" + category + ":radius-10"]));
+      const keys = categories.flatMap(category => [
+        prefix + slot + ":" + category,
+        prefix + slot + ":" + category + ":radius-5",
+        prefix + slot + ":" + category + ":radius-10",
+      ]);
+      await AsyncStorage.multiRemove(keys);
     },
     async load(
       scope: Scope,
@@ -92,7 +97,12 @@ function catalogResource<T>(
           if (controller.signal.aborted) throw new Error("Catalogue refresh timed out");
           const savedAt = Date.now();
           const prepared = prepare(rows, savedAt, savedAt, scope);
-          const snapshot: Snapshot<T> = { localityId: scope.localityId, ...(scope.radiusKm ? { radiusKm: scope.radiusKm } : {}), savedAt, rows: prepared };
+          const snapshot: Snapshot<T> = {
+            localityId: scope.localityId,
+            ...(scope.radiusKm ? { radiusKm: scope.radiusKm } : {}),
+            savedAt,
+            rows: prepared,
+          };
           if (previous && retainMissing) snapshot.rows = retainMissing(
             prepared, prepare(previous.rows, previous.savedAt, savedAt, scope), scope);
           if (scheduled && !prepared.length && previous?.rows.length) {
@@ -144,7 +154,10 @@ let fuelSnapshotUnavailableUntil = 0;
 async function fuelSnapshotField<K extends "products" | "stores" | "prices" | "online">(
   field: K, scope: Scope, signal: AbortSignal,
 ): Promise<FuelSnapshot[K] | undefined> {
-  if (scope.category !== "fuel" || !scope.localityId || scope.radiusKm || Date.now() < fuelSnapshotUnavailableUntil) return;
+  if (
+    scope.category !== "fuel" || !scope.localityId || scope.radiusKm ||
+    Date.now() < fuelSnapshotUnavailableUntil
+  ) return;
   const localityId = scope.localityId;
   let request = fuelRequests.get(localityId);
   if (!request) {
