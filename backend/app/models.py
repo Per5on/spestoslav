@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    text,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -46,8 +47,8 @@ class Locality(Base):
     name_latin: Mapped[str | None] = mapped_column(String(180))
     municipality_code: Mapped[str | None] = mapped_column(String(20))
     region_code: Mapped[str | None] = mapped_column(String(12))
-    latitude: Mapped[float] = mapped_column(Float, nullable=False)
-    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
     type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER")
     municipality: Mapped[str | None] = mapped_column(String(160))
     region: Mapped[str | None] = mapped_column(String(160))
@@ -144,13 +145,8 @@ class Product(Base):
         ForeignKey("product_categories.code"), nullable=False
     )
     barcode: Mapped[str | None] = mapped_column(String(64), index=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    __table_args__ = (
-        Index("uq_products_barcode", "barcode", unique=True, postgresql_where=(barcode.is_not(None) & (barcode != ""))),
-        Index("idx_products_category_name", "category_code", func.lower(name)),
-        Index("idx_products_normalized_name", func.lower(normalized_name)),
-    )
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     brand: Mapped[str | None] = mapped_column(String(160))
     name: Mapped[str] = mapped_column(String(300), nullable=False)
     variant: Mapped[str | None] = mapped_column(String(200))
@@ -158,6 +154,11 @@ class Product(Base):
     package_unit: Mapped[str | None] = mapped_column(String(32))
     normalized_name: Mapped[str] = mapped_column(String(400), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    __table_args__ = (
+        Index("uq_products_barcode", "barcode", unique=True, postgresql_where=text("barcode IS NOT NULL AND barcode <> ''")),
+        Index("idx_products_category_name", "category_code", text("lower(name)")),
+        Index("idx_products_normalized_name", text("lower(normalized_name)")),
+    )
 
 
 class StoreBranch(Base):
@@ -189,8 +190,8 @@ class StoreBranch(Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         Index("ix_store_branches_locality_active", "locality_id", "active"),
-        Index("idx_store_branches_city_active", func.lower(city), "active"),
-        Index("idx_store_branches_settlement_active", func.lower(settlement), "active"),
+        Index("idx_store_branches_city_active", text("lower(city)"), "active"),
+        Index("idx_store_branches_settlement_active", text("lower(settlement)"), "active"),
         Index("idx_store_branches_retailer", "retailer_code"),
         Index("idx_store_branches_active", "active"),
         Index("uq_store_branches_source_id", "source", "source_id", unique=True),
@@ -254,13 +255,13 @@ class PriceObservation(Base):
     )
     price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     regular_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR", server_default="EUR")
+    currency: Mapped[str | None] = mapped_column(String(3), default="EUR", server_default="EUR")
     source: Mapped[str] = mapped_column(String(80), nullable=False)
     source_reference: Mapped[str | None] = mapped_column(String(500))
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     price_note: Mapped[str | None] = mapped_column(String())
     legacy_price_timestamp: Mapped[datetime] = mapped_column(
         "legacy_price_timestamp", DateTime(timezone=True), nullable=False,
