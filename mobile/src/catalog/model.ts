@@ -108,11 +108,11 @@ function offerSourceRank(row: ComparableOffer): number {
 
 function preferWithinRetailer(candidate: ComparableOffer, previous: ComparableOffer): boolean {
   if (Boolean(candidate.is_stale) !== Boolean(previous.is_stale)) return !candidate.is_stale;
+  const freshness = offerFreshness(candidate) - offerFreshness(previous);
+  if (freshness !== 0) return freshness > 0;
   const candidateRank = offerSourceRank(candidate);
   const previousRank = offerSourceRank(previous);
   if (candidateRank !== previousRank) return candidateRank > previousRank;
-  const freshness = offerFreshness(candidate) - offerFreshness(previous);
-  if (freshness !== 0) return freshness > 0;
   const candidateMaximum = candidate.price_scope === "PROMOTIONAL_MAXIMUM";
   const previousMaximum = previous.price_scope === "PROMOTIONAL_MAXIMUM";
   if (candidateMaximum !== previousMaximum) return !candidateMaximum;
@@ -208,7 +208,7 @@ export function comparePublishedBasket(basket: BasketItem[], offers: ComparableO
         return { product_id: product.id, quantity, unit_price_eur: null, subtotal_eur: null };
       }
       priced = true;
-      if (offer.price_scope === "CATEGORY_LOWEST" || offer.price_scope === "PROMOTIONAL_MAXIMUM" ||
+      if (offer.is_stale || offer.price_scope === "CATEGORY_LOWEST" || offer.price_scope === "PROMOTIONAL_MAXIMUM" ||
           offer.reference_date || product.id.startsWith("grocery-choice:")) indicative = true;
       if (offer.branch_address) addresses.add(offer.branch_address);
       if (offer.reference_date && (!oldest_reference || offer.reference_date < oldest_reference)) {
