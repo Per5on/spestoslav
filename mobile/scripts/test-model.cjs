@@ -388,7 +388,7 @@ for (const category of ["groceries", "technology"]) {
   assert(bundled.offers.length > 0);
   assert(bundled.offers.every(offer => bundled.products.some(product => product.id === offer.product_id)));
   const muchLater = Date.parse("2027-01-01T00:00:00Z");
-  assert(displayOnlinePrices([], bundled.offers, muchLater).every(offer => offer.reference_date));
+  assert(displayOnlinePrices([], bundled.offers, muchLater).every(offer => !offer.reference_date || offer.reference_date === offer.collected_at));
   const first = bundled.offers[0];
   const current = { ...first, retailer_code: "__test_current_chain__", price_eur: "999", observed_at: undefined, reference_date: undefined, valid_until: "2027-01-02T00:00:00Z" };
   const display = displayOnlinePrices([current], bundled.offers, muchLater);
