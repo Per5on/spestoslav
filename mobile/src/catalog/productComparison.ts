@@ -13,6 +13,7 @@ type ComparisonRow = {
   packageLabel?: string;
   promotionalMaximum: boolean;
   referenceDate?: string;
+  isStale: boolean;
   branchAddress?: string;
   // Category rows are one row per chain and basket category, not one per product variant.
   categoryLabel?: string;
@@ -83,7 +84,7 @@ export function comparePublishedProducts(
           row = {
             product, retailerCode, retailerName: names.get(retailerCode) ?? retailerCode.replace(/_/g, " ").toUpperCase(), price,
             basis: "package", unitPrice: price, promotionalMaximum: false, lowest: false,
-            referenceDate: offer.reference_date, categoryLabel: offer.category_label, variants: [],
+            referenceDate: offer.reference_date, isStale: Boolean(offer.is_stale), categoryLabel: offer.category_label, variants: [],
           };
           categoryRows.set(key, row);
           group.rows.push(row);
@@ -96,6 +97,7 @@ export function comparePublishedProducts(
         online: product.category_code === "technology" && offer.price_scope === "NATIONAL_ONLINE",
         ...unitPrice(product, price), lowest: false,
         referenceDate: offer.reference_date,
+        isStale: Boolean(offer.is_stale),
         branchAddress: offer.branch_address,
         promotionalMaximum: offer.price_scope === "PROMOTIONAL_MAXIMUM",
       });
@@ -106,16 +108,16 @@ export function comparePublishedProducts(
     const lowest = new Map<string, number>();
     const comparableKey = (row: ComparisonRow) => row.basis === "package" ? row.product.id : row.basis;
     for (const row of group.rows) {
-      if (row.referenceDate) continue;
+      if (row.isStale || row.categoryLabel || row.promotionalMaximum) continue;
       const key = comparableKey(row);
       lowest.set(key, Math.min(lowest.get(key) ?? Infinity, row.unitPrice));
     }
     for (const row of group.rows) {
-      row.lowest = !row.referenceDate &&
+      row.lowest = !row.isStale && !row.categoryLabel && !row.promotionalMaximum &&
         Math.abs(row.unitPrice - (lowest.get(comparableKey(row)) ?? Infinity)) < 1e-8;
     }
-    group.rows.sort((a, b) => Number(b.lowest) - Number(a.lowest) ||
-      Number(Boolean(a.referenceDate)) - Number(Boolean(b.referenceDate)) ||
+    group.rows.sort((a, b) => Number(a.isStale) - Number(b.isStale) ||
+      Number(b.lowest) - Number(a.lowest) ||
       a.basis.localeCompare(b.basis) || a.unitPrice - b.unitPrice || a.product.name.localeCompare(b.product.name));
   }
   return { groups: [...groups.values()], quoted_at: new Date(now).toISOString() };
