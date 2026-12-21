@@ -689,7 +689,7 @@ function Main({ initialNotice, onErase }: {
   const bodyFooter = (
     <View style={{ gap: 11 }}>
       {screen === "basket" && basket.length > 0 &&
-        <ShoppingListTotals basket={basket} localityId={locality?.id} displayName={displayName} />}
+        <ShoppingListTotals basket={basket} localityId={locality?.id} radiusKm={radiusKm || undefined} displayName={displayName} />}
       {screen === "merchants" && <MerchantDirectoryScreen />}
       {screen === "scan" && (
         <ScanScreen onAdd={(product) => change(product, 1)} />
