@@ -274,7 +274,7 @@ class PriceObservation(Base):
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, default="EUR", server_default="EUR")
     source: Mapped[str] = mapped_column(String(40), nullable=False)
     source_reference: Mapped[str | None] = mapped_column(String(500))
-    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
