@@ -5,7 +5,7 @@ from sqlalchemy.dialects import postgresql
 
 revision = "0001_initial"
 down_revision = None
-branch_labels = None
+branch_labels = ('fresh',)
 depends_on = None
 
 def upgrade():
