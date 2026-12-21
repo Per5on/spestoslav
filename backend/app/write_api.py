@@ -206,7 +206,7 @@ def enqueue(db, payload, principal, request_key, source):
             200,
             "Daily price submission limit reached",
         )
-    active_pair(db, payload.product_id, payload.branch_id)
+    product, _branch = active_pair(db, payload.product_id, payload.branch_id)
     now = datetime.now(timezone.utc)
     if payload.observed_at and (
         payload.observed_at > now or payload.observed_at >= payload.expires_at
@@ -214,6 +214,10 @@ def enqueue(db, payload, principal, request_key, source):
         raise HTTPException(
             422, "Observation time must be in the past and before expiry"
         )
+    validity_start = payload.observed_at or now
+    max_validity = timedelta(hours=24) if product.category_code.lower() == "fuel" else timedelta(days=31)
+    if payload.expires_at - validity_start > max_validity:
+        raise HTTPException(422, "Fuel prices are valid for at most 24 hours; other prices for at most 31 days")
     cache = PriceCache(
         product_id=payload.product_id,
         branch_id=payload.branch_id,
