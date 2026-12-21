@@ -49,8 +49,6 @@ def main():
             "municipality_code": row["municipality_code"].strip(),
             "region": row["oblast_name_source"].split(" / ", 1)[0].strip(),
             "region_code": row["oblast_code"].strip(),
-            "latitude": float(row["latitude"]) if row["latitude"].strip() else None,
-            "longitude": float(row["longitude"]) if row["longitude"].strip() else None,
             "on_map": True,
         }
 
