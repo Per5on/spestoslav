@@ -146,36 +146,30 @@ stale-price handling and required regression evidence.
 - Removed `scripts/collect_fuelo.py`, `backend/app/collectors/fuelo.py` and
   `data/fuelo_station_mappings.json`.
 - Removed the unconditional `fuelo-chain-reference` ranking override from
-  `national_rows()`; eligible national offers are now ranked by
-  `observed_at` first, then verification time.
+  `national_rows()`; eligible national offers are ranked by
+  `observed_at`, then `collected_at`, with no `verified_at` freshness fallback.
 - The manual Fuelo observation path remains permitted; this cleanup removes
   automated Fuelo API collection, not manually transcribed Fuelo observations.
 
-**Still open:** end-to-end separation and API/mobile propagation of
-`observed_at`, `collected_at`, `verified_at` and `valid_until`; source-specific
-freshness limits; regression tests and fresh CI. No database migration,
-production write, deployment, merge or APK build has been performed as part of
-this remediation start.
+**Completed since this initial status:** timestamp separation and API/mobile
+propagation, source-specific freshness handling, regression coverage and fresh
+backend/mobile CI. Database migration, production write, deployment, merge and
+APK build remain approval-gated and have not been performed.
 
 
-### Timestamp remediation — implementation in progress
+### Timestamp remediation — implemented; migration application pending
 
-The first end-to-end pass is recorded in
-[PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md).
 Migrations `0013_price_timestamp_provenance` and
-`0014_category_price_collected_at` now define separate observation,
-collection, verification and validity fields across branch, national and
-category prices. Ambiguous historic values are retained as legacy data and
-are not misrepresented as current provenance.
+`0014_category_price_collected_at` define separate observation, collection,
+verification and validity fields. Ambiguous historic values remain legacy
+values and are not misrepresented as current provenance. Backend APIs and
+mobile models preserve the timestamps separately; **Обновено на** uses
+`collected_at`, and national offers may have an unknown `observed_at`.
 
-Backend submission/current/history APIs and mobile mapping now carry the
-timestamps separately; the app's **Обновено на** date is based on
-`collected_at`. National offers can retain a missing source observation date.
-A stale Fuelo collector test was removed after CI exposed its obsolete import.
-
-**Verification still pending:** fresh backend and mobile CI against the
-post-cleanup head, PostgreSQL migration round-trip/schema check, and any
-failures found there. No migration has been applied to preview or production.
+Backend and mobile regression suites passed on code commit
+`af3760bde567f95b943d77f8338578b212959a1a`. The preview schema still requires
+a safe migration baseline before these migrations can be applied; no preview
+or production migration has been run.
 
 
 ### Source ranking and stale-price remediation
@@ -188,11 +182,11 @@ last-known window; category snapshots are current for
 seven days and retained as stale up to 30 days from their source date. Expired
 branch station prices are hidden while their history remains available.
 Stale values are labelled **Последна известна цена** rather than appearing
-current. Regression coverage was added for the ranking and retention
-boundaries. Fresh CI against the exact current head is still required.
+current. Regression coverage for ranking and retention boundaries passed in
+the backend and mobile CI runs recorded below.
 
 
-**Timestamp/freshness follow-up — 21 December 2026:** Cross-retailer selection now ranks freshness before source class; current-price API ordering no longer falls back to reviewer approval time; cached national retailer offers are marked last-known for at most seven days after expiry. Regression assertions were added. Backend CI passed on f923d0b564502b89385a16052b83bbaa99b43bca; mobile verification is not complete: the first run exposed an outdated expiry-boundary assertion, which was corrected; the follow-up run was cancelled during npm installation before tests ran. See [PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md). No migration has been applied, and no deployment, merge or APK build has been performed.
+**Timestamp/freshness follow-up — 21 December 2026 (interim):** The earlier backend-only pass and cancelled mobile attempt were superseded by the completed backend/mobile verification recorded below. No migration has been applied, and no deployment, merge or APK build has been performed.
 
 
 ### Source/timestamp remediation verification
