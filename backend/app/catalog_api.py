@@ -437,9 +437,9 @@ def national_offers(
 def category_prices(locality_id: UUID, db: Session = Depends(get_db)):
     """Lowest retailer prices per basket category (kolkostruva.bg) for one locality.
 
-    Only the latest observation per retailer and category is kept, and every offer carries its own
-    observed_on so the app can show how old a cached price is. A locality without a registered EKATTE
-    code, or with no data, returns an empty list rather than an error.
+    The source snapshot date (observed_on) and app import timestamp (collected_at)
+    are returned separately. A locality without a registered EKATTE code, or with
+    no data, returns an empty list rather than an error.
     """
     ekatte = db.scalar(
         select(LocalityEkatte.ekatte_code).where(LocalityEkatte.locality_id == locality_id)
