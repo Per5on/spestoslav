@@ -22,7 +22,8 @@ export function displayOnlinePrices(rows: OnlinePrice[], bundled: OnlinePrice[],
       if (!(date <= now)) continue;
       const previous = references.get(id);
       if (previous && Date.parse(previous.observed_at ?? previous.valid_until) > date) continue;
-      references.set(id, { ...row, reference_date: timestamp.slice(0, 10) });
+      const { reference_date: _legacyDate, ...clean } = row;
+      references.set(id, { ...clean, ...(row.collected_at ? { reference_date: row.collected_at } : {}) });
     }
   }
   return [...current, ...references.values()];
