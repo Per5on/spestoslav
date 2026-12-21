@@ -2,7 +2,7 @@
 """Validate and explicitly publish manually transcribed price observations.
 
 This tool never visits source websites. Operators must read the source and enter
-its displayed price, source URL, and observation/expiry timestamps in JSON.
+its displayed price, source URL, optional source observation timestamp, and validity end in JSON.
 Without --apply it performs validation only and never connects to a database.
 """
 
@@ -42,16 +42,16 @@ WITH input_rows AS (
     JOIN catalog_retailers r
       ON r.code = i.retailer_code
      AND r.category_code = i.category_code AND r.active
-    WHERE i.observed_at <= now() AND i.valid_until > now()
+    WHERE (i.observed_at IS NULL OR i.observed_at <= now()) AND i.valid_until > now()
 ), inserted AS (
     INSERT INTO national_offers
       (id, product_id, retailer_code, price_eur, source_reference,
-       observed_at, verified_at, verified_by, valid_until)
+       observed_at, collected_at, verified_at, verified_by, valid_until)
     SELECT
       md5(concat_ws('|', 'manual-entry', product_id::text, retailer_code,
                     source_reference, price_eur::text, observed_at::text))::uuid,
       product_id, retailer_code, price_eur, source_reference,
-      observed_at, now(), 'manual-entry', valid_until
+      observed_at, now(), now(), 'manual-entry', valid_until
     FROM matched
     ON CONFLICT (id) DO NOTHING
     RETURNING 1
@@ -110,14 +110,18 @@ def load_batch(path, now=None):
         parsed_url = urlsplit(source) if isinstance(source, str) else None
         if not parsed_url or parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.username or parsed_url.password:
             raise ValueError(f"Row {number}: source_reference must be an HTTPS URL")
-        observed = parse_timestamp(item["observed_at"], "observed_at")
+        observed = (
+            parse_timestamp(item["observed_at"], "observed_at")
+            if item["observed_at"] is not None else None
+        )
         expiry = parse_timestamp(item["valid_until"], "valid_until")
         current = now.astimezone(timezone.utc)
-        if observed > current or expiry <= current or expiry <= observed:
+        validity_start = observed or current
+        if (observed is not None and observed > current) or expiry <= current or expiry <= validity_start:
             raise ValueError(f"Row {number}: observation/expiry window is invalid")
-        if expiry - observed > MAX_VALIDITY[category]:
+        if expiry - validity_start > MAX_VALIDITY[category]:
             raise ValueError(f"Row {number}: validity exceeds category limit")
-        key = (category, product_id, retailer, source, str(price), observed.isoformat())
+        key = (category, product_id, retailer, source, str(price), observed.isoformat() if observed else None)
         if key in seen:
             raise ValueError(f"Row {number}: duplicate observation")
         seen.add(key)
@@ -127,7 +131,7 @@ def load_batch(path, now=None):
             "retailer_code": retailer,
             "price_eur": str(price),
             "source_reference": source,
-            "observed_at": observed.isoformat(),
+            "observed_at": observed.isoformat() if observed else None,
             "valid_until": expiry.isoformat(),
         })
     return rows
