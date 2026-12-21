@@ -155,10 +155,11 @@ assumed to exist.
 ## 6. Current status
 
 - ORM mapping adjustments committed on `p3-a-remediation`; not yet CI-tested.
-- Additional read-only schema inspection confirmed legacy VARCHAR columns are
-  unbounded, locality coordinates are NOT NULL, branch retailer/city/locality
-  type fields are NOT NULL, and price-observation currency is PostgreSQL
-  CHAR(3) (confirmed by information_schema and the 4,946 existing EUR rows). The ORM pass was adjusted to reflect those types/nullability.
+- Additional read-only schema inspection confirmed legacy VARCHAR lengths are column-specific and were checked against
+  information_schema; locality coordinates are NOT NULL, branch
+  retailer/city/locality-type fields are NOT NULL, and price-observation
+  currency is PostgreSQL CHAR(3) (confirmed by information_schema and the
+  4,946 existing EUR rows). The ORM pass was adjusted to reflect those types/nullability.
 - The initial proposed merge of the two migration roots was rejected as
   unsafe. The design now specifies separately labelled `fresh@head` and
   `legacy@head` targets; no merge revision.
