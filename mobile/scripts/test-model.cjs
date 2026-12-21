@@ -50,6 +50,21 @@ assert.equal(indexIndicativePrices(maxima, franchiseStores, refreshTime).promoti
 assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 2 }], maxima, franchiseStores, refreshTime).cheapest.items[0].promotional_maximum, true);
 const actual = moyatMagazinOffers([{ ...maximum, branch_id: "moyat-b", source: "LOCAL", price_eur: 2.39 }], franchiseStores, refreshTime);
 assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 2 }], [...maxima, ...actual], franchiseStores, refreshTime).cheapest.total_eur, "4.7800");
+const observedPrice = {
+  ...maximum,
+  source: "LOCAL",
+  collected_at: "2026-11-23T09:30:00Z",
+  observed_at: "2026-11-23T09:00:00Z",
+};
+const observedOffer = moyatMagazinOffers([observedPrice], franchiseStores, refreshTime)[0];
+assert.equal(observedOffer.observed_at, "2026-11-23T09:00:00Z");
+assert.equal(observedOffer.collected_at, "2026-11-23T09:30:00Z");
+assert.equal(observedOffer.reference_date, "2026-11-23T09:30:00Z");
+const unknownObservation = moyatMagazinOffers([
+  { ...maximum, source: "LOCAL", collected_at: "2026-11-23T09:30:00Z" },
+], franchiseStores, refreshTime)[0];
+assert.equal(unknownObservation.observed_at, undefined);
+assert.equal(unknownObservation.reference_date, "2026-11-23T09:30:00Z");
 assert.equal(moyatMagazinOffers([maximum], franchiseStores, Date.parse(onlineOffer.valid_until)).length, 0);
 const archiveRow = { ...maximum, branch_id: "a-local-branch", source: "KZP_OPEN_ARCHIVE" };
 const archiveStores = [{ id: archiveRow.branch_id, retailer_code: "local", address: "ул. Тест 2" }];
