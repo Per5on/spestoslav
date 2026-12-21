@@ -224,8 +224,8 @@ export const onlineResource = catalogResource<OnlinePrice>("online",
     for (const row of [...fresh, ...previous]) {
       const key = fuelOfferKey(row);
       const current = latest.get(key);
-      if (!current || Date.parse(row.observed_at ?? row.valid_until) >
-          Date.parse(current.observed_at ?? current.valid_until)) latest.set(key, row);
+      if (!current || Date.parse(row.observed_at ?? row.collected_at ?? row.valid_until) >
+          Date.parse(current.observed_at ?? current.collected_at ?? current.valid_until)) latest.set(key, row);
     }
     return [...latest.values()];
   },
