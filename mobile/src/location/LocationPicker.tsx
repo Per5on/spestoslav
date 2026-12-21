@@ -179,7 +179,10 @@ const s = StyleSheet.create({
     color: "#234b2d",
   },
   radiusRow: { flexDirection: "row", gap: 7 },
-  radiusOption: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 34, borderRadius: 10, borderWidth: 1, borderColor: "#dce4d6", backgroundColor: "#fff" },
+  radiusOption: {
+    flex: 1, alignItems: "center", justifyContent: "center", minHeight: 34,
+    borderRadius: 10, borderWidth: 1, borderColor: "#dce4d6", backgroundColor: "#fff",
+  },
   radiusSelected: { backgroundColor: "#19562a", borderColor: "#19562a" },
   radiusText: { fontSize: 13, fontWeight: "700", color: "#234b2d" },
   radiusSelectedText: { fontSize: 13, fontWeight: "800", color: "#fff" },
