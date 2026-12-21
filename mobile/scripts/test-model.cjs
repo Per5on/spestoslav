@@ -94,7 +94,7 @@ const fuelOffers = indexIndicativePrices([
 ], fuelStores, refreshTime);
 const fuelStationPrices = indexLowestPrices([
   { branch_id: "same", product_id: "p1", price_eur: 2.9900 },
-  { branch_id: "different", product_id: "p1", price_eur: 2.89 },
+  { branch_id: "different", product_id: "p1", price_eur: 2.89, collected_at: "2026-11-23T09:10:00Z" },
   { branch_id: "fallback", product_id: "p1", price_eur: 2.50, expires_at: "2026-11-22T12:00:00Z" },
 ], fuelStores, refreshTime);
 const fuelResults = groupFuelResults(fuelStores, "p1", fuelStationPrices.branches, fuelOffers.chains);
@@ -103,6 +103,7 @@ assert.deepEqual(fuelResults.map(row => [row.name, row.branchCount, row.stations
   ["Second", 1, []],
   ["Unknown", 0, [["Unknown street", undefined]]],
 ]);
+assert.equal(fuelResults[0].stations[0].collected_at, "2026-11-23T09:10:00Z");
 assert.equal(groupFuelResults(fuelStores, "another-fuel", fuelStationPrices.branches, fuelOffers.chains).length, 5);
 assert.equal(groupFuelResults([], "p1", fuelStationPrices.branches, fuelOffers.chains).length, 0);
 const p = { id: "p1", name: "Мляко", category_code: "groceries" };
