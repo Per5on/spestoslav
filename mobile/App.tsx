@@ -336,7 +336,7 @@ function Main({ initialNotice, onErase }: {
   );
   const fuelResults = useMemo(() => category === "fuel"
     ? groupFuelResults(catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains, priceIndex.branchDates)
-    : [], [category, catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains]);
+    : [], [category, catalog.stores, fuelProductId, priceIndex.branches, priceIndex.branchDates, indicativePrices.chains]);
   const fuelBranchLabel = useMemo(
     () => typeof Intl.PluralRules === "function" ? new Intl.PluralRules(language) : undefined,
     [language],
