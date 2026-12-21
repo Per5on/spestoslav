@@ -92,10 +92,10 @@ Use these initial freshness windows consistently in the API and mobile catalogue
 
 | Price class | Current window | Last-known retention |
 |---|---|---|
-| Fuel observations (manual Fuelo; future KARAI API) | Until explicit `valid_until`; manual fuel validity is capped at 24 hours. If source observation time is unknown, the 24-hour limit starts at collection. | Up to 7 days after expiry. |
-| Exact retailer/branch offers (Broshura, official retailer pages) | Until explicit `valid_until`; importer validity is capped at 31 days for groceries/technology. | Up to 7 days after expiry. |
+| Manual fuel station price (Fuelo; future KARAI station data) | Until explicit `valid_until`; manual fuel validity is capped at 24 hours. If source observation time is unknown, the 24-hour limit starts at collection. | Hidden from active station prices at expiry; historical observation remains in history. |
+| National fuel reference (including bundled chain estimates) | Until explicit `valid_until`; if the source only supplies an observation timestamp, that timestamp is the expiry boundary. | Up to 7 days after expiry, labelled last known. |
+| National online retailer offer (Broshura/official retailer evidence) | Until explicit `valid_until`; importer validity is capped at 31 days for groceries/technology. | Up to 7 days after expiry, labelled last known. Branch prices are hidden at expiry. |
 | Kolkostruva category-level grocery snapshot | 7 days from source `observed_on`. | Up to 30 days from source `observed_on`. |
-| Bundled fuel reference | Its source timestamp is the observation/expiry boundary; never current after that boundary. | Up to 7 days after that boundary. |
 
 Rules:
 - Current prices outrank stale prices. Stale values may be shown only as **last known**, never as current.
