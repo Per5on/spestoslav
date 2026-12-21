@@ -540,3 +540,33 @@ deployment, merge or APK build was performed.
 
 Next safe work: complete the full metadata diff and add targeted ORM mapping
 tests before writing the two migration lineages.
+
+### Extended ORM/schema audit and Alembic graph correction — 21 December 2026
+
+Read-only schema inspection was extended across the public application tables.
+The ORM mapping pass was refined to use unbounded VARCHAR mappings where the
+legacy columns are unbounded, preserve NOT NULL locality coordinates and
+required branch identity fields, and map price-observation currency as
+PostgreSQL CHAR(1). The changes are in commits `a82795abae8cdb2a9a21dd83e086f0bf19dbc5fe`
+and earlier ORM commits. They remain unverified by CI.
+
+A design flaw was identified and corrected in
+`docs/ALEMBIC_LEGACY_BASELINE_DESIGN.md` (commit
+`544a2b2e3cc84177933fc1d0ffb2627c960313fb`): do **not** create a merge
+revision joining fresh-install and legacy-preview histories. Alembic would
+require both parent histories to be present, although each database follows
+only one path. The design now specifies separately labelled
+`fresh@head` and `legacy@head` targets and explicitly forbids unqualified
+`alembic upgrade head` when both heads exist.
+
+The audit also confirms the preview is pre-0013/0014 while the current ORM
+provenance mappings represent the intended post-reconciliation contract.
+That difference must be bridged by the legacy forward migration, not hidden
+by a stamp. Raw SQL tables such as `current_prices`, `price_cache`, and
+`national_offers` also need explicit schema-contract coverage even though
+they are not represented as mapped ORM classes in `models.py`.
+
+**Remaining:** complete metadata and raw-SQL contract diffs, inspect every
+table definition registered from imported modules, add tests for the ORM
+metadata and both labelled migration paths, implement the forward revisions,
+and run backend CI. No Alembic command or database mutation was performed.
