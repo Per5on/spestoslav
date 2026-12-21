@@ -13,7 +13,7 @@ export const fuelOfferKey = (row: OnlinePrice) => JSON.stringify([row.retailer_c
 
 export function countryFuelReference(grade: Grade) {
   const price = (reference.country as Partial<Record<Grade, number>>)[grade];
-  return price === undefined ? undefined : { price, date: reference.observed_at.slice(0, 10) };
+  return price === undefined ? undefined : { price };
 }
 
 const bundled: OnlinePrice[] = Object.entries(reference.chains).flatMap(([retailer_code, prices]) =>
@@ -39,6 +39,6 @@ export function fuelDisplayOffers(rows: OnlinePrice[], now = Date.now()) {
   // original validity and observation time stay intact in persistent storage.
   return Array.from(selected.values(), row => Date.parse(row.valid_until) > now ? row : {
     ...row, valid_until: "9999-12-31T00:00:00Z",
-    reference_date: (row.observed_at ?? row.valid_until).slice(0, 10),
+    ...(row.collected_at ? { reference_date: row.collected_at } : {}),
   });
 }
