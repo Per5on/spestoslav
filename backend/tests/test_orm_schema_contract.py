@@ -30,7 +30,7 @@ def test_legacy_column_contracts_match_the_inspected_preview_schema():
     assert _column("store_branches", "locality_id").nullable is True
     assert _column("store_branches", "retailer_name").type.length == 160
     assert _column("store_branches", "city").type.length == 120
-    assert _column("inhabited_localities", "latitude").nullable is False
+    assert _column("inhabited_localities", "latitude").nullable is True
 
     assert _column("user_submissions", "submission_type").type.length == 24
     assert _column("user_submissions", "content").type.length == 4000
