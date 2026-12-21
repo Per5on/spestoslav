@@ -49,6 +49,8 @@ def setup_function():
                 type="CITY",
                 municipality="Столична",
                 region="София (столица)",
+                latitude=42.700000,
+                longitude=23.100000,
                 on_map=True,
             )
         )
