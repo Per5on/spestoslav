@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS category_price_observations (
     promo_price_eur NUMERIC(12, 4),
     item_count INTEGER NOT NULL,
     observed_on DATE NOT NULL,
+    collected_at TIMESTAMPTZ DEFAULT now(),
     source VARCHAR(80) NOT NULL DEFAULT 'kolkostruva.bg',
     PRIMARY KEY (retailer_code, ekatte_code, category_code),
     CONSTRAINT ck_category_price_positive CHECK (price_eur > 0),
