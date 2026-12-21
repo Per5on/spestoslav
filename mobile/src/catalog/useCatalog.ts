@@ -41,7 +41,7 @@ export function useCatalog(
   const [chainError, setChainError] = useState(false);
   const manual = useRef<{ category: Category; localityId?: string; revision: number }>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const loadKey = `${category}:${localityId ?? ""}:${resumeRevision}:${revision}`;
+  const loadKey = `${category}:${localityId ?? ""}:${radiusKm ?? 0}:${resumeRevision}:${revision}`;
   const loaded = finished === loadKey;
   const data = locals[category]?.localityId === localityId ? locals[category] : undefined;
 
@@ -110,7 +110,7 @@ export function useCatalog(
       : Promise.resolve();
 
     const loadLocal = async (id: string) => {
-      const scope = { category, localityId: id };
+      const scope = { category, localityId: id, radiusKm };
       const fuelPrices = includePrices && category === "fuel";
       const storesRead = storesResource.load(scope, signal, force, rows => show("stores", rows));
       const readPrices = () => pricesResource.load(scope, signal, force, rows => show("prices", rows))
@@ -157,19 +157,19 @@ export function useCatalog(
       setRefreshing(false);
     });
     return () => controller.abort();
-  }, [active, category, localityId, revision, loadKey, includePrices]);
+  }, [active, category, localityId, radiusKm, revision, loadKey, includePrices]);
 
   const warm = active && includePrices && loaded && !refreshing && !error && !storeError && !onlineError;
   useEffect(() => {
     if (!warm) return;
     const controller = new AbortController();
     // Let the selected tab render and settle before fetching other tabs.
-    const timer = setTimeout(() => void warmOtherCatalogs(category, localityId, controller.signal), 700);
+    const timer = setTimeout(() => void warmOtherCatalogs(category, localityId, controller.signal, radiusKm), 700);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [warm, category, localityId]);
+  }, [warm, category, localityId, radiusKm]);
 
   const stores = useMemo(() => {
     const rows = data?.stores ?? noStores;
