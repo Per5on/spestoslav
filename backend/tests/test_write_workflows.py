@@ -805,6 +805,8 @@ def test_basket_comparison_never_ranks_an_incomplete_basket_as_cheapest():
     assert Decimal(quote["total_eur"]) == Decimal("1.98")
     line, = quote["items"]
     assert (line["product_id"], line["quantity"], line["verified_at"]) == (product_id, 2, None)
+    assert line["observed_at"] is line["collected_at"] is None
+    assert line["valid_until"] is not None
     assert Decimal(line["unit_price_eur"]) == Decimal("0.99")
     assert Decimal(line["subtotal_eur"]) == Decimal("1.98")
     response = fixtures.client.post(
@@ -819,5 +821,7 @@ def test_basket_comparison_never_ranks_an_incomplete_basket_as_cheapest():
     assert response.json()["quotes"][0]["missing_product_ids"] == [other_id]
     assert response.json()["quotes"][0]["items"][1] == {
         "product_id": other_id, "quantity": 1,
-        "unit_price_eur": None, "subtotal_eur": None, "verified_at": None,
+        "unit_price_eur": None, "subtotal_eur": None,
+        "observed_at": None, "collected_at": None, "verified_at": None,
+        "valid_until": None,
     }
