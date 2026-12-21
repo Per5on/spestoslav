@@ -33,8 +33,14 @@ def upgrade():
         "price_cache", "collected_at",
         new_column_name="legacy_price_timestamp",
     )
+    op.drop_index("ix_price_cache_status_collected", table_name="price_cache")
     _add_timestamp("price_cache", "observed_at")
     _add_timestamp("price_cache", "collected_at")
+    op.create_index(
+        "ix_price_cache_status_collected",
+        "price_cache",
+        ["status", "collected_at"],
+    )
 
     op.alter_column(
         "price_observations", "collected_at",
@@ -48,9 +54,11 @@ def upgrade():
     )
 
     _add_timestamp("national_offers", "collected_at")
+    op.alter_column("national_offers", "observed_at", nullable=True)
 
 
 def downgrade():
+    op.alter_column("national_offers", "observed_at", nullable=False)
     op.drop_column("national_offers", "collected_at")
 
     op.drop_column("price_observations", "verified_at")
@@ -61,11 +69,17 @@ def downgrade():
         new_column_name="collected_at",
     )
 
+    op.drop_index("ix_price_cache_status_collected", table_name="price_cache")
     op.drop_column("price_cache", "collected_at")
     op.drop_column("price_cache", "observed_at")
     op.alter_column(
         "price_cache", "legacy_price_timestamp",
         new_column_name="collected_at",
+    )
+    op.create_index(
+        "ix_price_cache_status_collected",
+        "price_cache",
+        ["status", "collected_at"],
     )
 
     op.drop_column("current_prices", "collected_at")
