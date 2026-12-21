@@ -163,10 +163,19 @@ def test_retirement_removes_only_home_and_postal_data():
                     product_id=food.id, branch_id=food_branch.id, price_eur=3,
                     source="TEST", verified_at=now,
                 ))
-                db.execute(insert(PriceObservation).values(
-                    product_id=home.id, branch_id=home_branch.id, price_eur=2,
-                    source="TEST", verified=True,
-                ))
+                observation_id = uuid.uuid4()
+                db.execute(
+                    text(
+                        "INSERT INTO price_observations "
+                        "(id, product_id, branch_id, price_eur, source, verified) "
+                        "VALUES (:id, :product_id, :branch_id, 2, 'TEST', TRUE)"
+                    ),
+                    {
+                        "id": observation_id,
+                        "product_id": home.id,
+                        "branch_id": home_branch.id,
+                    },
+                )
                 db.execute(insert(NationalOffer).values(
                     product_id=home.id, retailer_code="home-shop", price_eur=2,
                     source_reference="https://example.test", observed_at=now,
