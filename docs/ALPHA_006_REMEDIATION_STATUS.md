@@ -156,3 +156,23 @@ stale-price handling and required regression evidence.
 freshness limits; regression tests and fresh CI. No database migration,
 production write, deployment, merge or APK build has been performed as part of
 this remediation start.
+
+
+### Timestamp remediation — implementation in progress
+
+The first end-to-end pass is recorded in
+[PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md).
+Migrations `0013_price_timestamp_provenance` and
+`0014_category_price_collected_at` now define separate observation,
+collection, verification and validity fields across branch, national and
+category prices. Ambiguous historic values are retained as legacy data and
+are not misrepresented as current provenance.
+
+Backend submission/current/history APIs and mobile mapping now carry the
+timestamps separately; the app's **Обновено на** date is based on
+`collected_at`. National offers can retain a missing source observation date.
+A stale Fuelo collector test was removed after CI exposed its obsolete import.
+
+**Verification still pending:** fresh backend and mobile CI against the
+post-cleanup head, PostgreSQL migration round-trip/schema check, and any
+failures found there. No migration has been applied to preview or production.
