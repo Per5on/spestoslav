@@ -202,6 +202,12 @@ class MerchantDirectoryResponse(BaseModel):
     next_offset: int | None
 
 
+def api_timestamp(value):
+    if value is not None and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
 class CurrentPriceResponse(BaseModel):
     id: str
     product_id: str
@@ -549,11 +555,11 @@ def current_prices(
             branch_id=str(row.branch_id),
             price_eur=float(row.price_eur),
             source=row.source,
-            observed_at=row.observed_at,
-            collected_at=row.collected_at,
-            verified_at=row.verified_at,
-            valid_until=row.expires_at,
-            expires_at=row.expires_at,
+            observed_at=api_timestamp(row.observed_at),
+            collected_at=api_timestamp(row.collected_at),
+            verified_at=api_timestamp(row.verified_at),
+            valid_until=api_timestamp(row.expires_at),
+            expires_at=api_timestamp(row.expires_at),
         )
         for row in rows
     ]
