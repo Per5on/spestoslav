@@ -89,6 +89,7 @@ assert.equal(billaRows.length, 2);
 const billaExact = billaRows.find(row => !row.categoryLabel);
 assert.equal(billaExact.price, 1.7);
 assert.equal(billaExact.product.id, "b125");
+assert.equal(billaExact.lowest, true);
 const billaCategory = billaRows.find(row => row.categoryLabel);
 assert.deepEqual(billaCategory.variants.map(variant => variant.id), ["b250"]);
 assert.equal(mixed.filter(row => row.categoryLabel).length, 3);
