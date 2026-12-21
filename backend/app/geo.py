@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_
 
 from .models import Locality, StoreBranch
 
