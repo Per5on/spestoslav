@@ -42,6 +42,14 @@ def upgrade():
         ["status", "collected_at"],
     )
 
+    op.drop_index(
+        "idx_price_observations_product_branch_time",
+        table_name="price_observations",
+    )
+    op.drop_index(
+        "idx_price_observations_verified_time",
+        table_name="price_observations",
+    )
     op.alter_column(
         "price_observations", "collected_at",
         new_column_name="legacy_price_timestamp",
@@ -52,6 +60,16 @@ def upgrade():
         "price_observations",
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
     )
+    op.create_index(
+        "idx_price_observations_product_branch_time",
+        "price_observations",
+        ["product_id", "branch_id", sa.text("collected_at DESC")],
+    )
+    op.create_index(
+        "idx_price_observations_verified_time",
+        "price_observations",
+        ["verified", sa.text("collected_at DESC")],
+    )
 
     _add_timestamp("national_offers", "collected_at")
     op.alter_column("national_offers", "observed_at", nullable=True)
@@ -61,12 +79,30 @@ def downgrade():
     op.alter_column("national_offers", "observed_at", nullable=False)
     op.drop_column("national_offers", "collected_at")
 
+    op.drop_index(
+        "idx_price_observations_product_branch_time",
+        table_name="price_observations",
+    )
+    op.drop_index(
+        "idx_price_observations_verified_time",
+        table_name="price_observations",
+    )
     op.drop_column("price_observations", "verified_at")
     op.drop_column("price_observations", "collected_at")
     op.drop_column("price_observations", "observed_at")
     op.alter_column(
         "price_observations", "legacy_price_timestamp",
         new_column_name="collected_at",
+    )
+    op.create_index(
+        "idx_price_observations_product_branch_time",
+        "price_observations",
+        ["product_id", "branch_id", sa.text("collected_at DESC")],
+    )
+    op.create_index(
+        "idx_price_observations_verified_time",
+        "price_observations",
+        ["verified", sa.text("collected_at DESC")],
     )
 
     op.drop_index("ix_price_cache_status_collected", table_name="price_cache")
