@@ -18,7 +18,6 @@ import psycopg
 
 from check_daily_prices import attempt, product_offers
 import collect_karai_fuel_offers as karai
-import fuelo_daily
 import collect_techmart_offers as techmart
 from verify_price_coverage import publication_key, read
 
@@ -44,42 +43,6 @@ class Batch:
     rows: list
     statement: str
     checks: dict | None = None
-
-
-def combine_fuel_sources(feed, secondary, now):
-    """Use a licensed Fuelo chain export and use KARAI only for missing pairs."""
-    observed = datetime.fromisoformat(feed["observed_at"])
-    if feed["currency"] != "EUR" or feed["unit"] != "L" or observed.utcoffset() is None or not (
-        now - timedelta(hours=24) < observed <= now
-    ):
-        raise ValueError("Invalid or expired Fuelo chain export")
-    date = observed.astimezone(ZoneInfo("Europe/Sofia")).date()
-    source = f"https://bg.fuelo.net/prices/date/{date}"
-    backup = {(row["retailer"], row["fuel"]): row for row in secondary}
-    primary = {}
-    checks = {"matched": 0, "different": 0, "no_secondary": 0}
-    allowed_fuels = {*karai.FUELS.values(), "petrol98", "dieselPlus"}
-    if not feed["prices"]:
-        raise ValueError("Fuelo chain export has no prices")
-    for row in feed["prices"]:
-        key = (row["retailer"], row["fuel"])
-        if key in primary or key[0] not in karai.RETAILERS or key[1] not in allowed_fuels:
-            raise ValueError("Invalid or duplicate Fuelo chain and fuel")
-        try:
-            amount = Decimal(str(row["price"]))
-        except InvalidOperation as exc:
-            raise ValueError("Invalid Fuelo price") from exc
-        if not amount.is_finite() or not 0 < amount <= 10 or amount.as_tuple().exponent < -2:
-            raise ValueError("Invalid Fuelo price")
-        other = backup.pop(key, None)
-        status = "no_secondary" if other is None else "matched" if amount == Decimal(other["price"]) else "different"
-        checks[status] += 1
-        primary[key] = {
-            "retailer": key[0], "fuel": key[1], "price": str(amount), "source": source,
-            "observed": observed.isoformat(), "expires": (observed + timedelta(hours=24)).isoformat(),
-            "publisher": "fuelo-chain-reference",
-        }
-    return [*primary.values(), *backup.values()], checks
 
 
 def render_product_offers(category, rows):
@@ -178,7 +141,7 @@ def render_product_offers(category, rows):
 SELECT (SELECT count(*) FROM matched) AS matched, count(*) AS published FROM inserted;"""
 
 
-def collect_batches(category, client, failed_sku, fuelo_feed=None):
+def collect_batches(category, client, failed_sku):
     if category in ("groceries", "technology"):
         rows = list(product_offers(category, client, failed_sku))
         yield Batch(category, [
@@ -189,19 +152,16 @@ def collect_batches(category, client, failed_sku, fuelo_feed=None):
     else:
         secondary = attempt(lambda: read_karai(client))
         now = datetime.now(timezone.utc)
-        if not secondary["ok"] and fuelo_feed is None:
-            raise ValueError("No usable fuel source")
+        if not secondary["ok"]:
+            raise ValueError("No usable KARAI fuel source")
         rows = secondary.get("rows", [])
         observed = secondary.get("observed", now)
-        checks = None
-        if fuelo_feed is not None:
-            rows, checks = combine_fuel_sources(fuelo_feed, rows, now)
         expiry = observed + timedelta(hours=24)
         yield Batch(category, [
             (category, row.get("source", karai.ATTRIBUTION), row["retailer"], "", "", row["fuel"], row["price"],
              row.get("observed", observed.isoformat()), row.get("expires", expiry.isoformat()), "NATIONAL_ONLINE")
             for row in rows
-        ], karai.render(rows, observed, summary=True), checks=checks)
+        ], karai.render(rows, observed, summary=True))
 
 
 def read_karai(client):
@@ -408,8 +368,6 @@ def main():
     parser.add_argument("--catalogue-base", action="store_true")
     parser.add_argument("--sql-dir", type=Path)
     parser.add_argument("--verify-api", metavar="BASE_URL", help="Check published grocery and technology offers through the API")
-    parser.add_argument("--fuelo-feed", type=Path, help="Licensed Fuelo chain averages JSON export")
-    parser.add_argument("--fuelo-daily", "--fuelo-api", dest="fuelo_daily", action="store_true", help="Fetch the dated Fuelo daily chain averages")
     args = parser.parse_args()
     categories = tuple(dict.fromkeys(args.category or CATEGORIES))
     approved = set(os.getenv("PRICE_REUSE_APPROVED_CATEGORIES", "").split())
@@ -424,34 +382,14 @@ def main():
         ) or api_url.username or api_url.password or api_url.query or api_url.fragment:
             parser.error("API verification needs --apply and an HTTPS or loopback API base URL")
 
-    if (args.fuelo_feed or args.fuelo_daily) and ("fuel" not in categories or (
-        args.apply and os.getenv("PRICE_REUSE_FUELO_APPROVED") != "1"
-    )):
-        parser.error("Fuelo publication requires the fuel category and separate Fuelo reuse approval")
-    if args.fuelo_daily and args.fuelo_feed:
-        parser.error("--fuelo-daily cannot be combined with --fuelo-feed")
+
 
     report = {}
     with httpx.Client(timeout=25, follow_redirects=False, headers={"User-Agent": techmart.AGENT}) as client:
         for category in categories:
             failed = []
-            feed = None
-            api_available = None
-
             def collect(category=category, failed=failed):
-                nonlocal feed, api_available
-                if category == "fuel":
-                    if args.fuelo_daily:
-                        snapshot = fuelo_daily.fetch(client, datetime.now(timezone.utc))
-                        feed = fuelo_daily.feed(snapshot)
-                        api_available = feed is not None
-                    elif args.fuelo_feed:
-                        feed = json.loads(args.fuelo_feed.read_text())
-                    if feed is None and not args.fuelo_feed and os.getenv("PRICE_REUSE_FUELO_APPROVED") == "1":
-                        daily = attempt(lambda: {"snapshot": fuelo_daily.fetch(client, datetime.now(timezone.utc))})
-                        if daily["ok"]:
-                            feed = fuelo_daily.feed(daily["snapshot"])
-                batches = list(collect_batches(category, client, failed.append, feed))
+                batches = list(collect_batches(category, client, failed.append))
                 return {"batches": batches}
 
             collection = attempt(collect)
@@ -483,8 +421,6 @@ def main():
                 report_item["collection"]["grades"] = sorted({
                     row[5] for batch in batches for row in batch.rows
                 })
-                if args.fuelo_daily:
-                    report_item["fuelo_daily"] = "available" if api_available else "unavailable"
                 if batches and batches[0].checks is not None:
                     report_item["fuel_cross_check"] = batches[0].checks
 
