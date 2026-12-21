@@ -298,7 +298,7 @@ def test_main_does_not_republish_after_post_commit_api_readback_failure(
 
     monkeypatch.setattr(
         refresh, "collect_batches",
-        lambda category, client, failed, feed: iter([batch]),
+        lambda category, client, failed: iter([batch]),
     )
     monkeypatch.setattr(refresh, "cache_batches", lambda cache, batches: None)
 
