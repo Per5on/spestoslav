@@ -145,8 +145,8 @@ class Product(Base):
         ForeignKey("product_categories.code"), nullable=False
     )
     barcode: Mapped[str | None] = mapped_column(String(64), index=False)
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     brand: Mapped[str | None] = mapped_column(String(160))
     name: Mapped[str] = mapped_column(String(240), nullable=False)
     variant: Mapped[str | None] = mapped_column(String(240))
