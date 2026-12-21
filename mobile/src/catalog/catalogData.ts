@@ -125,11 +125,11 @@ function catalogResource<T>(
   };
 }
 
-function localPath(path: string, { category, localityId }: Scope) {
+function localPath(path: string, { category, localityId, radiusKm }: Scope) {
   const locality = localityId ? `locality_id=${encodeURIComponent(localityId)}&` : "";
-  return `/api/v1/${path}?${locality}category_code=${category}`;
+  const radius = radiusKm ? `radius_km=${radiusKm}&` : "";
+  return `/api/v1/${path}?${locality}${radius}category_code=${category}`;
 }
-
 type FuelSnapshot = {
   schema_version: number;
   locality_id: string;
@@ -251,7 +251,7 @@ export const fuelChainsResource = catalogResource<Retailer>("retailers", async (
   typeof row.code === "string" && typeof row.name === "string"), 7 * day);
 
 async function refreshCategory(
-  category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean,
+  category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean, radiusKm?: 5 | 10,
 ) {
   const products = loadCatalogProducts({ category, localityId }, signal, force, () => {});
   const scope = { category, localityId: localityId ?? "", radiusKm };
@@ -277,10 +277,10 @@ export async function syncCatalogs(localityId: string | undefined, signal: Abort
   return outcomes.every(Boolean);
 }
 
-export async function warmOtherCatalogs(category: Category, localityId: string | undefined, signal: AbortSignal) {
+export async function warmOtherCatalogs(category: Category, localityId: string | undefined, signal: AbortSignal, radiusKm?: 5 | 10) {
   for (const next of ["fuel", "groceries", "technology"] as const) {
     if (signal.aborted) return;
-    if (next !== category && (next !== "fuel" || localityId)) await refreshCategory(next, localityId, signal, false);
+    if (next !== category && (next !== "fuel" || localityId)) await refreshCategory(next, localityId, signal, false, radiusKm);
   }
 }
 
