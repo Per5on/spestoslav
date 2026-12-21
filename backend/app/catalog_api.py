@@ -356,7 +356,6 @@ def national_rows(db, product_id=None, retailer_code=None):
                         NationalOffer.collected_at,
                     ).desc().nullslast(),
                     NationalOffer.collected_at.desc().nullslast(),
-                    NationalOffer.verified_at.desc(),
                     NationalOffer.id,
                 ),
             )
