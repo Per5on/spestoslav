@@ -8,6 +8,7 @@ export type CategoryOfferRow = {
   promo_price_eur: string | null;
   item_count: number;
   observed_on: string;
+  collected_at?: string | null;
 };
 export type CategoryPricesResponse = {
   categories?: {
@@ -53,7 +54,8 @@ export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): C
       price_eur: price,
       valid_until: "9999-12-31T00:00:00Z",
       price_scope: "CATEGORY_LOWEST",
-      reference_date: row.observed_on,
+      observed_at: row.observed_on,
+      ...(row.collected_at ? { collected_at: row.collected_at, reference_date: row.collected_at } : {}),
       category_label: row.label.trim(),
     }));
   });
