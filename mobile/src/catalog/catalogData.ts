@@ -197,8 +197,9 @@ export const pricesResource = catalogResource<Price>("prices",
         !Number.isFinite(Number(row.price_eur)) || Number(row.price_eur) <= 0) return [];
     const expiry = row.expires_at ?? new Date(savedAt + day).toISOString();
     if (!(Date.parse(expiry) > now)) return [];
-    const { product_id, branch_id, price_eur, verified_at, source } = row;
-    return [{ product_id, branch_id, price_eur, verified_at, expires_at: expiry, ...(source ? { source } : {}) }];
+    const { product_id, branch_id, price_eur, observed_at, collected_at, verified_at, source } = row;
+    return [{ product_id, branch_id, price_eur, observed_at, collected_at, verified_at,
+      expires_at: expiry, valid_until: row.valid_until ?? expiry, ...(source ? { source } : {}) }];
   }),
 );
 
@@ -209,9 +210,13 @@ export const onlineResource = catalogResource<OnlinePrice>("online",
         typeof row.retailer_code !== "string" || !Number.isFinite(Number(row.price_eur)) ||
         Number(row.price_eur) <= 0 ||
         !Number.isFinite(Date.parse(row.valid_until))) return [];
-    const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope, observed_at } = row;
+    const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope,
+      observed_at, collected_at, verified_at } = row;
     return [{ product_id, retailer_code, price_eur, valid_until, price_scope,
-      ...(source_reference ? { source_reference } : {}), ...(observed_at ? { observed_at } : {}) }];
+      ...(source_reference ? { source_reference } : {}),
+      ...(observed_at ? { observed_at } : {}),
+      ...(collected_at ? { collected_at, reference_date: collected_at } : {}),
+      ...(verified_at ? { verified_at } : {}) }];
   }),
   Infinity,
   (fresh, previous) => {
