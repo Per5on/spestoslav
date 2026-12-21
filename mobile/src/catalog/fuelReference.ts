@@ -11,9 +11,13 @@ export const fuelIds = {
 type Grade = keyof typeof fuelIds;
 export const fuelOfferKey = (row: OnlinePrice) => JSON.stringify([row.retailer_code, row.product_id]);
 
-export function countryFuelReference(grade: Grade) {
+const STALE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function countryFuelReference(grade: Grade, now = Date.now()) {
   const price = (reference.country as Partial<Record<Grade, number>>)[grade];
-  return price === undefined ? undefined : { price, date: undefined as string | undefined };
+  const observed = Date.parse(reference.observed_at);
+  if (price === undefined || !Number.isFinite(observed) || now - observed > STALE_RETENTION_MS) return undefined;
+  return { price, date: undefined as string | undefined, is_stale: true };
 }
 
 const bundled: OnlinePrice[] = Object.entries(reference.chains).flatMap(([retailer_code, prices]) =>
@@ -27,18 +31,28 @@ export function fuelDisplayOffers(rows: OnlinePrice[], now = Date.now()) {
   const selected = new Map<string, OnlinePrice>();
   for (const row of [...bundled, ...rows]) {
     const key = fuelOfferKey(row);
+    const expiry = Date.parse(row.valid_until);
+    const current = Number.isFinite(expiry) && expiry > now;
+    const freshnessValue = row.observed_at ?? row.collected_at;
+    const freshness = freshnessValue ? Date.parse(freshnessValue) : NaN;
+    if (!current && (!Number.isFinite(expiry) || now - expiry > STALE_RETENTION_MS ||
+        !Number.isFinite(freshness) || freshness > now)) continue;
     const previous = selected.get(key);
-    const current = Date.parse(row.valid_until) > now;
-    const previousCurrent = previous && Date.parse(previous.valid_until) > now;
+    const previousExpiry = previous ? Date.parse(previous.valid_until) : NaN;
+    const previousCurrent = Number.isFinite(previousExpiry) && previousExpiry > now;
     if (previousCurrent && !current) continue;
-    if (!current && previous && Date.parse(previous.observed_at ?? previous.valid_until) >
-        Date.parse(row.observed_at ?? row.valid_until)) continue;
+    if (!current && previous) {
+      const previousFreshnessValue = previous.observed_at ?? previous.collected_at;
+      const previousFreshness = previousFreshnessValue ? Date.parse(previousFreshnessValue) : NaN;
+      if (previousFreshness > freshness) continue;
+    }
     selected.set(key, row);
   }
-  // Extend the display window only for marked last-known estimates. The
-  // original validity and observation time stay intact in persistent storage.
-  return Array.from(selected.values(), row => Date.parse(row.valid_until) > now ? row : {
-    ...row, valid_until: "9999-12-31T00:00:00Z",
-    ...(row.collected_at ? { reference_date: row.collected_at } : {}),
+  return Array.from(selected.values(), row => {
+    const current = Date.parse(row.valid_until) > now;
+    if (current) return row;
+    const clean = { ...row, is_stale: true };
+    delete clean.reference_date;
+    return { ...clean, ...(row.collected_at ? { reference_date: row.collected_at } : {}) };
   });
 }
