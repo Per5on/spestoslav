@@ -193,3 +193,26 @@ boundaries. Fresh CI against the exact current head is still required.
 
 
 **Timestamp/freshness follow-up — 21 December 2026:** Cross-retailer selection now ranks freshness before source class; current-price API ordering no longer falls back to reviewer approval time; cached national retailer offers are marked last-known for at most seven days after expiry. Regression assertions were added. Backend CI passed on f923d0b564502b89385a16052b83bbaa99b43bca; mobile verification is not complete: the first run exposed an outdated expiry-boundary assertion, which was corrected; the follow-up run was cancelled during npm installation before tests ran. See [PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md). No migration has been applied, and no deployment, merge or APK build has been performed.
+
+
+### Source/timestamp remediation verification
+
+- Fuelo automation has been removed, including the legacy daily scraper and
+  refresh feed; manual Fuelo transcription remains supported.
+- KARAI's public JSON collector is implemented with CC BY 4.0 attribution,
+  source/collection timestamp separation, null handling and a 24-hour
+  freshness limit. Methane remains excluded until a kg-based product exists.
+  The collector is not scheduled.
+- Source ranking, stale-price retention and the **Последна известна цена**
+  UI state are implemented. Fuel references have a 14-day last-known window;
+  national retailer offers have seven days; category snapshots have a
+  seven-day current window and 30-day stale retention.
+- Fuel validity is capped at 24 hours in both branch and national-offer APIs.
+- Verification passed on commit
+  `af3760bde567f95b943d77f8338578b212959a1a`: backend SQLAlchemy 2.0/2.1,
+  compile/Ruff/inventory/pytest, mobile typecheck/unit tests, Expo/Android JS
+  bundle and Playwright browser regression.
+
+**Still approval-gated:** applying migrations to preview/production,
+deployments, merge to main, production data writes and APK builds. None of
+those actions was performed in this remediation.
