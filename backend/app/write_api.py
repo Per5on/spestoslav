@@ -136,6 +136,12 @@ def active_pair(db, product_id, branch_id):
     return product, branch
 
 
+def api_timestamp(value):
+    if value is not None and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
 def submission_view(row, cache):
     expiry = cache.expires_at
     if expiry and expiry.tzinfo is None:
@@ -149,14 +155,14 @@ def submission_view(row, cache):
         "product_id": str(cache.product_id),
         "branch_id": str(cache.branch_id),
         "price_eur": str(cache.submitted_price_eur),
-        "expires_at": cache.expires_at,
-        "valid_until": cache.expires_at,
-        "observed_at": cache.observed_at,
-        "collected_at": cache.collected_at,
-        "verified_at": cache.reviewed_at,
+        "expires_at": api_timestamp(cache.expires_at),
+        "valid_until": api_timestamp(cache.expires_at),
+        "observed_at": api_timestamp(cache.observed_at),
+        "collected_at": api_timestamp(cache.collected_at),
+        "verified_at": api_timestamp(cache.reviewed_at),
         "source": cache.source,
         "source_reference": cache.source_reference,
-        "created_at": row.created_at,
+        "created_at": api_timestamp(row.created_at),
         "review_note": row.review_note,
     }
 
