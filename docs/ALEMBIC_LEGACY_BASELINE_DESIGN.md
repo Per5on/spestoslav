@@ -110,6 +110,16 @@ the target, not by `stamp`. Stamping skips the very assertions that make
 the baseline truthful. Do not stamp an earlier revision to bypass missing
 DDL.
 
+### Provenance index preservation
+
+The existing `0013_price_timestamp_provenance` revision also needed a
+correction: PostgreSQL follows a renamed column in dependent indexes, so the
+old price-observation indexes would otherwise continue indexing
+`legacy_price_timestamp`. The revision now drops those indexes before the
+rename and recreates them on the new `collected_at` column; downgrade restores
+the indexes after restoring the old column name. This is a migration-code
+change only and has not been executed against any database.
+
 ## 4. Baseline assertions and evidence
 
 Before implementing or executing the legacy baseline, capture a schema
