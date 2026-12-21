@@ -13,7 +13,7 @@ export const fuelOfferKey = (row: OnlinePrice) => JSON.stringify([row.retailer_c
 
 export function countryFuelReference(grade: Grade) {
   const price = (reference.country as Partial<Record<Grade, number>>)[grade];
-  return price === undefined ? undefined : { price };
+  return price === undefined ? undefined : { price, date: undefined as string | undefined };
 }
 
 const bundled: OnlinePrice[] = Object.entries(reference.chains).flatMap(([retailer_code, prices]) =>
