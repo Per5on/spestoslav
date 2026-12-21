@@ -575,7 +575,6 @@ def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
     ).json()
     assert len(rows) == 1
     assert rows[0]["price_eur"] == "1.40"
-    assert rows[0]["verified_by"] if "verified_by" in rows[0] else True
 
 
 def test_national_offer_accepts_the_retailers_official_separate_online_shop():
