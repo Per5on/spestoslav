@@ -103,8 +103,8 @@ def test_alembic_histories_are_separately_selectable():
         "0015_fresh_schema_contract",
         "1001_legacy_price_provenance",
     }
-    assert set(heads["0015_fresh_schema_contract"].branch_labels) == {"fresh"}
-    assert set(heads["1001_legacy_price_provenance"].branch_labels) == {"legacy"}
+    assert script.get_revision("0015_fresh_schema_contract").down_revision == "0014_category_price_collected_at"
+    assert script.get_revision("1001_legacy_price_provenance").down_revision == "1000_legacy_flyway_v6_baseline"
     assert set(script.get_revision("0001_initial").branch_labels) == {"fresh"}
     assert set(script.get_revision("1000_legacy_flyway_v6_baseline").branch_labels) == {"legacy"}
 
