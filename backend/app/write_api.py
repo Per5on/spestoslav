@@ -17,7 +17,7 @@ from pydantic import (
     ConfigDict,
     field_validator,
 )
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
@@ -440,11 +440,12 @@ def review(
                         for k, v in values.items()
                         if k not in ("product_id", "branch_id")
                     },
-                    where=func.coalesce(
-                        CurrentPrice.observed_at,
-                        CurrentPrice.collected_at,
-                        CurrentPrice.verified_at,
-                    ) <= func.coalesce(observed, collected),
+                    where=or_(
+                        (CurrentPrice.observed_at.is_(None) & CurrentPrice.collected_at.is_(None)),
+                        func.coalesce(
+                            CurrentPrice.observed_at, CurrentPrice.collected_at
+                        ) <= func.coalesce(observed, collected),
+                    ),
                 ).returning(CurrentPrice.id)
             ).scalar_one_or_none()
             is not None
