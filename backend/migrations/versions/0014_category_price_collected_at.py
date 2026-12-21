@@ -4,7 +4,6 @@ Existing rows remain NULL: their original collection time was not stored, and
 the source observation date must not be misrepresented as collection time.
 """
 from alembic import op
-import sqlalchemy as sa
 
 revision = "0014_category_price_collected_at"
 down_revision = "0013_price_timestamp_provenance"
