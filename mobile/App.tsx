@@ -660,7 +660,7 @@ function Main({ initialNotice, onErase }: {
                 <View style={s.store}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(fuelReference.date)}</Text>
+                    {!!fuelReference.date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(fuelReference.date)}</Text>}
                   </View>
                 </View>
               )}
