@@ -75,7 +75,7 @@ const catalogue = load("catalogData", {
   const { fuelDisplayOffers, fuelIds } = fuelReference;
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
     retained.collected_at);
-  assert(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && !row.reference_date));
+  assert.equal(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol), false);
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
   fetchResult = async () => [];
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
