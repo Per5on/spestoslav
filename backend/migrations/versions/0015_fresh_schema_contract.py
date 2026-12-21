@@ -69,7 +69,6 @@ def upgrade():
     # The fresh lineage is for an empty database. These required values have
     # no trustworthy historical source in the original Alembic schema.
     for table in (
-        "inhabited_localities",
         "products",
         "store_branches",
         "price_observations",
@@ -94,11 +93,11 @@ def upgrade():
     op.execute("ALTER TABLE inhabited_localities ALTER COLUMN id SET DEFAULT gen_random_uuid()")
     op.add_column(
         "inhabited_localities",
-        sa.Column("latitude", sa.Float(), nullable=False),
+        sa.Column("latitude", sa.Float(), nullable=True),
     )
     op.add_column(
         "inhabited_localities",
-        sa.Column("longitude", sa.Float(), nullable=False),
+        sa.Column("longitude", sa.Float(), nullable=True),
     )
     op.create_check_constraint(
         "inhabited_localities_latitude_check",
@@ -194,8 +193,8 @@ def upgrade():
         existing_type=sa.Numeric(9, 6),
         postgresql_using="longitude::double precision",
     )
-    op.add_column("store_branches", sa.Column("retailer_name", sa.String(160), nullable=False))
-    op.add_column("store_branches", sa.Column("city", sa.String(120), nullable=False))
+    op.add_column("store_branches", sa.Column("retailer_name", sa.String(160), nullable=True))
+    op.add_column("store_branches", sa.Column("city", sa.String(120), nullable=True))
     op.add_column("store_branches", sa.Column("settlement", sa.String(160), nullable=True))
     op.add_column(
         "store_branches",
