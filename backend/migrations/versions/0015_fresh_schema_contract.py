@@ -46,6 +46,7 @@ def upgrade():
         "products",
         "store_branches",
         "price_observations",
+        "user_submissions",
     ):
         _assert_empty(table)
 
@@ -310,9 +311,11 @@ def upgrade():
         ["valid_until"],
     )
 
-    # User-submission location and bounded text fields. Keep the original
-    # locality_id column as an unmapped legacy-compatible field.
+    # User-submission location and bounded text fields. The fresh-only
+    # locality_id design is retired in favor of the canonical location fields.
     op.execute("ALTER TABLE user_submissions ALTER COLUMN id SET DEFAULT gen_random_uuid()")
+    op.drop_constraint("user_submissions_locality_id_fkey", "user_submissions", type_="foreignkey")
+    op.drop_column("user_submissions", "locality_id")
     op.add_column("user_submissions", sa.Column("location_label", sa.String(180), nullable=True))
     op.add_column("user_submissions", sa.Column("latitude", sa.Float(), nullable=True))
     op.add_column("user_submissions", sa.Column("longitude", sa.Float(), nullable=True))
@@ -399,6 +402,14 @@ def downgrade():
     op.drop_column("user_submissions", "longitude")
     op.drop_column("user_submissions", "latitude")
     op.drop_column("user_submissions", "location_label")
+    op.add_column("user_submissions", sa.Column("locality_id", sa.dialects.postgresql.UUID(as_uuid=True), nullable=True))
+    op.create_foreign_key(
+        "user_submissions_locality_id_fkey",
+        "user_submissions",
+        "inhabited_localities",
+        ["locality_id"],
+        ["id"],
+    )
     op.execute("ALTER TABLE user_submissions ALTER COLUMN id DROP DEFAULT")
 
     op.drop_index("idx_price_observations_validity", table_name="price_observations")
