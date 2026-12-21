@@ -19,12 +19,7 @@ const noRetailers: Retailer[] = [];
 const noCategoryRows: CategoryOfferRow[] = [];
 type Products = { rows: Product[]; cached: boolean };
 type LocalData = {
-  localityId: string;
-  radiusKm?: 5 | 10;
-  stores?: Store[];
-  prices?: Price[];
-  online?: OnlinePrice[];
-  categoryPrices?: CategoryOfferRow[];
+  localityId: string; stores?: Store[]; prices?: Price[]; online?: OnlinePrice[]; categoryPrices?: CategoryOfferRow[];
 };
 
 export function useCatalog(
@@ -32,7 +27,6 @@ export function useCatalog(
   localityId: string | undefined,
   demo: boolean,
   { active = true, includePrices = true }: { active?: boolean; includePrices?: boolean } = {},
-  radiusKm?: 5 | 10,
 ) {
   const [revision, setRevision] = useState(0);
   const [resumeRevision, setResumeRevision] = useState(0);
@@ -47,10 +41,9 @@ export function useCatalog(
   const [chainError, setChainError] = useState(false);
   const manual = useRef<{ category: Category; localityId?: string; revision: number }>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const loadKey = `${category}:${localityId ?? ""}:${radiusKm ?? 0}:${resumeRevision}:${revision}`;
+  const loadKey = `${category}:${localityId ?? ""}:${resumeRevision}:${revision}`;
   const loaded = finished === loadKey;
-  const data = locals[category]?.localityId === localityId &&
-    locals[category]?.radiusKm === radiusKm ? locals[category] : undefined;
+  const data = locals[category]?.localityId === localityId ? locals[category] : undefined;
 
   useEffect(() => {
     let previous = AppState.currentState;
@@ -99,10 +92,9 @@ export function useCatalog(
     function show<K extends "stores" | "prices" | "online" | "categoryPrices">(field: K, rows: LocalData[K]) {
       if (!localityId || signal.aborted) return;
       setLocals(previous => {
-        const current = previous[category]?.localityId === localityId &&
-          previous[category]?.radiusKm === radiusKm ? previous[category] : undefined;
+        const current = previous[category]?.localityId === localityId ? previous[category] : undefined;
         if (current?.[field] === rows) return previous;
-        return { ...previous, [category]: { ...current, localityId, radiusKm, [field]: rows } };
+        return { ...previous, [category]: { ...current, localityId, [field]: rows } };
       });
     }
     const showChains = (rows: Retailer[]) => {
@@ -118,7 +110,7 @@ export function useCatalog(
       : Promise.resolve();
 
     const loadLocal = async (id: string) => {
-      const scope = { category, localityId: id, radiusKm };
+      const scope = { category, localityId: id };
       const fuelPrices = includePrices && category === "fuel";
       const storesRead = storesResource.load(scope, signal, force, rows => show("stores", rows));
       const readPrices = () => pricesResource.load(scope, signal, force, rows => show("prices", rows))
@@ -165,21 +157,19 @@ export function useCatalog(
       setRefreshing(false);
     });
     return () => controller.abort();
-  }, [active, category, localityId, radiusKm, revision, loadKey, includePrices]);
+  }, [active, category, localityId, revision, loadKey, includePrices]);
 
   const warm = active && includePrices && loaded && !refreshing && !error && !storeError && !onlineError;
   useEffect(() => {
     if (!warm) return;
     const controller = new AbortController();
     // Let the selected tab render and settle before fetching other tabs.
-    const timer = setTimeout(
-      () => void warmOtherCatalogs(category, localityId, controller.signal, radiusKm), 700,
-    );
+    const timer = setTimeout(() => void warmOtherCatalogs(category, localityId, controller.signal), 700);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [warm, category, localityId, radiusKm]);
+  }, [warm, category, localityId]);
 
   const stores = useMemo(() => {
     const rows = data?.stores ?? noStores;
