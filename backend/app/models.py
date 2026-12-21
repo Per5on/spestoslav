@@ -49,10 +49,10 @@ class Locality(Base):
     region_code: Mapped[str | None] = mapped_column(String(12))
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
-    type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER")
+    type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER", server_default=text("'OTHER'"))
     municipality: Mapped[str | None] = mapped_column(String(160))
     region: Mapped[str | None] = mapped_column(String(160))
-    on_map: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    on_map: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     __table_args__ = (
         UniqueConstraint("source", "source_id", name="uq_inhabited_locality_source"),
         Index("idx_inhabited_localities_name", func.lower(name)),
