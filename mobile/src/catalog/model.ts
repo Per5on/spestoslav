@@ -67,7 +67,9 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
     const expiry = row.expires_at ?? "9999-12-31T00:00:00Z";
     if (!(Date.parse(expiry) > now)) return [];
     return [{ product_id: row.product_id, retailer_code: "moyat_magazin", price_eur: String(row.price_eur),
-      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH", observed_at: row.observed_at, collected_at: row.collected_at, reference_date: row.collected_at ?? undefined }];
+      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH",
+      ...(row.observed_at ? { observed_at: row.observed_at } : {}),
+      ...(row.collected_at ? { collected_at: row.collected_at, reference_date: row.collected_at } : {}) }];
   });
 }
 
@@ -83,7 +85,9 @@ export function groceryBranchOffers(rows: Price[], stores: Store[], online: Comp
     if (!branch?.retailer_code || branch.retailer_code === "moyat_magazin" ||
         currentOnline.has(JSON.stringify([branch.retailer_code, row.product_id]))) return [];
     return [{ product_id: row.product_id, retailer_code: branch.retailer_code, price_eur: String(row.price_eur),
-      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address, reference_date: row.verified_at }];
+      valid_until: row.expires_at, price_scope: "BRANCH", branch_address: branch.address,
+      ...(row.observed_at ? { observed_at: row.observed_at } : {}),
+      ...(row.collected_at ? { collected_at: row.collected_at, reference_date: row.collected_at } : {}) }];
   });
   return [...moyatMagazinOffers(rows, stores, now), ...local];
 }
@@ -95,7 +99,7 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
   for (const row of offers) {
     const price = Number(row.price_eur);
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || (!(row.observed_at ?? row.reference_date) && !(Date.parse(row.valid_until) > now))) continue;
+        !Number.isFinite(price) || price <= 0 || (!(row.observed_at ?? row.collected_at ?? row.reference_date) && !(Date.parse(row.valid_until) > now))) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
@@ -116,7 +120,7 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
     const previous = products.get(id) ?? Infinity;
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousReference = referenceDates.has(id);
-    const updatedDate = row.observed_at ?? row.reference_date;
+    const updatedDate = row.observed_at ?? row.collected_at ?? row.reference_date;
     const reference = Boolean(updatedDate);
     if (!products.has(id) || (previousReference !== reference ? !reference :
       price < previous || (price === previous && !maximum))) {
