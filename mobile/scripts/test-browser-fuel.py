@@ -105,7 +105,8 @@ async def check_online_and_empty_states(browser, locality):
         await expect(page.get_by_text("1 клон", exact=True)).to_be_visible()
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Дизел", exact=True).click()
-        await expect(page.get_by_text("Обновено на", exact=False).first).to_be_visible()
+        # Bundled fuel references have no collection timestamp; never relabel the source date as refreshed-on.
+    await expect(page.get_by_text("Обновено на", exact=False)).to_have_count(0)
         await expect(page.get_by_role("button", name="KARAI", exact=True)).to_have_count(0)
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Бензин 98+", exact=True).click()
