@@ -412,7 +412,9 @@ function Main({ initialNotice, onErase }: {
                   ? t(catalog.onlineError ? "priceUnavailable" : "noPrice")
                   : `${t("from")} ${price.toFixed(2)} €`}
               </Text>
-              {!!referenceDate && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(referenceDate)}</Text>}
+              {indicativePrices.stalePrices.has(p.id)
+                ? <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("lastKnownPrice")}{referenceDate ? ` · ${formatDate(referenceDate)}` : ""}</Text>
+                : !!referenceDate && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(referenceDate)}</Text>}
               {price !== null && indicativePrices.promotionalMaxima.has(p.id) &&
                 <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
             </View>
@@ -457,7 +459,9 @@ function Main({ initialNotice, onErase }: {
               <Text style={s.productName}>{chain.name}</Text>
               <Text style={s.meta}>{t("chainOverview")}</Text>
               {estimate && <Text style={s.price}>{Number(estimate.price_eur).toFixed(2)} €/L</Text>}
-              {!!estimate?.reference_date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(estimate.reference_date)}</Text>}
+              {estimate?.is_stale
+                ? <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("lastKnownPrice")}{estimate.reference_date ? ` · ${formatDate(estimate.reference_date)}` : ""}</Text>
+                : !!estimate?.reference_date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(estimate.reference_date)}</Text>}
             </View>
           </View>
         );
@@ -474,9 +478,9 @@ function Main({ initialNotice, onErase }: {
               <>
                 <Text style={s.price}>{Number(row.estimate.price_eur).toFixed(2)} €/L</Text>
                 <Text style={s.meta}>{row.branchCount} {t(label)}</Text>
-                {!!row.estimate.reference_date && (
-                  <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(row.estimate.reference_date)}</Text>
-                )}
+                {row.estimate.is_stale
+                  ? <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("lastKnownPrice")}{row.estimate.reference_date ? ` · ${formatDate(row.estimate.reference_date)}` : ""}</Text>
+                  : !!row.estimate.reference_date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(row.estimate.reference_date)}</Text>}
               </>
             )}
             {row.stations.map(({ store, price, collected_at }) => {
@@ -660,7 +664,9 @@ function Main({ initialNotice, onErase }: {
                 <View style={s.store}>
                   <View style={{ flex: 1, gap: 5 }}>
                     <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    {!!fuelReference.date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(fuelReference.date)}</Text>}
+                    {fuelReference.is_stale
+                      ? <Text style={s.meta}>{t("lastKnownPrice")}</Text>
+                      : !!fuelReference.date && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(fuelReference.date)}</Text>}
                   </View>
                 </View>
               )}
