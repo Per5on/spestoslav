@@ -84,8 +84,9 @@ The source-ranking and stale-display pass is now implemented in mobile:
 - Current offers beat stale offers. Exact branch/national offers outrank
   category-level estimates when freshness is comparable. Collection dates do
   not, by themselves, make an exact price "indicative".
-- Expired national retailer and fuel reference offers are retained for at most
-  seven days as **last known**; older values are dropped from active display.
+- Expired national retailer offers are retained for at most seven days; fuel
+  references are retained for at most 14 days as **last known**. Older values
+  are dropped from active display.
 - Category snapshots are current for seven days, retained as stale for up to
   30 days from source `observed_on`, then removed from active display.
 - Expired branch station prices are hidden; the history record remains.
