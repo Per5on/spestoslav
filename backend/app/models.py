@@ -13,7 +13,6 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     String,
-    Text,
     Time,
     UniqueConstraint,
     text,
