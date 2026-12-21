@@ -26,11 +26,11 @@ def test_automated_price_collection_and_publication_are_disabled():
         assert workflow["jobs"][job_name]["if"] == "false"
 
 
-def test_receipt_worker_remains_scheduled_but_fuelo_collection_is_disabled():
+def test_receipt_worker_remains_scheduled_without_fuelo_collection():
     workflow = load_workflow("backend-workers.yml")
     assert workflow["on"]["schedule"] == [{"cron": "*/15 * * * *"}]
     assert workflow["jobs"]["receipt-ocr"]["if"] != "false"
-    assert workflow["jobs"]["fuelo"]["if"] == "false"
+    assert "fuelo" not in workflow["jobs"]
 
 
 def test_manual_price_import_covers_all_three_categories():
