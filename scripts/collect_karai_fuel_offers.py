@@ -11,6 +11,8 @@ import httpx
 API = "https://karai.bg/api/fuel-prices"
 ATTRIBUTION = "https://karai.bg/fuel-prices/indeks"
 RETAILERS = frozenset(("eko", "lukoil", "omv", "petrol", "rompetrol", "shell"))
+# The current catalogue supports these three per-litre grades. KARAI methane is EUR/kg;
+# do not map it until the app has an explicit kg-based product and unit handling.
 FUELS = {"a95": "petrol", "diesel": "diesel", "lpg": "lpg"}
 
 
@@ -72,8 +74,8 @@ JOIN catalog_retailers r ON r.code=o.retailer AND r.active AND r.category_code=p
 WHERE o.observed <= current_timestamp AND current_timestamp < o.expires
 ), inserted AS (
   INSERT INTO national_offers
-    (id,product_id,retailer_code,price_eur,source_reference,observed_at,verified_at,verified_by,valid_until)
-  SELECT id,product_id,code,price,source,observed,now(),publisher,expires
+    (id,product_id,retailer_code,price_eur,source_reference,observed_at,collected_at,verified_at,verified_by,valid_until)
+  SELECT id,product_id,code,price,source,observed,now(),now(),publisher,expires
   FROM matched ON CONFLICT (id) DO NOTHING RETURNING product_id, retailer_code, price_eur
 ) """
     return statement + (
