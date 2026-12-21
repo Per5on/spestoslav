@@ -832,8 +832,8 @@ def test_national_offer_missing_dates_are_not_ranked_by_review_time():
     with fixtures.TestingSessionLocal.begin() as db:
         product = db.scalar(select(Product))
         retailer = db.scalar(select(Retailer))
-        older_id = __import__("uuid").UUID("00000000-0000-4000-8000-000000000001")
-        newer_id = __import__("uuid").UUID("00000000-0000-4000-8000-000000000002")
+        older_id = __import__("uuid").uuid4()
+        newer_id = __import__("uuid").uuid4()
         db.add_all([
             NationalOffer(
                 id=older_id, product_id=product.id, retailer_code=retailer.code,
