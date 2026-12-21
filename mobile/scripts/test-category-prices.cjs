@@ -38,7 +38,8 @@ const rows = flattenCategoryPrices(response);
 assert.equal(rows.length, 6);
 assert.deepEqual(flattenCategoryPrices({}), []);
 assert.deepEqual(flattenCategoryPrices(undefined), []);
-const offers = categoryOffers(rows, products);
+const categoryNow = Date.parse("2026-12-05T00:00:00Z");
+const offers = categoryOffers(rows, products, categoryNow);
 const forProduct = id => offers.filter(offer => offer.product_id === id)
   .map(offer => [offer.retailer_code, offer.price_eur]).sort();
 assert.deepEqual(forProduct("b125"), [["billa", "1.2900"], ["kaufland", "1.4900"], ["lidl", "1.1000"]]);
@@ -50,31 +51,35 @@ assert.deepEqual(forProduct("router"), []);
 assert(offers.every(offer => offer.price_scope === "CATEGORY_LOWEST" && offer.reference_date === "2026-12-02T10:00:00Z"));
 assert(!offers.some(offer => ["bad", "undated"].includes(offer.retailer_code)));
 
-// 2. Reference offers never expire, and an exact offer of the same chain always wins over them.
+// 2. Category snapshots age into stale references; newer exact offers win within a retailer.
 const exact = { product_id: "b125", retailer_code: "billa", price_eur: "1.7000",
-  valid_until: new Date(Date.now() + 3600000).toISOString(), price_scope: "BRANCH" };
-const index = model.indexIndicativePrices([...offers, exact], undefined, Date.now());
-const reversed = model.indexIndicativePrices([exact, ...offers], undefined, Date.now());
+  observed_at: "2026-12-04T00:00:00Z", collected_at: "2026-12-04T01:00:00Z",
+  valid_until: "2026-12-06T00:00:00Z", price_scope: "BRANCH" };
+const index = model.indexIndicativePrices([...offers, exact], undefined, categoryNow);
+const reversed = model.indexIndicativePrices([exact, ...offers], undefined, categoryNow);
 assert.equal(reversed.chains.get("billa").get("b125").price_eur, "1.7000");
 assert.equal(index.chains.get("billa").get("b125").price_eur, "1.7000");
 assert.equal(index.chains.get("lidl").get("b125").reference_date, "2026-12-02T10:00:00Z");
 assert.equal(index.referenceDates.get("b250"), "2026-12-02T10:00:00Z");
-assert.equal(model.indexIndicativePrices(offers, undefined, Date.now() + 400 * 24 * 3600 * 1000).products.get("b125"), 1.1);
+const staleOffers = categoryOffers(rows, products, Date.parse("2026-12-20T00:00:00Z"));
+assert(staleOffers.every(offer => offer.is_stale));
+assert(model.indexIndicativePrices(staleOffers, undefined, Date.parse("2026-12-20T00:00:00Z")).stalePrices.has("b125"));
+assert.equal(categoryOffers(rows, products, Date.parse("2027-01-05T00:00:00Z")).length, 0);
 
 // 3. Comparison: one row per chain per category, a fold for several variants, no unit price, never "lowest".
 const stores = [{ retailer_code: "billa", retailer_name: "Billa" }, { retailer_code: "lidl", retailer_name: "Lidl" },
   { retailer_code: "kaufland", retailer_name: "Kaufland" }];
-const result = comparison.comparePublishedProducts([products[0]], products, offers, stores, Date.now());
+const result = comparison.comparePublishedProducts([products[0]], products, offers, stores, categoryNow);
 const butter = result.groups.find(group => group.title === "Краве масло");
 assert.equal(butter.rows.length, 3);
 assert.deepEqual(butter.rows.map(row => row.retailerCode), ["lidl", "billa", "kaufland"]);
 assert(butter.rows.every(row => row.categoryLabel === butterLabel && row.basis === "package" &&
   row.lowest === false && row.referenceDate === "2026-12-02T10:00:00Z" && row.price === row.unitPrice));
 assert.deepEqual(butter.rows[0].variants.map(variant => variant.id), ["b250", "b125"]); // sorted by name
-const single = comparison.comparePublishedProducts([products[2]], products, offers, stores, Date.now());
+const single = comparison.comparePublishedProducts([products[2]], products, offers, stores, categoryNow);
 assert.equal(single.groups[0].rows.length, 1);
 assert.equal(single.groups[0].rows[0].variants.length, 1);
-const withExact = comparison.comparePublishedProducts([products[0]], products, [...offers, exact], stores, Date.now());
+const withExact = comparison.comparePublishedProducts([products[0]], products, [...offers, exact], stores, categoryNow);
 const mixed = withExact.groups.find(group => group.title === "Краве масло").rows;
 const billaRows = mixed.filter(row => row.retailerCode === "billa");
 // Billa has an exact price for the 125 g butter only; the category price still covers the other variant.
@@ -87,7 +92,7 @@ assert.deepEqual(billaCategory.variants.map(variant => variant.id), ["b250"]);
 assert.equal(mixed.filter(row => row.categoryLabel).length, 3);
 console.log("Category price checks passed: dated reference offers, exact prices win, one row per chain and category.");
 
-// 4. The latest downloaded prices stay available, even when old, and survive a failed refresh.
+// 4. The latest downloaded snapshot is cached; catalogue display applies its own freshness window.
 const saved = new Map();
 const storageModule = { default: {
   getItem: async key => saved.get(key) ?? null, setItem: async (key, value) => saved.set(key, value),
