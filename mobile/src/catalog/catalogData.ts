@@ -12,8 +12,8 @@ export type Category = typeof categories[number];
 const prefix = "spestovnik-local-catalog-v1:" + API_BASE_URL + ":";
 const freshFor = 10 * 60 * 1000;
 const day = 24 * 60 * 60 * 1000;
-type Scope = { category: Category; localityId: string; radiusKm?: 5 | 10 };
-type Snapshot<T> = { localityId: string; radiusKm?: 5 | 10; savedAt: number; rows: T[]; checkedAt?: number };
+type Scope = { category: Category; localityId: string };
+type Snapshot<T> = { localityId: string; savedAt: number; rows: T[]; checkedAt?: number };
 
 async function allPages<T>(path: string, signal: AbortSignal, pageSize = 500): Promise<T[]> {
   const result: T[] = [];
@@ -40,12 +40,7 @@ function catalogResource<T>(
     async clear() {
       generation += 1;
       latest.clear();
-      const keys = categories.flatMap(category => [
-        prefix + slot + ":" + category,
-        prefix + slot + ":" + category + ":radius-5",
-        prefix + slot + ":" + category + ":radius-10",
-      ]);
-      await AsyncStorage.multiRemove(keys);
+      await AsyncStorage.multiRemove(categories.map(category => prefix + slot + ":" + category));
     },
     async load(
       scope: Scope,
@@ -53,7 +48,7 @@ function catalogResource<T>(
       force = false,
       onCached: (rows: T[]) => void = () => {},
     ): Promise<T[]> {
-      const key = prefix + slot + ":" + scope.category + (scope.radiusKm ? ":radius-" + scope.radiusKm : "");
+      const key = prefix + slot + ":" + scope.category;
       const scheduled = slot === "online" && scope.category !== "fuel";
       const startedIn = generation;
       let saved: Snapshot<T> | null = null;
@@ -62,7 +57,7 @@ function catalogResource<T>(
         if (raw) {
           const candidate: Snapshot<T> = JSON.parse(raw);
           const now = Date.now();
-          if (candidate?.localityId === scope.localityId && candidate?.radiusKm === scope.radiusKm &&
+          if (candidate?.localityId === scope.localityId &&
               Number.isFinite(candidate.savedAt) && candidate.savedAt <= now &&
               now - candidate.savedAt < maxAge && Array.isArray(candidate.rows)) {
             const rows = prepare(candidate.rows, candidate.savedAt, now, scope);
@@ -97,12 +92,7 @@ function catalogResource<T>(
           if (controller.signal.aborted) throw new Error("Catalogue refresh timed out");
           const savedAt = Date.now();
           const prepared = prepare(rows, savedAt, savedAt, scope);
-          const snapshot: Snapshot<T> = {
-            localityId: scope.localityId,
-            ...(scope.radiusKm ? { radiusKm: scope.radiusKm } : {}),
-            savedAt,
-            rows: prepared,
-          };
+          const snapshot: Snapshot<T> = { localityId: scope.localityId, savedAt, rows: prepared };
           if (previous && retainMissing) snapshot.rows = retainMissing(
             prepared, prepare(previous.rows, previous.savedAt, savedAt, scope), scope);
           if (scheduled && !prepared.length && previous?.rows.length) {
@@ -135,11 +125,11 @@ function catalogResource<T>(
   };
 }
 
-function localPath(path: string, { category, localityId, radiusKm }: Scope) {
+function localPath(path: string, { category, localityId }: Scope) {
   const locality = localityId ? `locality_id=${encodeURIComponent(localityId)}&` : "";
-  const radius = radiusKm ? `radius_km=${radiusKm}&` : "";
-  return `/api/v1/${path}?${locality}${radius}category_code=${category}`;
+  return `/api/v1/${path}?${locality}category_code=${category}`;
 }
+
 type FuelSnapshot = {
   schema_version: number;
   locality_id: string;
@@ -154,10 +144,7 @@ let fuelSnapshotUnavailableUntil = 0;
 async function fuelSnapshotField<K extends "products" | "stores" | "prices" | "online">(
   field: K, scope: Scope, signal: AbortSignal,
 ): Promise<FuelSnapshot[K] | undefined> {
-  if (
-    scope.category !== "fuel" || !scope.localityId || scope.radiusKm ||
-    Date.now() < fuelSnapshotUnavailableUntil
-  ) return;
+  if (scope.category !== "fuel" || !scope.localityId || Date.now() < fuelSnapshotUnavailableUntil) return;
   const localityId = scope.localityId;
   let request = fuelRequests.get(localityId);
   if (!request) {
@@ -264,10 +251,10 @@ export const fuelChainsResource = catalogResource<Retailer>("retailers", async (
   typeof row.code === "string" && typeof row.name === "string"), 7 * day);
 
 async function refreshCategory(
-  category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean, radiusKm?: 5 | 10,
+  category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean,
 ) {
   const products = loadCatalogProducts({ category, localityId }, signal, force, () => {});
-  const scope = { category, localityId: localityId ?? "", radiusKm };
+  const scope = { category, localityId: localityId ?? "" };
   const reads: Promise<unknown>[] = [products];
   if (category !== "fuel") {
     reads.push(onlineResource.load({ category, localityId: "" }, signal));
@@ -290,10 +277,10 @@ export async function syncCatalogs(localityId: string | undefined, signal: Abort
   return outcomes.every(Boolean);
 }
 
-export async function warmOtherCatalogs(category: Category, localityId: string | undefined, signal: AbortSignal, radiusKm?: 5 | 10) {
+export async function warmOtherCatalogs(category: Category, localityId: string | undefined, signal: AbortSignal) {
   for (const next of ["fuel", "groceries", "technology"] as const) {
     if (signal.aborted) return;
-    if (next !== category && (next !== "fuel" || localityId)) await refreshCategory(next, localityId, signal, false, radiusKm);
+    if (next !== category && (next !== "fuel" || localityId)) await refreshCategory(next, localityId, signal, false);
   }
 }
 
