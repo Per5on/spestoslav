@@ -352,7 +352,7 @@ def stores_for_locality(
         .where(Retailer.category_code == category_code if category_code else True)
     )
     if radius_km is not None:
-        statement = statement.where(*locality_radius_filter(db, locality_id, radius_km))
+        statement = statement.where(locality_radius_filter(db, locality_id, radius_km))
     rows = db.execute(
         statement.order_by(Retailer.name, StoreBranch.address, StoreBranch.id)
         .offset(offset)
@@ -532,7 +532,7 @@ def current_prices(
     if locality_id and radius_km is None:
         stmt = stmt.where(StoreBranch.locality_id == locality_id)
     if radius_km is not None:
-        stmt = stmt.where(*locality_radius_filter(db, locality_id, radius_km))
+        stmt = stmt.where(locality_radius_filter(db, locality_id, radius_km))
     if category_code:
         stmt = stmt.where(Product.category_code == category_code)
     now = datetime.now(timezone.utc)
