@@ -208,7 +208,10 @@ class CurrentPriceResponse(BaseModel):
     branch_id: str
     price_eur: float
     source: str
+    observed_at: datetime | None = None
+    collected_at: datetime | None = None
     verified_at: datetime
+    valid_until: datetime | None = None
     expires_at: datetime | None = None
 
 
@@ -528,7 +531,14 @@ def current_prices(
             CurrentPrice.verified_at <= now,
             or_(CurrentPrice.expires_at.is_(None), CurrentPrice.expires_at > now),
         )
-        .order_by(CurrentPrice.verified_at.desc(), CurrentPrice.id)
+        .order_by(
+            func.coalesce(
+                CurrentPrice.observed_at,
+                CurrentPrice.collected_at,
+                CurrentPrice.verified_at,
+            ).desc(),
+            CurrentPrice.id,
+        )
         .offset(offset)
         .limit(limit)
     ).all()
@@ -539,7 +549,10 @@ def current_prices(
             branch_id=str(row.branch_id),
             price_eur=float(row.price_eur),
             source=row.source,
+            observed_at=row.observed_at,
+            collected_at=row.collected_at,
             verified_at=row.verified_at,
+            valid_until=row.expires_at,
             expires_at=row.expires_at,
         )
         for row in rows
