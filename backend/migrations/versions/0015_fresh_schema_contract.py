@@ -372,9 +372,154 @@ def upgrade():
 
 
 def downgrade():
-    # This is a one-way convergence revision for a fresh database. Dropping
-    # denormalized fields or timestamp provenance would discard application data.
-    raise RuntimeError(
-        "0015_fresh_schema_contract is intentionally irreversible; restore a "
-        "pre-migration database snapshot instead of downgrading."
+    # Test/rollback downgrade is permitted only while the fresh schema remains
+    # empty. Never discard application rows to reverse this convergence step.
+    for table in (
+        "inhabited_localities",
+        "products",
+        "store_branches",
+        "price_observations",
+        "user_submissions",
+    ):
+        _assert_empty(table)
+
+    op.drop_index("idx_user_submissions_status_created", table_name="user_submissions")
+    for name in (
+        "user_submissions_submission_type_check",
+        "user_submissions_status_check",
+        "user_submissions_longitude_check",
+        "user_submissions_latitude_check",
+        "user_submissions_content_check",
+        "user_submissions_check",
+    ):
+        op.drop_constraint(name, "user_submissions", type_="check")
+    op.alter_column("user_submissions", "status", type_=sa.String(20), existing_type=sa.String(16))
+    op.alter_column("user_submissions", "submission_type", type_=sa.String(40), existing_type=sa.String(24))
+    op.alter_column("user_submissions", "content", type_=sa.Text(), existing_type=sa.String(4000))
+    op.drop_column("user_submissions", "longitude")
+    op.drop_column("user_submissions", "latitude")
+    op.drop_column("user_submissions", "location_label")
+    op.execute("ALTER TABLE user_submissions ALTER COLUMN id DROP DEFAULT")
+
+    op.drop_index("idx_price_observations_validity", table_name="price_observations")
+    for name in (
+        "price_observations_check",
+        "price_observations_currency_check",
+        "price_observations_regular_price_eur_check",
+    ):
+        op.drop_constraint(name, "price_observations", type_="check")
+    op.execute(
+        "ALTER TABLE price_observations RENAME CONSTRAINT "
+        "price_observations_price_eur_check TO ck_price_positive"
     )
+    op.drop_column("price_observations", "price_note")
+    op.drop_column("price_observations", "created_at")
+    op.drop_column("price_observations", "currency")
+    op.alter_column("price_observations", "source", type_=sa.String(80), existing_type=sa.String(40))
+    op.execute("ALTER TABLE price_observations ALTER COLUMN id DROP DEFAULT")
+
+    op.drop_index("ix_receipt_items_scan", table_name="receipt_items")
+    op.drop_index("ix_receipt_scans_status_created", table_name="receipt_scans")
+    op.drop_index("ix_promotions_product", table_name="promotions")
+    op.drop_index("ix_promotions_branch_dates", table_name="promotions")
+    op.execute(
+        "ALTER TABLE promotions RENAME CONSTRAINT "
+        "promotions_regular_price_eur_check TO ck_promotion_regular_price_positive"
+    )
+    op.execute(
+        "ALTER TABLE promotions RENAME CONSTRAINT "
+        "promotions_promotional_price_eur_check TO ck_promotion_price_positive"
+    )
+    op.execute(
+        "ALTER TABLE price_cache RENAME CONSTRAINT "
+        "price_cache_status_check TO ck_price_cache_status"
+    )
+    op.execute(
+        "ALTER TABLE price_cache RENAME CONSTRAINT "
+        "price_cache_submitted_price_eur_check TO ck_price_cache_positive"
+    )
+    op.execute(
+        "ALTER TABLE current_prices RENAME CONSTRAINT "
+        "current_prices_price_eur_check TO ck_current_price_positive"
+    )
+    op.drop_index("ix_current_prices_product", table_name="current_prices")
+    op.drop_index("ix_current_prices_branch", table_name="current_prices")
+    op.drop_index("ix_product_barcodes_product", table_name="product_barcodes")
+
+    op.drop_index("uq_store_branches_source_id", table_name="store_branches")
+    op.drop_index("idx_store_branches_active", table_name="store_branches")
+    op.drop_index("idx_store_branches_retailer", table_name="store_branches")
+    op.drop_index("idx_store_branches_settlement_active", table_name="store_branches")
+    op.drop_index("idx_store_branches_city_active", table_name="store_branches")
+    op.drop_index("ix_store_branches_locality_active", table_name="store_branches")
+    for name in (
+        "store_branches_locality_type_check",
+        "store_branches_longitude_check",
+        "store_branches_latitude_check",
+    ):
+        op.drop_constraint(name, "store_branches", type_="check")
+    for name in (
+        "last_seen_at",
+        "updated_at",
+        "created_at",
+        "region",
+        "municipality",
+        "locality_type",
+        "settlement",
+        "city",
+        "retailer_name",
+    ):
+        op.drop_column("store_branches", name)
+    op.alter_column(
+        "store_branches",
+        "longitude",
+        type_=sa.Numeric(9, 6),
+        existing_type=sa.Float(),
+        postgresql_using="longitude::numeric(9,6)",
+    )
+    op.alter_column(
+        "store_branches",
+        "latitude",
+        type_=sa.Numeric(9, 6),
+        existing_type=sa.Float(),
+        postgresql_using="latitude::numeric(9,6)",
+    )
+    op.alter_column("store_branches", "locality_id", nullable=False)
+    op.execute("ALTER TABLE store_branches ALTER COLUMN id DROP DEFAULT")
+
+    op.drop_index("idx_products_normalized_name", table_name="products")
+    op.drop_index("idx_products_category_name", table_name="products")
+    op.drop_index("uq_products_barcode", table_name="products")
+    op.create_index("ix_products_barcode", "products", ["barcode"])
+    op.drop_constraint("products_package_quantity_check", "products", type_="check")
+    op.alter_column("products", "normalized_name", type_=sa.String(400), existing_type=sa.String(320))
+    op.alter_column("products", "variant", type_=sa.String(200), existing_type=sa.String(240))
+    op.alter_column("products", "name", type_=sa.String(300), existing_type=sa.String(240))
+    op.drop_column("products", "updated_at")
+    op.drop_column("products", "created_at")
+    op.execute("ALTER TABLE products ALTER COLUMN id DROP DEFAULT")
+
+    op.drop_index("idx_inhabited_localities_on_map", table_name="inhabited_localities")
+    op.drop_index("idx_inhabited_localities_type", table_name="inhabited_localities")
+    op.drop_index("ix_localities_name_latin", table_name="inhabited_localities")
+    op.drop_index("idx_inhabited_localities_name_bg", table_name="inhabited_localities")
+    op.drop_index("idx_inhabited_localities_name", table_name="inhabited_localities")
+    op.create_index(
+        "ix_localities_name_lower",
+        "inhabited_localities",
+        [sa.text("lower(name)")],
+    )
+    for name in (
+        "inhabited_localities_type_check",
+        "inhabited_localities_longitude_check",
+        "inhabited_localities_latitude_check",
+    ):
+        op.drop_constraint(name, "inhabited_localities", type_="check")
+    op.drop_column("inhabited_localities", "longitude")
+    op.drop_column("inhabited_localities", "latitude")
+    op.execute("ALTER TABLE inhabited_localities ALTER COLUMN id DROP DEFAULT")
+
+    op.drop_index("idx_catalog_retailers_category", table_name="catalog_retailers")
+    op.execute("ALTER TABLE product_categories ALTER COLUMN description_bg SET DEFAULT ''")
+    op.execute("ALTER TABLE product_categories ALTER COLUMN description_en SET DEFAULT ''")
+    op.execute("ALTER TABLE product_categories ALTER COLUMN sort_order SET DEFAULT 0")
