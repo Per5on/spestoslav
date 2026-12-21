@@ -578,8 +578,8 @@ def fuel_snapshot(locality_id: UUID, db: Session = Depends(get_db)):
         "schema_version": 1,
         "locality_id": str(locality_id),
         "products": collect(browse_products, 100, q=""),
-        "stores": collect(stores_for_locality, 500, locality_id=locality_id),
-        "prices": collect(current_prices, 500, locality_id=locality_id),
+        "stores": collect(stores_for_locality, 500, locality_id=locality_id, radius_km=None),
+        "prices": collect(current_prices, 500, locality_id=locality_id, radius_km=None),
         "online": collect(national_offers, 100, locality_id=locality_id),
     }
 
