@@ -214,13 +214,14 @@ export function groupFuelResults(
   productId: string | undefined,
   branchPrices: ReadonlyMap<string, ReadonlyMap<string, number>>,
   chainPrices: ReadonlyMap<string, ReadonlyMap<string, ComparableOffer>>,
+  branchDates: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map(),
 ) {
   type FuelResult = {
     key: string;
     name: string;
     estimate?: ComparableOffer;
     branchCount: number;
-    stations: { store: Store; price: number | undefined }[];
+    stations: { store: Store; price: number | undefined; collected_at?: string }[];
   };
   const results = new Map<string, FuelResult>();
   for (const store of stores) {
@@ -235,7 +236,7 @@ export function groupFuelResults(
     if (estimate && (price === undefined || price.toFixed(2) === Number(estimate.price_eur).toFixed(2))) {
       result.branchCount += 1;
     } else {
-      result.stations.push({ store, price });
+      result.stations.push({ store, price, collected_at: productId ? branchDates.get(store.id)?.get(productId) : undefined });
     }
     results.set(key, result);
   }
@@ -298,6 +299,7 @@ export function indexLowestPrices(prices: Price[], stores: Store[], now = Date.n
   const ids = new Set(stores.map(store => store.id));
   const products = new Map<string, number>();
   const branches = new Map<string, Map<string, number>>();
+  const branchDates = new Map<string, Map<string, string>>();
   for (const row of prices) {
     const price = Number(row.price_eur);
     if (!ids.has(row.branch_id) || !Number.isFinite(price) || price <= 0 ||
@@ -306,8 +308,15 @@ export function indexLowestPrices(prices: Price[], stores: Store[], now = Date.n
     const branch = branches.get(row.branch_id) ?? new Map<string, number>();
     branch.set(row.product_id, Math.min(price, branch.get(row.product_id) ?? Infinity));
     branches.set(row.branch_id, branch);
+    if (row.collected_at) {
+      const dates = branchDates.get(row.branch_id) ?? new Map<string, string>();
+      const previous = dates.get(row.product_id);
+      if (!previous || Date.parse(row.collected_at) > Date.parse(previous))
+        dates.set(row.product_id, row.collected_at);
+      branchDates.set(row.branch_id, dates);
+    }
   }
-  return { products, branches };
+  return { products, branches, branchDates };
 }
 
 export function prioritizePricedProducts(
