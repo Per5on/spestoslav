@@ -15,11 +15,13 @@ This document records the agreed decisions and is the implementation checklist. 
 - Retain generic HTTP dependencies only where other application features require them.
 
 ### KARAI
-- KARAI may be integrated through its public HTTPS JSON price API, subject to its published terms and rate limits.
-- Attribute KARAI with a visible link to `https://karai.bg`.
-- Preserve source units: petrol/diesel/LPG in EUR per litre; methane in EUR per kilogram. A `null` price means unavailable, never zero.
-- Store retrieval/collection time separately from any source-reported observation time. Do not scrape KARAI web pages.
-- Do not assume broader redistribution rights beyond attributed in-app display.
+- Use the public HTTPS JSON endpoint `https://karai.bg/api/fuel-prices`; it is available without an API key.
+- KARAI's published Fuel Index methodology states that its data may be quoted and republished under CC BY 4.0 with attribution and a link. Credit **KARAI Fuel Index** and link to `https://karai.bg/fuel-prices/indeks`.
+- Preserve source units: A95/diesel/LPG in EUR per litre; methane in EUR per kilogram. A `null` price means unavailable, never zero.
+- The current Спестовник fuel catalogue supports five grades and has no methane/kg product, so the collector deliberately does not map methane into a per-litre grade. Add it only with explicit product and unit support.
+- Preserve KARAI's `fetchedAt` as source observation time; record our own retrieval/publication time separately as `collected_at`. Expire the daily source observation after 24 hours.
+- Validate the response as live, timezone-aware, same-day data; issue one API request per collector run. Do not scrape KARAI pages.
+- Automated publication workflows remain disabled; this API path is not on a recurring schedule.
 
 ### Broshura and retailer sources
 - Broshura brochures are inspected manually page by page. Capture prices from every page, even though the app's brochure preview may show only page one.
