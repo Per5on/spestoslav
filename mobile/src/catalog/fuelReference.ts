@@ -11,7 +11,7 @@ export const fuelIds = {
 type Grade = keyof typeof fuelIds;
 export const fuelOfferKey = (row: OnlinePrice) => JSON.stringify([row.retailer_code, row.product_id]);
 
-const STALE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const STALE_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function countryFuelReference(grade: Grade, now = Date.now()) {
   const price = (reference.country as Partial<Record<Grade, number>>)[grade];
