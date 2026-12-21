@@ -97,7 +97,7 @@ const fuelStationPrices = indexLowestPrices([
   { branch_id: "different", product_id: "p1", price_eur: 2.89, collected_at: "2026-11-23T09:10:00Z" },
   { branch_id: "fallback", product_id: "p1", price_eur: 2.50, expires_at: "2026-11-22T12:00:00Z" },
 ], fuelStores, refreshTime);
-const fuelResults = groupFuelResults(fuelStores, "p1", fuelStationPrices.branches, fuelOffers.chains);
+const fuelResults = groupFuelResults(fuelStores, "p1", fuelStationPrices.branches, fuelOffers.chains, fuelStationPrices.branchDates);
 assert.deepEqual(fuelResults.map(row => [row.name, row.branchCount, row.stations.map(({store, price}) => [store.address, price])]), [
   ["Local", 2, [["Different street", 2.89]]],
   ["Second", 1, []],
