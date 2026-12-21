@@ -576,7 +576,7 @@ def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
         params={"product_id": str(product_id), "retailer_code": retailer_code},
     ).json()
     assert len(rows) == 1
-    assert rows[0]["price_eur"] == "1.40"
+    assert rows[0]["price_eur"] == "1.4000"
 
 
 def test_national_offer_accepts_the_retailers_official_separate_online_shop():
