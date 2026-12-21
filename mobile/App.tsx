@@ -335,7 +335,7 @@ function Main({ initialNotice, onErase }: {
     [catalogue.offers, catalog.stores, category, priceRevision],
   );
   const fuelResults = useMemo(() => category === "fuel"
-    ? groupFuelResults(catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains)
+    ? groupFuelResults(catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains, priceIndex.branchDates)
     : [], [category, catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains]);
   const fuelBranchLabel = useMemo(
     () => typeof Intl.PluralRules === "function" ? new Intl.PluralRules(language) : undefined,
@@ -479,7 +479,7 @@ function Main({ initialNotice, onErase }: {
                 )}
               </>
             )}
-            {row.stations.map(({ store, price }) => {
+            {row.stations.map(({ store, price, collected_at }) => {
               const logo = fuelStationLogo(`${store.retailer_name} ${store.retailer_code ?? ""}`);
               return (
                 <View key={store.id} style={{ gap: 4 }}>
@@ -489,6 +489,7 @@ function Main({ initialNotice, onErase }: {
                       uri={logo} size={36} />
                     {price !== undefined && <Text style={s.price}>{price.toFixed(2)} €/L</Text>}
                   </View>
+                  {!!collected_at && <Text numberOfLines={1} ellipsizeMode="tail" style={s.meta}>{t("fuelReference")} {formatDate(collected_at)}</Text>}
                 </View>
               );
             })}
