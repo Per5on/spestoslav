@@ -136,9 +136,10 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
   const chains = new Map<string, Map<string, ComparableOffer>>();
   for (const row of offers) {
     const price = Number(row.price_eur);
-    const expired = Date.parse(row.valid_until) <= now;
+    const expiry = Date.parse(row.valid_until);
+    const expired = expiry <= now;
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || (expired && !row.is_stale)) continue;
+        !Number.isFinite(price) || price <= 0 || !Number.isFinite(expiry) || (expired && !row.is_stale)) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
     if (!previous || preferWithinRetailer(row, previous)) chain.set(row.product_id, row);
