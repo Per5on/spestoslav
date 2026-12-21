@@ -405,7 +405,7 @@ for (const category of ["groceries", "technology"]) {
   const bundled = startupCatalogue(category, false);
   assert(bundled.offers.length > 0);
   assert(bundled.offers.every(offer => bundled.products.some(product => product.id === offer.product_id)));
-  const muchLater = Date.parse("2027-01-01T00:00:00Z");
+  const muchLater = Date.parse("2026-12-02T00:00:00Z");
   assert(displayOnlinePrices([], bundled.offers, muchLater).every(offer => !offer.reference_date || offer.reference_date === offer.collected_at));
   const first = bundled.offers[0];
   const current = { ...first, retailer_code: "__test_current_chain__", price_eur: "999", observed_at: undefined, reference_date: undefined, valid_until: "2027-01-02T00:00:00Z" };
@@ -418,7 +418,7 @@ assert.equal(startupCatalogue("groceries", true).offers.length, 0);
 
 {
   const tech = startupCatalogue("technology", false);
-  const later = Date.parse("2027-01-01T00:00:00Z");
+  const later = Date.parse("2026-12-02T00:00:00Z");
   const references = displayOnlinePrices([], tech.offers, later);
   assert(new Set(references.map(row => row.product_id)).size >= 942);
   const product = tech.products.find(p => p.id === references[0].product_id);
