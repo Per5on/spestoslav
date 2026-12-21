@@ -208,10 +208,11 @@ export function comparePublishedBasket(basket: BasketItem[], offers: ComparableO
         return { product_id: product.id, quantity, unit_price_eur: null, subtotal_eur: null };
       }
       priced = true;
-      if (offer.is_stale || offer.price_scope === "CATEGORY_LOWEST" || offer.price_scope === "PROMOTIONAL_MAXIMUM" ||
-          offer.reference_date || product.id.startsWith("grocery-choice:")) indicative = true;
+      const offerIndicative = Boolean(offer.is_stale) || offer.price_scope === "CATEGORY_LOWEST" ||
+        offer.price_scope === "PROMOTIONAL_MAXIMUM" || product.id.startsWith("grocery-choice:");
+      if (offerIndicative) indicative = true;
       if (offer.branch_address) addresses.add(offer.branch_address);
-      if (offer.reference_date && (!oldest_reference || offer.reference_date < oldest_reference)) {
+      if (offerIndicative && offer.reference_date && (!oldest_reference || offer.reference_date < oldest_reference)) {
         oldest_reference = offer.reference_date;
       }
       const amount = BigInt(match[1]) * scale + BigInt((match[2] ?? "").padEnd(4, "0"));
