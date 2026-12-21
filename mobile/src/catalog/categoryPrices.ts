@@ -42,7 +42,7 @@ const CATEGORY_CURRENT_MS = 7 * 24 * 60 * 60 * 1000;
 const CATEGORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function categoryOffers(rows: CategoryOfferRow[], products: Product[], now = Date.now()): ComparableOffer[] {
-  const byLabel = new Map<string, { row: CategoryOfferRow; price: string }[]>();
+  const byLabel = new Map<string, { row: CategoryOfferRow; price: string; sourceDate: number; age: number }[]>();
   for (const row of rows) {
     const price = indicativePrice(row);
     const sourceDate = Date.parse(row.observed_on + "T00:00:00Z");
@@ -50,11 +50,11 @@ export function categoryOffers(rows: CategoryOfferRow[], products: Product[], no
     if (price === undefined || !Number.isFinite(sourceDate) || age < -24 * 60 * 60 * 1000 ||
         age > CATEGORY_RETENTION_MS || typeof row.label !== "string" || typeof row.retailer_code !== "string") continue;
     const label = categoryKey(row.label);
-    byLabel.set(label, [...(byLabel.get(label) ?? []), { row, price }]);
+    byLabel.set(label, [...(byLabel.get(label) ?? []), { row, price, sourceDate, age }]);
   }
   return products.flatMap(product => {
     if (product.category_code !== "groceries" || product.is_demo || !product.source_category) return [];
-    return (byLabel.get(categoryKey(product.source_category)) ?? []).map(({ row, price }): ComparableOffer => ({
+    return (byLabel.get(categoryKey(product.source_category)) ?? []).map(({ row, price, sourceDate, age }): ComparableOffer => ({
       product_id: product.id,
       retailer_code: row.retailer_code,
       price_eur: price,
