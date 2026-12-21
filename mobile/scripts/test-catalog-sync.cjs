@@ -80,15 +80,16 @@ const catalogue = load("catalogData", {
     retained.collected_at);
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").is_stale, true);
   assert.equal(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol), false);
-  assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
+  const retainedAsStale = { ...retained, is_stale: true };
+  assert.deepEqual(await onlineResource.load(scope, signal, true), [retainedAsStale]);
   fetchResult = async () => [];
-  assert.deepEqual(await onlineResource.load(scope, signal, true), [retained]);
+  assert.deepEqual(await onlineResource.load(scope, signal, true), [retainedAsStale]);
   fetchResult = async () => { throw new Error("Server unreachable"); };
   const expired = JSON.parse(saved.get(onlineKey));
   expired.rows[0].valid_until = "2020-01-01";
   saved.set(onlineKey, JSON.stringify(expired));
-  await onlineResource.load(scope, signal, true, rows => { cached = rows; });
-  assert.deepEqual(cached, expired.rows);
+  await assert.rejects(onlineResource.load(scope, signal, true, rows => { cached = rows; }), /unreachable/);
+  assert.deepEqual(cached, []);
 
   const dateNow = Date.now;
   let time = Date.parse("2026-11-26T04:59:59Z"); // 06:59:59 in Sofia (winter)
