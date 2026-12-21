@@ -531,6 +531,19 @@ def test_national_offer_accepts_the_retailers_official_separate_online_shop():
     }
     url = "/api/v1/admin/national-offers"
     assert fixtures.client.post(url, json=payload, headers=ADMIN).status_code == 201
+    unknown_date = {
+        **payload,
+        "observed_at": None,
+        "valid_until": (now + timedelta(hours=10)).isoformat(),
+    }
+    assert fixtures.client.post(url, json=unknown_date, headers=ADMIN).status_code == 201
+    listed = fixtures.client.get(
+        "/api/v1/national-offers", params={"product_id": product_id, "retailer_code": "t_market"}
+    ).json()
+    unknown = next(row for row in listed if row["observed_at"] is None)
+    assert unknown["collected_at"] is not None
+    assert unknown["verified_at"] is not None
+    assert unknown["valid_until"] == unknown_date["valid_until"]
     for rejected in (
         {**payload, "retailer_code": "other"},
         {**payload, "source_reference": "https://tmarketonline.bg.example/product/test"},
