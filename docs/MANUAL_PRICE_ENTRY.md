@@ -16,11 +16,16 @@ price and deliberately excludes its lower loyalty-card price.
 
 Use `data/manual-price-batch.example.json` as the schema. Each row identifies
 an existing catalogue product and retailer, the displayed EUR price, the source
-page URL, and timezone-aware observation/expiry timestamps.
+page URL, an optional timezone-aware source observation timestamp, and a
+timezone-aware validity end. Set `observed_at` to JSON `null` when the source
+does not state when the price was observed; do not guess.
 
 - Fuel observations expire within 24 hours.
 - Grocery and technology observations expire within 31 days.
-- Use the exact source URL and the date/time actually observed.
+- Use the exact source URL. Record the source observation time only when it is known.
+- The importer records `collected_at` when the batch is published and the verifier time separately.
+- The app's **Обновено на** date uses `collected_at`, not the source observation or approval time.
+- If `observed_at` is null, the fuel validity limit is measured from collection/publication time.
 - Do not infer missing prices, product matches, or validity dates.
 - A product and retailer must both be active and belong to the same category.
 - Ambiguous product matches must be resolved against the catalogue before entry.
