@@ -46,7 +46,7 @@ export type OnlinePrice = {
   valid_until: string;
   source_reference?: string;
   price_scope: "NATIONAL_ONLINE";
-  observed_at?: string;
+  observed_at?: string | null;
   collected_at?: string | null;
   verified_at?: string;
   reference_date?: string;
