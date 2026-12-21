@@ -203,7 +203,8 @@ function Main({ initialNotice, onErase }: {
   const tabList = useRef<FlatList<TabRow>>(null);
   const [category, setCategory] = useState<Category>("groceries"),
     [screen, setScreen] = useState<Screen>("catalog");
-  const [locality, setLocality] = useState<Locality | null>(null),\n    [radiusKm, setRadiusKm] = useState<0 | 5 | 10>(0),
+  const [locality, setLocality] = useState<Locality | null>(null),
+    [radiusKm, setRadiusKm] = useState<0 | 5 | 10>(0),
     [basket, setBasket] = useState<BasketItem[]>([]),
     [restored, setRestored] = useState(false);
   const [fuel, setFuel] = useState<FuelChoice>("petrol");
@@ -217,7 +218,7 @@ function Main({ initialNotice, onErase }: {
   const [expandedId, setExpandedId] = useState<string>();
   const catalog = useCatalog(category, locality?.id, SIMULATION_MODE, {
     active: restored && screen === "catalog",
-  });
+  }, radiusKm || undefined);
   const thumbnailUrls = useThumbnailManifest(catalog.revision, restored);
   useEffect(() => {
     if (restored) void enableCatalogSync().catch(error => console.warn("Could not schedule catalogue sync", error));
@@ -232,7 +233,8 @@ function Main({ initialNotice, onErase }: {
       .then((raw) => {
         if (!alive || !raw) return;
         const saved = JSON.parse(raw);
-        setBasket(restoreBasket(saved.basket));\n        if (saved.radiusKm === 5 || saved.radiusKm === 10) setRadiusKm(saved.radiusKm);
+        setBasket(restoreBasket(saved.basket));
+        if (saved.radiusKm === 5 || saved.radiusKm === 10) setRadiusKm(saved.radiusKm);
         const l = saved.locality;
         if (l && typeof l.id === "string" && typeof l.name === "string")
           setLocality({
@@ -772,6 +774,8 @@ function Main({ initialNotice, onErase }: {
         <LocationPicker
           apiBaseUrl={API_BASE_URL}
           selected={locality}
+          radiusKm={radiusKm || undefined}
+          onRadiusChange={setRadiusKm}
           onSelect={(l) => {
             setLocality(l);
             setExpandedId(undefined);
