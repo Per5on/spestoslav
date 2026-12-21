@@ -570,3 +570,15 @@ they are not represented as mapped ORM classes in `models.py`.
 table definition registered from imported modules, add tests for the ORM
 metadata and both labelled migration paths, implement the forward revisions,
 and run backend CI. No Alembic command or database mutation was performed.
+
+The ORM length/nullability alignment was extended using a full
+`information_schema.columns` read. This confirmed the per-column VARCHAR
+lengths and `price_observations.currency CHAR(3)` (all 4,946 current rows
+contain EUR). The mappings were adjusted accordingly; no database DDL was
+run.
+
+The fresh-install provenance migration `0013_price_timestamp_provenance`
+was also corrected to rebuild the two `price_observations` timestamp indexes
+on the new clean `collected_at` column after renaming the ambiguous legacy
+column. Its downgrade recreates those indexes against the restored column.
+This migration edit has not been executed or CI-tested.
