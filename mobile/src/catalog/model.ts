@@ -50,11 +50,13 @@ export type OnlinePrice = {
   collected_at?: string | null;
   verified_at?: string;
   reference_date?: string;
+  is_stale?: boolean;
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
   price_scope: "NATIONAL_ONLINE" | "BRANCH" | "PROMOTIONAL_MAXIMUM" | "CATEGORY_LOWEST";
   branch_address?: string;
   category_label?: string;
+  is_stale?: boolean;
 };
 
 export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.now()): ComparableOffer[] {
@@ -92,47 +94,74 @@ export function groceryBranchOffers(rows: Price[], stores: Store[], online: Comp
   return [...moyatMagazinOffers(rows, stores, now), ...local];
 }
 
+function offerFreshness(row: ComparableOffer): number {
+  const value = row.observed_at ?? row.collected_at ?? row.reference_date;
+  const parsed = value ? Date.parse(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+}
+
+function offerSourceRank(row: ComparableOffer): number {
+  if (row.price_scope === "CATEGORY_LOWEST") return 1;
+  if (row.price_scope === "PROMOTIONAL_MAXIMUM") return 2;
+  return 3;
+}
+
+function preferWithinRetailer(candidate: ComparableOffer, previous: ComparableOffer): boolean {
+  if (Boolean(candidate.is_stale) !== Boolean(previous.is_stale)) return !candidate.is_stale;
+  const candidateRank = offerSourceRank(candidate);
+  const previousRank = offerSourceRank(previous);
+  if (candidateRank !== previousRank) return candidateRank > previousRank;
+  const freshness = offerFreshness(candidate) - offerFreshness(previous);
+  if (freshness !== 0) return freshness > 0;
+  const candidateMaximum = candidate.price_scope === "PROMOTIONAL_MAXIMUM";
+  const previousMaximum = previous.price_scope === "PROMOTIONAL_MAXIMUM";
+  if (candidateMaximum !== previousMaximum) return !candidateMaximum;
+  return Number(candidate.price_eur) < Number(previous.price_eur);
+}
+
+function preferProductPrice(candidate: ComparableOffer, previous: ComparableOffer): boolean {
+  if (Boolean(candidate.is_stale) !== Boolean(previous.is_stale)) return !candidate.is_stale;
+  const candidateRank = offerSourceRank(candidate);
+  const previousRank = offerSourceRank(previous);
+  if (candidateRank !== previousRank) return candidateRank > previousRank;
+  const candidatePrice = Number(candidate.price_eur);
+  const previousPrice = Number(previous.price_eur);
+  if (candidatePrice !== previousPrice) return candidatePrice < previousPrice;
+  return offerFreshness(candidate) > offerFreshness(previous);
+}
+
 export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[], now = Date.now()) {
   const retailers = stores && new Set(stores.map(store => store.retailer_code));
   const products = new Map<string, number>();
   const chains = new Map<string, Map<string, ComparableOffer>>();
   for (const row of offers) {
     const price = Number(row.price_eur);
+    const expired = Date.parse(row.valid_until) <= now;
     if ((retailers && !retailers.has(row.retailer_code)) ||
-        !Number.isFinite(price) || price <= 0 || (!(row.observed_at ?? row.collected_at ?? row.reference_date) && !(Date.parse(row.valid_until) > now))) continue;
+        !Number.isFinite(price) || price <= 0 || (expired && !row.is_stale)) continue;
     const chain = chains.get(row.retailer_code) ?? new Map<string, ComparableOffer>();
     const previous = chain.get(row.product_id);
-    const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
-    const previousMaximum = previous?.price_scope === "PROMOTIONAL_MAXIMUM";
-    const updatedDate = row.observed_at ?? row.collected_at ?? row.reference_date;
-    const reference = Boolean(updatedDate);
-    const previousReference = Boolean(previous?.observed_at ?? previous?.collected_at ?? previous?.reference_date);
-    if (!previous || (previousReference !== reference ? !reference :
-      (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur)))) {
-      chain.set(row.product_id, row);
-    }
+    if (!previous || preferWithinRetailer(row, previous)) chain.set(row.product_id, row);
     chains.set(row.retailer_code, chain);
   }
   const promotionalMaxima = new Set<string>();
   const referenceDates = new Map<string, string>();
+  const stalePrices = new Set<string>();
+  const selectedProducts = new Map<string, ComparableOffer>();
   chains.forEach(chain => chain.forEach((row, id) => {
-    const price = Number(row.price_eur);
-    const previous = products.get(id) ?? Infinity;
-    const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
-    const previousReference = referenceDates.has(id);
-    const updatedDate = row.observed_at ?? row.collected_at ?? row.reference_date;
+    const previous = selectedProducts.get(id);
+    if (previous && !preferProductPrice(row, previous)) return;
+    selectedProducts.set(id, row);
+    products.set(id, Number(row.price_eur));
     const displayDate = row.collected_at ?? row.reference_date;
-    const reference = Boolean(updatedDate);
-    if (!products.has(id) || (previousReference !== reference ? !reference :
-      price < previous || (price === previous && !maximum))) {
-      products.set(id, price);
-      if (displayDate) referenceDates.set(id, displayDate);
-      else referenceDates.delete(id);
-      if (maximum) promotionalMaxima.add(id);
-      else promotionalMaxima.delete(id);
-    }
+    if (displayDate) referenceDates.set(id, displayDate);
+    else referenceDates.delete(id);
+    if (row.price_scope === "PROMOTIONAL_MAXIMUM") promotionalMaxima.add(id);
+    else promotionalMaxima.delete(id);
+    if (row.is_stale) stalePrices.add(id);
+    else stalePrices.delete(id);
   }));
-  return { products, chains, promotionalMaxima, referenceDates };
+  return { products, chains, promotionalMaxima, referenceDates, stalePrices };
 }
 
 type OnlineQuoteItem = {
