@@ -69,7 +69,7 @@ const catalogue = load("catalogData", {
   await assert.rejects(pricesResource.load(scope, signal, true, rows => { cached = rows; }), /unreachable/);
   assert.deepEqual(cached, [replacement]);
   const onlineKey = Array.from(saved.keys()).find(key => key.endsWith(":online:fuel"));
-  const retained = { ...offer, collected_at: "2026-12-20T10:00:00Z", valid_until: new Date(Date.now() - 60000).toISOString() };
+  const retained = { ...offer, collected_at: "2026-12-20T10:00:00Z", reference_date: "2026-12-20T10:00:00Z", valid_until: new Date(Date.now() - 60000).toISOString() };
   const cachedFuel = JSON.parse(saved.get(onlineKey));
   saved.set(onlineKey, JSON.stringify({ ...cachedFuel, rows: [retained] }));
   const { fuelDisplayOffers, fuelIds } = fuelReference;
