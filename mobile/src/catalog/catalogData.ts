@@ -12,8 +12,8 @@ export type Category = typeof categories[number];
 const prefix = "spestovnik-local-catalog-v1:" + API_BASE_URL + ":";
 const freshFor = 10 * 60 * 1000;
 const day = 24 * 60 * 60 * 1000;
-type Scope = { category: Category; localityId: string };
-type Snapshot<T> = { localityId: string; savedAt: number; rows: T[]; checkedAt?: number };
+type Scope = { category: Category; localityId: string; radiusKm?: 5 | 10 };
+type Snapshot<T> = { localityId: string; radiusKm?: 5 | 10; savedAt: number; rows: T[]; checkedAt?: number };
 
 async function allPages<T>(path: string, signal: AbortSignal, pageSize = 500): Promise<T[]> {
   const result: T[] = [];
@@ -48,7 +48,7 @@ function catalogResource<T>(
       force = false,
       onCached: (rows: T[]) => void = () => {},
     ): Promise<T[]> {
-      const key = prefix + slot + ":" + scope.category;
+      const key = prefix + slot + ":" + scope.category + (scope.radiusKm ? ":radius-" + scope.radiusKm : "");
       const scheduled = slot === "online" && scope.category !== "fuel";
       const startedIn = generation;
       let saved: Snapshot<T> | null = null;
@@ -57,7 +57,7 @@ function catalogResource<T>(
         if (raw) {
           const candidate: Snapshot<T> = JSON.parse(raw);
           const now = Date.now();
-          if (candidate?.localityId === scope.localityId &&
+          if (candidate?.localityId === scope.localityId && candidate?.radiusKm === scope.radiusKm &&
               Number.isFinite(candidate.savedAt) && candidate.savedAt <= now &&
               now - candidate.savedAt < maxAge && Array.isArray(candidate.rows)) {
             const rows = prepare(candidate.rows, candidate.savedAt, now, scope);
@@ -92,7 +92,7 @@ function catalogResource<T>(
           if (controller.signal.aborted) throw new Error("Catalogue refresh timed out");
           const savedAt = Date.now();
           const prepared = prepare(rows, savedAt, savedAt, scope);
-          const snapshot: Snapshot<T> = { localityId: scope.localityId, savedAt, rows: prepared };
+          const snapshot: Snapshot<T> = { localityId: scope.localityId, ...(scope.radiusKm ? { radiusKm: scope.radiusKm } : {}), savedAt, rows: prepared };
           if (previous && retainMissing) snapshot.rows = retainMissing(
             prepared, prepare(previous.rows, previous.savedAt, savedAt, scope), scope);
           if (scheduled && !prepared.length && previous?.rows.length) {
@@ -144,7 +144,7 @@ let fuelSnapshotUnavailableUntil = 0;
 async function fuelSnapshotField<K extends "products" | "stores" | "prices" | "online">(
   field: K, scope: Scope, signal: AbortSignal,
 ): Promise<FuelSnapshot[K] | undefined> {
-  if (scope.category !== "fuel" || !scope.localityId || Date.now() < fuelSnapshotUnavailableUntil) return;
+  if (scope.category !== "fuel" || !scope.localityId || scope.radiusKm || Date.now() < fuelSnapshotUnavailableUntil) return;
   const localityId = scope.localityId;
   let request = fuelRequests.get(localityId);
   if (!request) {
@@ -254,7 +254,7 @@ async function refreshCategory(
   category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean,
 ) {
   const products = loadCatalogProducts({ category, localityId }, signal, force, () => {});
-  const scope = { category, localityId: localityId ?? "" };
+  const scope = { category, localityId: localityId ?? "", radiusKm };
   const reads: Promise<unknown>[] = [products];
   if (category !== "fuel") {
     reads.push(onlineResource.load({ category, localityId: "" }, signal));
