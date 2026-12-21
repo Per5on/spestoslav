@@ -71,6 +71,12 @@ assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 1 }], [c
   [{ id: "store", retailer_code: "local", retailer_name: "Local" }], refreshTime).cheapest.indicative, false);
 const newerOffer = { ...onlineOffer, observed_at: "2026-11-22T08:00:00Z", collected_at: "2026-11-22T09:00:00Z", price_eur: "1.50" };
 assert.equal(indexIndicativePrices([olderOffer, newerOffer], undefined, refreshTime).chains.get("local").get("p1").price_eur, "1.50");
+const olderExact = { ...newerOffer, retailer_code: "exact", price_scope: "BRANCH",
+  observed_at: "2026-11-21T08:00:00Z", collected_at: "2026-11-21T09:00:00Z", price_eur: "1.00" };
+const newerCategory = { ...newerOffer, retailer_code: "category", price_scope: "CATEGORY_LOWEST",
+  observed_at: "2026-11-22T08:00:00Z", collected_at: "2026-11-22T09:00:00Z", price_eur: "2.00" };
+assert.equal(indexIndicativePrices([olderExact, newerCategory], undefined, refreshTime).products.get("p1"), 2);
+assert.equal(indexIndicativePrices([newerCategory, olderExact], undefined, refreshTime).products.get("p1"), 2);
 const staleCheaper = { ...newerOffer, price_eur: "0.50", valid_until: "2026-11-22T00:00:00Z", is_stale: true };
 const freshDearer = { ...newerOffer, price_eur: "2.00", is_stale: false };
 assert.equal(indexIndicativePrices([staleCheaper, freshDearer], undefined, refreshTime).chains.get("local").get("p1").price_eur, "2.00");
