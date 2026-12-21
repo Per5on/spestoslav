@@ -2,10 +2,11 @@
 -- Do not run against production.
 --
 -- This reconciles only the two confirmed missing pieces (0011 receipt category
--- and category-price collected_at). It deliberately does NOT create an
--- alembic_version table or stamp 0012: the complete 0001-0010 schema comparison
--- is not yet certified. Do not follow this with "alembic upgrade head" until
--- the Alembic baseline has been separately reviewed and approved.
+-- and category-price collected_at). The full 0001-0012 comparison found legacy
+-- schema deviations (including nullable store_branches.locality_id and a
+-- divergent user_submissions shape). It deliberately does NOT create an
+-- alembic_version table or stamp 0012. Do not follow this with
+-- "alembic upgrade head" until those differences and the baseline are reviewed.
 --
 -- Execute only after a Neon preview restore point/branch has been created and
 -- the target project/branch/database have been independently confirmed.
