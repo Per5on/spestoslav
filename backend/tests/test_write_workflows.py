@@ -514,6 +514,33 @@ def test_older_reviewed_observation_does_not_overwrite_newer_price():
     assert history.json()[0]["price_scope"] == "BRANCH"
 
 
+def test_unknown_legacy_price_timestamp_does_not_use_verification_time_for_freshness():
+    user()
+    with fixtures.TestingSessionLocal.begin() as db:
+        current = db.scalar(select(CurrentPrice))
+        current.observed_at = None
+        current.collected_at = None
+        current.verified_at = datetime.now(timezone.utc)
+        product_id = str(current.product_id)
+    payload = price()
+    observed = datetime.now(timezone.utc) - timedelta(hours=2)
+    payload["product_id"] = product_id
+    payload["observed_at"] = observed.isoformat()
+    submitted = fixtures.client.post(
+        "/api/v1/submissions/prices",
+        json=payload,
+        headers={"Idempotency-Key": "legacy-unknown-time-123"},
+    )
+    assert submitted.status_code == 201, submitted.text
+    reviewed = fixtures.client.post(
+        "/api/v1/admin/submissions/" + submitted.json()["id"] + "/review",
+        json={"decision": "APPROVED", "note": "Unknown legacy time handled safely"},
+        headers=ADMIN,
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["published_as_current"] is True
+
+
 def test_national_offer_accepts_the_retailers_official_separate_online_shop():
     with fixtures.TestingSessionLocal() as db:
         product = db.scalar(select(Product))
