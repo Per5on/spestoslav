@@ -154,7 +154,7 @@ Rules:
 
 ### Follow-up audit — 21 December 2026
 
-A code-level audit found two places where implementation did not yet match the approved rules:
+A code-level audit found three gaps where implementation did not yet match the approved rules:
 
 - Cross-retailer product selection used source class before freshness. It now compares current/stale status, then source observation time (falling back to collection time only when observation is unknown), and only then source class and price. This prevents an older exact offer from displacing a newer category snapshot solely because it is an exact offer.
 - Current-price API ordering used verified_at as the final fallback. That fallback has been removed; unknown observation and collection timestamps remain undated rather than being made to look fresh by approval time.
