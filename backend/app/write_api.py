@@ -150,6 +150,10 @@ def submission_view(row, cache):
         "branch_id": str(cache.branch_id),
         "price_eur": str(cache.submitted_price_eur),
         "expires_at": cache.expires_at,
+        "valid_until": cache.expires_at,
+        "observed_at": cache.observed_at,
+        "collected_at": cache.collected_at,
+        "verified_at": cache.reviewed_at,
         "source": cache.source,
         "source_reference": cache.source_reference,
         "created_at": row.created_at,
@@ -171,11 +175,13 @@ def enqueue(db, payload, principal, request_key, source):
             cache.branch_id,
             cache.submitted_price_eur,
             cache.source_reference,
+            cache.observed_at,
         ) != (
             payload.product_id,
             payload.branch_id,
             payload.price_eur,
             payload.source_reference,
+            payload.observed_at,
         ):
             raise HTTPException(409, "Idempotency key was used for another payload")
         expiry = cache.expires_at
@@ -210,7 +216,8 @@ def enqueue(db, payload, principal, request_key, source):
         source_reference=payload.source_reference,
         expires_at=payload.expires_at,
         status="PENDING",
-        collected_at=payload.observed_at or datetime.now(timezone.utc),
+        observed_at=payload.observed_at,
+        collected_at=now,
     )
     db.add(cache)
     db.flush()
@@ -401,13 +408,17 @@ def review(
             published_reference = evidence
         # Dialect upsert prevents two approved submissions creating duplicate current prices.
         insert = pg_insert if db.bind.dialect.name == "postgresql" else sqlite_insert
-        observed = cache.collected_at
-        if observed.tzinfo is None:
+        collected = cache.collected_at or now
+        if collected.tzinfo is None:
+            collected = collected.replace(tzinfo=timezone.utc)
+        observed = cache.observed_at
+        if observed is not None and observed.tzinfo is None:
             observed = observed.replace(tzinfo=timezone.utc)
         values = dict(
             product_id=cache.product_id,
             branch_id=cache.branch_id,
             observed_at=observed,
+            collected_at=collected,
             price_eur=cache.submitted_price_eur,
             source=published_source,
             verified_at=now,
@@ -424,9 +435,10 @@ def review(
                         if k not in ("product_id", "branch_id")
                     },
                     where=func.coalesce(
-                        CurrentPrice.observed_at, CurrentPrice.verified_at
-                    )
-                    <= observed,
+                        CurrentPrice.observed_at,
+                        CurrentPrice.collected_at,
+                        CurrentPrice.verified_at,
+                    ) <= func.coalesce(observed, collected),
                 ).returning(CurrentPrice.id)
             ).scalar_one_or_none()
             is not None
@@ -441,7 +453,9 @@ def review(
                 verified=True,
                 valid_from=observed,
                 valid_until=expiry,
-                collected_at=observed,
+                observed_at=observed,
+                collected_at=collected,
+                verified_at=now,
             )
         )
         cache.status = "VERIFIED"
