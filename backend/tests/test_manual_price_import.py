@@ -46,7 +46,7 @@ def test_manual_batch_allows_unknown_source_observation_but_records_collection(t
     rows = manual.load_batch(write(tmp_path, [value]), now=now)
     assert rows[0]["observed_at"] is None
     assert "observed_at, collected_at, verified_at" in manual.PUBLISH_SQL
-    assert "observed_at IS NULL OR observed_at <= now()" in manual.PUBLISH_SQL
+    assert "i.observed_at IS NULL OR i.observed_at <= now()" in manual.PUBLISH_SQL
 
 
 def test_manual_batch_rejects_non_https_source(tmp_path):
