@@ -26,6 +26,14 @@ BEGIN
         RAISE EXCEPTION 'Wrong database: expected bgprices, got %', current_database();
     END IF;
 
+    IF current_setting('neon.project_id', true) IS DISTINCT FROM 'long-resonance-77491878' THEN
+        RAISE EXCEPTION 'Wrong Neon project; this script is restricted to the approved preview project';
+    END IF;
+
+    IF current_setting('neon.branch_id', true) IS DISTINCT FROM 'br-soft-dust-bae0ndfr' THEN
+        RAISE EXCEPTION 'Wrong Neon branch; this script is restricted to the preview branch';
+    END IF;
+
     IF current_schema() <> 'public' THEN
         RAISE EXCEPTION 'Wrong schema: expected public, got %', current_schema();
     END IF;
