@@ -181,7 +181,7 @@ A code-level audit found three gaps where implementation did not yet match the a
 - Current-price API ordering used verified_at as the final fallback. That fallback has been removed; unknown observation and collection timestamps remain undated rather than being made to look fresh by approval time.
 - Cached national retailer offers now remain available for up to seven days after expiry as explicitly stale/last-known values. Offers older than that window are dropped from active catalogue data. Collection date remains the displayed refresh date; stale status is separate.
 
-Regression assertions were added for freshness-first cross-retailer selection and national-offer stale retention. Backend CI passed on commit f923d0b564502b89385a16052b83bbaa99b43bca (including SQLAlchemy 2.0/2.1 matrix). The first mobile verification run exposed an outdated expiry-boundary expectation in the catalogue-sync test; the assertion was corrected. The follow-up run was cancelled during dependency installation before tests ran, so no mobile pass is claimed yet.
+**Interim verification history — superseded:** Backend CI first passed on commit `f923d0b564502b89385a16052b83bbaa99b43bca`; an early mobile attempt exposed an outdated expiry-boundary assertion and its follow-up was cancelled during dependency installation. The assertion was corrected, and the final backend/mobile verification is recorded in the section immediately below.
 
 ## Verification on current branch head
 
