@@ -65,7 +65,9 @@ function OfferRow({ row, prices, units }: {
       </View>
       {row.promotionalMaximum && <Text style={s.meta}>{t("promotionalMaximum")}</Text>}
       {row.branchAddress && <Text testID="comparison-branch-address" style={s.meta}>{row.branchAddress}</Text>}
-      {!!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {formatDate(row.referenceDate)}</Text>}
+      {row.isStale
+        ? <Text style={s.meta}>{t("lastKnownPrice")}{row.referenceDate ? ` · ${formatDate(row.referenceDate)}` : ""}</Text>
+        : !!row.referenceDate && <Text style={s.meta}>{t("fuelReference")} · {formatDate(row.referenceDate)}</Text>}
       {variants && (
         <Button
           label={`${open ? t("hideVariants") : t("showVariants")} (${variants.length})`}
