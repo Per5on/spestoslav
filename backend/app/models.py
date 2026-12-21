@@ -112,7 +112,7 @@ class CategoryPriceObservation(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     source: Mapped[str] = mapped_column(
-        String(), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
+        String(80), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
     )
     __table_args__ = (
         CheckConstraint("price_eur > 0", name="ck_category_price_positive"),
@@ -281,11 +281,11 @@ class UserSubmission(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     submission_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    content: Mapped[str] = mapped_column(String(), nullable=False)
-    location_label: Mapped[str | None] = mapped_column(String())
+    content: Mapped[str] = mapped_column(String(4000), nullable=False)
+    location_label: Mapped[str | None] = mapped_column(String(180))
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
-    status: Mapped[str] = mapped_column(String(), nullable=False, default="PENDING")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
