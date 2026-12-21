@@ -48,6 +48,8 @@ class Locality(Base):
     type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER")
     municipality: Mapped[str | None] = mapped_column(String(160))
     region: Mapped[str | None] = mapped_column(String(160))
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     on_map: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         UniqueConstraint("source", "source_id", name="uq_inhabited_locality_source"),
