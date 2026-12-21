@@ -47,28 +47,44 @@ These are ORM mapping changes only. They do not add, remove, backfill, or
 tighten any database columns or constraints. They have not yet been run
 through backend CI or an ORM-vs-schema metadata comparison.
 
-## 3. Keep two explicit Alembic lineages until they converge
+## 3. Keep two separately selectable Alembic heads — do not merge histories
 
-The safe architecture is a dual-entry migration graph, not a false claim that
-the preview traversed the fresh-install history.
+A conventional Alembic merge revision is not appropriate here. A merge
+revision with both the fresh-install and legacy-preview heads as parents would
+require both histories to be present before the merge can run. A fresh
+database and an existing Flyway-managed database each follow only one of
+those histories. Merging them would either fail or encourage a false stamp.
+
+Keep two explicitly labelled heads and require deployments/operators to
+select the intended target:
+- `fresh@head` for a new empty database;
+- `legacy@head` for the existing Flyway/V6 schema.
+
+Do not use the unqualified `alembic upgrade head` when two heads exist.
+CI must assert that the labelled heads are unambiguous and each path reaches
+the same intended ORM-visible schema. Future schema changes must be authored
+for both paths, or moved to a shared follow-on migration mechanism only after
+a separately tested design. Do not add a merge revision merely to make
+Alembic report one head.
 
 ### Fresh-install lineage
 
 Keep the existing `0001_initial`–`0014_category_price_collected_at` chain
-as the fresh-install path. Add a forward compatibility revision after 0014
-only after a complete metadata diff is produced. That revision must make a
-fresh database expose the same ORM contract, using additive operations and
-preserving existing data. It must not be used to reinterpret preview history.
+as the fresh-install path, labelled `fresh` at its root. Add a forward
+compatibility revision after 0014 only after a complete metadata diff is
+produced. That revision must make a fresh database expose the same ORM
+contract, using additive operations and preserving existing data. It must
+not be used to reinterpret preview history.
 
 ### Legacy-preview lineage
 
 Introduce a separate root revision, e.g.
-`1000_legacy_flyway_v6_baseline`, whose upgrade is a read-only assertion of
-the known baseline, not a bulk schema creator. It must fail closed unless it
-finds the expected database/schema, Flyway baseline 5 + V6 history, the
-expected core table/column/constraint signature, and no populated Alembic
-version. It must also assert the known legacy-only structures rather than
-dropping or renaming them.
+`1000_legacy_flyway_v6_baseline`, labelled `legacy`. Its upgrade is a
+read-only assertion of the known baseline, not a bulk schema creator. It
+must fail closed unless it finds the expected database/schema, Flyway
+baseline 5 + V6 history, the expected core table/column/constraint signature,
+and no populated Alembic version. It must also assert the known legacy-only
+structures rather than dropping or renaming them.
 
 Then add a dedicated forward reconciliation revision, e.g.
 `1001_legacy_price_provenance`, that applies only the missing changes for
@@ -84,18 +100,15 @@ this lineage:
 The SQL in
 `backend/migrations/sql/preview_reconcile_legacy_schema.sql` already passed
 on a temporary branch created directly from preview for the first two
-additive changes. It is not yet a complete legacy-lineage migration: it does
-not apply timestamp provenance, and its exact-preview guard is unsuitable as
-a reusable Alembic revision without deliberate branch-aware handling.
+additive changes. It is not yet a complete legacy-lineage migration: it
+does not apply timestamp provenance, and its exact-preview guard is
+unsuitable as a reusable Alembic revision without deliberate branch-aware
+handling.
 
-Finally add an Alembic merge revision whose `down_revision` contains both
-the completed fresh-install head and the completed legacy-preview head. The
-merge itself is a no-op. Both lineages must produce the same ORM-visible
-contract before they converge.
-
-The legacy baseline must be reached by running its assertion revision on the
-target, not by `stamp`. Stamping skips the very assertions that make the
-baseline truthful. Do not stamp an earlier revision to bypass missing DDL.
+The legacy baseline must be reached by running its assertion revision on
+the target, not by `stamp`. Stamping skips the very assertions that make
+the baseline truthful. Do not stamp an earlier revision to bypass missing
+DDL.
 
 ## 4. Baseline assertions and evidence
 
@@ -142,6 +155,13 @@ assumed to exist.
 ## 6. Current status
 
 - ORM mapping adjustments committed on `p3-a-remediation`; not yet CI-tested.
+- Additional read-only schema inspection confirmed legacy VARCHAR columns are
+  unbounded, locality coordinates are NOT NULL, branch retailer/city/locality
+  type fields are NOT NULL, and price-observation currency is PostgreSQL
+  CHAR(1). The ORM pass was adjusted to reflect those types/nullability.
+- The initial proposed merge of the two migration roots was rejected as
+  unsafe. The design now specifies separately labelled `fresh@head` and
+  `legacy@head` targets; no merge revision.
 - The two-column reconciliation SQL passed on a preview-derived disposable
   branch; the temporary branch was deleted and original preview remained
   unchanged.
