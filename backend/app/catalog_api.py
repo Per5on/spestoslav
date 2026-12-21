@@ -355,7 +355,8 @@ def national_rows(db, product_id=None, retailer_code=None):
         )
         .where(
             NationalOffer.valid_until > now,
-            NationalOffer.observed_at <= now,
+            (NationalOffer.observed_at.is_(None) | (NationalOffer.observed_at <= now)),
+            (NationalOffer.collected_at.is_(None) | (NationalOffer.collected_at <= now)),
             NationalOffer.verified_at <= now,
         )
         .subquery()
