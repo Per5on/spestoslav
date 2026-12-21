@@ -88,10 +88,21 @@ deleted collector. A fresh run against the current branch head is required.
 
 ## 4. Stale-price policy
 
-- Expired or stale observations must not displace a newer valid price.
-- Historical observations may be retained, but must be distinguishable from current prices.
-- Define and test maximum freshness by source and category before treating a price as current.
-- Do not silently display an indefinitely old fuel reference as current. If retained as a last-known value, communicate its age/status clearly.
+Use these initial freshness windows consistently in the API and mobile catalogue:
+
+| Price class | Current window | Last-known retention |
+|---|---|---|
+| Fuel observations (manual Fuelo; future KARAI API) | Until explicit `valid_until`; manual fuel validity is capped at 24 hours. If source observation time is unknown, the 24-hour limit starts at collection. | Up to 7 days after expiry. |
+| Exact retailer/branch offers (Broshura, official retailer pages) | Until explicit `valid_until`; importer validity is capped at 31 days for groceries/technology. | Up to 7 days after expiry. |
+| Kolkostruva category-level grocery snapshot | 7 days from source `observed_on`. | Up to 30 days from source `observed_on`. |
+| Bundled fuel reference | Its source timestamp is the observation/expiry boundary; never current after that boundary. | Up to 7 days after that boundary. |
+
+Rules:
+- Current prices outrank stale prices. Stale values may be shown only as **last known**, never as current.
+- After the last-known retention window, remove the value from the active catalogue view; historical records remain available through history/provenance.
+- For category snapshots, `observed_on` controls source freshness; `collected_at` is the displayed refresh date. A re-import does not make an old source snapshot fresh.
+- If `observed_at` is unknown, use `collected_at` only as the freshness fallback. Never use `verified_at` as a proxy for freshness.
+- A missing collection timestamp means no refreshed-on date can be shown. Do not borrow the source date or approval date.
 - Do not invent dates to satisfy freshness rules.
 
 ## 5. Production-readiness checks
