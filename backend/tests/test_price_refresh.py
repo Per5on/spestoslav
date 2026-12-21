@@ -16,7 +16,7 @@ import collect_storefront_offers as storefront
 import verify_price_coverage as coverage
 from verify_price_coverage import verify_category
 import refresh_live_prices as refresh
-from refresh_live_prices import Batch, cache_batches, check_published_feed, collect_batches, combine_fuel_sources, PublicationError, publish_batches
+from refresh_live_prices import Batch, cache_batches, check_published_feed, collect_batches, PublicationError, publish_batches
 
 
 def test_tarnovo_prices_match_catalogue_names_and_keep_the_branch_scope():
