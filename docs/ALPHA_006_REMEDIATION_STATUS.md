@@ -418,3 +418,41 @@ locality deviations, review the script against the latest data fingerprint,
 test it on a disposable branch, and define an explicit legacy-baseline
 procedure that records accepted differences. Preview migration execution
 still needs separate approval; production remains untouched.
+
+
+### ORM compatibility and disposable-test boundary — 21 December 2026
+
+Compared the preview schema with the current branch's SQLAlchemy mappings
+(`models.py`, `marketplace.py`, `workflows.py`):
+- The receipt model already expects `receipt_scans.category_code`, absent
+  from preview until the 0011 additive change.
+- Current-price, cache, observation and national-offer mappings expect the
+  0013 provenance columns/renamed legacy timestamp fields; those are absent
+  until 0013 is applied.
+- Category-price mapping expects `collected_at`, absent from preview until
+  the additive 0014 column.
+- `StoreBranch.locality_id` is nullable in preview but non-null in the ORM
+  mapping. Read-only count: 0 NULL rows out of 1,818 branches. This is a
+  schema-contract difference, not a reason to tighten the column blindly.
+- `UserSubmission` ORM mapping expects `locality_id`, but the preview table
+  instead has legacy `location_label`/coordinate fields. The table currently
+  has 0 rows and no active references were found in the API entry points
+  inspected; preserve the legacy columns and explicitly decide whether to
+  reconcile the ORM or add a compatible nullable column before baseline.
+- The database's partial unique barcode index differs from the ORM's
+  non-unique barcode index declaration. Preserve the stronger existing
+  uniqueness; do not replace it as part of this migration.
+
+A disposable-migration tool check showed that its temporary branch is created
+from the project's default branch, not the named preview branch. It created
+temporary branch `br-aged-forest-balmqthz` from
+`br-snowy-morning-baym8iw6`; that branch was immediately discarded with
+`apply_changes=false`. No SQL from the reconciliation script was run there,
+and the preview branch was not changed. The tool does not expose a parent
+branch selector for that prepared-migration flow, so it cannot certify this
+preview-specific script against the correct source snapshot. No separate
+preview-derived branch was created or left behind.
+
+**Current validation limit:** source comparison and static script review are
+complete; execution against a disposable copy of the preview remains
+unverified. Do not infer that the script has passed a database execution test.
