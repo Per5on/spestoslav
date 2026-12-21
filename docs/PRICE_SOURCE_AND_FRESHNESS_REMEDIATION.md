@@ -75,7 +75,25 @@ The first timestamp-remediation pass is implemented on `p3-a-remediation`:
 
 The retired Fuelo collector's old test module was also removed after the first
 CI run correctly failed during test collection because it still imported the
-deleted collector. A fresh run against the current branch head is required.
+deleted collector.
+
+The source-ranking and stale-display pass is now implemented in mobile:
+- Within a retailer, newer source observations win; collection time is the
+  fallback when source observation time is unknown. Source class is a
+  secondary tie-break, followed by price.
+- Current offers beat stale offers. Exact branch/national offers outrank
+  category-level estimates when freshness is comparable. Collection dates do
+  not, by themselves, make an exact price "indicative".
+- Expired national retailer and fuel reference offers are retained for at most
+  seven days as **last known**; older values are dropped from active display.
+- Category snapshots are current for seven days, retained as stale for up to
+  30 days from source `observed_on`, then removed from active display.
+- Expired branch station prices are hidden; the history record remains.
+- Added regression coverage for newer-versus-older observations, stale versus
+  current offers, stale retention boundaries and source ranking without the
+  legacy Fuelo marker.
+
+
 
 ## 3. Price selection and source precedence
 
