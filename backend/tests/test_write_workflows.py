@@ -117,6 +117,10 @@ def test_price_timestamps_remain_distinct_through_submission_review_and_api():
     user()
     payload = price()
     observed = datetime.now(timezone.utc) - timedelta(hours=2)
+    with fixtures.TestingSessionLocal.begin() as db:
+        existing = db.scalar(select(CurrentPrice))
+        existing.observed_at = None
+        existing.collected_at = observed - timedelta(hours=1)
     payload["observed_at"] = observed.isoformat()
     submitted = fixtures.client.post(
         "/api/v1/submissions/prices",
