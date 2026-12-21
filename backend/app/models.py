@@ -99,6 +99,9 @@ class CategoryPriceObservation(Base):
     promo_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     item_count: Mapped[int] = mapped_column(Integer, nullable=False)
     observed_on: Mapped[date] = mapped_column(Date, nullable=False)
+    collected_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     source: Mapped[str] = mapped_column(
         String(80), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
     )
