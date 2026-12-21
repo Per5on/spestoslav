@@ -825,3 +825,33 @@ def test_basket_comparison_never_ranks_an_incomplete_basket_as_cheapest():
         "observed_at": None, "collected_at": None, "verified_at": None,
         "valid_until": None,
     }
+
+
+def test_national_offer_missing_dates_are_not_ranked_by_review_time():
+    now = datetime.now(timezone.utc)
+    with fixtures.TestingSessionLocal.begin() as db:
+        product = db.scalar(select(Product))
+        retailer = db.scalar(select(Retailer))
+        older_id = __import__("uuid").UUID("00000000-0000-4000-8000-000000000001")
+        newer_id = __import__("uuid").UUID("00000000-0000-4000-8000-000000000002")
+        db.add_all([
+            NationalOffer(
+                id=older_id, product_id=product.id, retailer_code=retailer.code,
+                price_eur=Decimal("1.10"), source_reference="https://example.test/first",
+                observed_at=None, collected_at=None, verified_at=now - timedelta(days=1),
+                verified_by="first-review", valid_until=now + timedelta(days=2),
+            ),
+            NationalOffer(
+                id=newer_id, product_id=product.id, retailer_code=retailer.code,
+                price_eur=Decimal("1.20"), source_reference="https://example.test/second",
+                observed_at=None, collected_at=None, verified_at=now,
+                verified_by="second-review", valid_until=now + timedelta(days=2),
+            ),
+        ])
+        product_id, retailer_code = product.id, retailer.code
+    rows = fixtures.client.get(
+        "/api/v1/national-offers",
+        params={"product_id": str(product_id), "retailer_code": retailer_code},
+    ).json()
+    assert len(rows) == 1
+    assert rows[0]["price_eur"] == "1.1000"
