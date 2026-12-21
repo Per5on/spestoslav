@@ -68,7 +68,7 @@ class NationalOfferInput(Input):
     retailer_code: str = Field(min_length=1, max_length=64)
     price_eur: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
     source_reference: HttpUrl
-    observed_at: AwareDatetime
+    observed_at: AwareDatetime | None = None
     valid_until: AwareDatetime
 
 
@@ -315,8 +315,9 @@ def create_national_offer(
     ):
         raise HTTPException(422, "An official retailer evidence URL is required")
     if (
-        not payload.observed_at <= now < payload.valid_until <= now + timedelta(days=31)
-        or payload.observed_at >= payload.valid_until
+        not now < payload.valid_until <= now + timedelta(days=31)
+        or (payload.observed_at is not None and
+            (payload.observed_at > now or payload.observed_at >= payload.valid_until))
     ):
         raise HTTPException(
             422, "Offer must have a past observation and future expiry within 31 days"
@@ -341,7 +342,11 @@ def national_rows(db, product_id=None, retailer_code=None):
             .over(
                 partition_by=(NationalOffer.product_id, NationalOffer.retailer_code),
                 order_by=(
-                    NationalOffer.observed_at.desc(),
+                    func.coalesce(
+                        NationalOffer.observed_at,
+                        NationalOffer.collected_at,
+                    ).desc().nullslast(),
+                    NationalOffer.collected_at.desc().nullslast(),
                     NationalOffer.verified_at.desc(),
                     NationalOffer.id,
                 ),
