@@ -71,10 +71,16 @@ def test_returns_categories_with_cheapest_offer_first_and_only_for_this_place():
     butter = body["categories"][0]
     assert butter["label"] == "Краве масло от 125 гр. до 250 гр."
     assert [o["retailer_code"] for o in butter["offers"]] == ["billa", "lidl"]
-    assert butter["offers"][0] == {
+    first = butter["offers"][0]
+    assert {
+        key: first[key] for key in (
+            "retailer_code", "price_eur", "promo_price_eur", "item_count", "observed_on", "source"
+        )
+    } == {
         "retailer_code": "billa", "price_eur": "1.2900", "promo_price_eur": None,
         "item_count": 24, "observed_on": "2026-12-01", "source": "kolkostruva.bg",
     }
+    assert first["collected_at"] is not None
     assert butter["offers"][1]["promo_price_eur"] == "1.4500"
     assert "9.9900" not in str(body)
 
