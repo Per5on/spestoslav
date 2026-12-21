@@ -158,7 +158,7 @@ assumed to exist.
 - Additional read-only schema inspection confirmed legacy VARCHAR columns are
   unbounded, locality coordinates are NOT NULL, branch retailer/city/locality
   type fields are NOT NULL, and price-observation currency is PostgreSQL
-  CHAR(1). The ORM pass was adjusted to reflect those types/nullability.
+  CHAR(3) (confirmed by information_schema and the 4,946 existing EUR rows). The ORM pass was adjusted to reflect those types/nullability.
 - The initial proposed merge of the two migration roots was rejected as
   unsafe. The design now specifies separately labelled `fresh@head` and
   `legacy@head` targets; no merge revision.
