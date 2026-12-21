@@ -22,9 +22,16 @@ export function displayOnlinePrices(rows: OnlinePrice[], bundled: OnlinePrice[],
       const expiry = Date.parse(row.valid_until);
       const freshnessValue = row.observed_at ?? row.collected_at;
       const freshness = freshnessValue ? Date.parse(freshnessValue) : NaN;
-      if (!Number.isFinite(expiry) || expiry > now || now - expiry > STALE_RETENTION_MS ||
-          !Number.isFinite(freshness) || freshness > now) continue;
+      if (!Number.isFinite(expiry)) continue;
       const previous = references.get(id);
+      if (previous && Date.parse(previous.valid_until) > now && expiry <= now) continue;
+      if (expiry > now) {
+        const clean = { ...row, is_stale: false };
+        delete clean.reference_date;
+        references.set(id, { ...clean, ...(row.collected_at ? { reference_date: row.collected_at } : {}) });
+        continue;
+      }
+      if (now - expiry > STALE_RETENTION_MS || !Number.isFinite(freshness) || freshness > now) continue;
       const previousFreshnessValue = previous?.observed_at ?? previous?.collected_at;
       const previousFreshness = previousFreshnessValue ? Date.parse(previousFreshnessValue) : NaN;
       if (previous && previousFreshness > freshness) continue;
