@@ -141,6 +141,7 @@ def test_price_timestamps_remain_distinct_through_submission_review_and_api():
         headers=ADMIN,
     )
     assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["published_as_current"] is True
     current = fixtures.client.get("/api/v1/prices/current").json()
     row = next(item for item in current if item["product_id"] == payload["product_id"])
     assert row["observed_at"] == observed.isoformat()
@@ -564,12 +565,14 @@ def test_national_offer_accepts_the_retailers_official_separate_online_shop():
     assert fixtures.client.post(url, json=payload, headers=ADMIN).status_code == 201
     unknown_date = {
         **payload,
+        "retailer_code": "other",
+        "source_reference": "https://other.example/product/evidence",
         "observed_at": None,
         "valid_until": (now + timedelta(hours=10)).isoformat(),
     }
     assert fixtures.client.post(url, json=unknown_date, headers=ADMIN).status_code == 201
     listed = fixtures.client.get(
-        "/api/v1/national-offers", params={"product_id": product_id, "retailer_code": "t_market"}
+        "/api/v1/national-offers", params={"product_id": product_id, "retailer_code": "other"}
     ).json()
     unknown = next(row for row in listed if row["observed_at"] is None)
     assert unknown["collected_at"] is not None
