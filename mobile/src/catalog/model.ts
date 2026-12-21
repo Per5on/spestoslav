@@ -32,7 +32,10 @@ export type Price = {
   product_id: string;
   branch_id: string;
   price_eur: number;
+  observed_at?: string | null;
+  collected_at?: string | null;
   verified_at: string;
+  valid_until?: string | null;
   expires_at?: string | null;
   source?: string;
 };
@@ -44,6 +47,8 @@ export type OnlinePrice = {
   source_reference?: string;
   price_scope: "NATIONAL_ONLINE";
   observed_at?: string;
+  collected_at?: string | null;
+  verified_at?: string;
   reference_date?: string;
 };
 export type ComparableOffer = Omit<OnlinePrice, "price_scope"> & {
@@ -62,13 +67,13 @@ export function moyatMagazinOffers(rows: Price[], stores: Store[], now = Date.no
     const expiry = row.expires_at ?? "9999-12-31T00:00:00Z";
     if (!(Date.parse(expiry) > now)) return [];
     return [{ product_id: row.product_id, retailer_code: "moyat_magazin", price_eur: String(row.price_eur),
-      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH", reference_date: row.verified_at }];
+      valid_until: expiry, price_scope: maximum ? "PROMOTIONAL_MAXIMUM" : "BRANCH", observed_at: row.observed_at, collected_at: row.collected_at, reference_date: row.collected_at ?? undefined }];
   });
 }
 
 export function groceryBranchOffers(rows: Price[], stores: Store[], online: ComparableOffer[], now = Date.now()): ComparableOffer[] {
   const branches = new Map(stores.map(store => [store.id, store]));
-  const currentOnline = new Set(online.filter(row => !(row.observed_at ?? row.reference_date) && Date.parse(row.valid_until) > now)
+  const currentOnline = new Set(online.filter(row => !(row.observed_at ?? row.collected_at ?? row.reference_date) && Date.parse(row.valid_until) > now)
     .map(row => JSON.stringify([row.retailer_code, row.product_id])));
   const local = rows.flatMap((row): ComparableOffer[] => {
     if (row.source !== "KZP_OPEN_ARCHIVE" || !row.expires_at ||
@@ -95,9 +100,9 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
     const previous = chain.get(row.product_id);
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousMaximum = previous?.price_scope === "PROMOTIONAL_MAXIMUM";
-    const updatedDate = row.observed_at ?? row.reference_date;
+    const updatedDate = row.observed_at ?? row.collected_at ?? row.reference_date;
     const reference = Boolean(updatedDate);
-    const previousReference = Boolean(previous?.observed_at ?? previous?.reference_date);
+    const previousReference = Boolean(previous?.observed_at ?? previous?.collected_at ?? previous?.reference_date);
     if (!previous || (previousReference !== reference ? !reference :
       (previousMaximum && !maximum) || (previousMaximum === maximum && price < Number(previous.price_eur)))) {
       chain.set(row.product_id, row);
