@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Index,
     ForeignKey,
+    Float,
     Integer,
     Numeric,
     SmallInteger,
@@ -45,13 +46,19 @@ class Locality(Base):
     name_latin: Mapped[str | None] = mapped_column(String(180))
     municipality_code: Mapped[str | None] = mapped_column(String(20))
     region_code: Mapped[str | None] = mapped_column(String(12))
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
     type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER")
     municipality: Mapped[str | None] = mapped_column(String(160))
     region: Mapped[str | None] = mapped_column(String(160))
     on_map: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         UniqueConstraint("source", "source_id", name="uq_inhabited_locality_source"),
-        Index("ix_localities_name_lower", func.lower(name)),
+        Index("idx_inhabited_localities_name", func.lower(name)),
+        Index("idx_inhabited_localities_name_bg", func.lower(name_bg)),
+        Index("ix_localities_name_latin", func.lower(name_latin)),
+        Index("idx_inhabited_localities_type", "type"),
+        Index("idx_inhabited_localities_on_map", "on_map"),
     )
 
 
@@ -137,7 +144,13 @@ class Product(Base):
         ForeignKey("product_categories.code"), nullable=False
     )
     barcode: Mapped[str | None] = mapped_column(String(64), index=False)
-    __table_args__ = (Index("ix_products_barcode", "barcode"),)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (
+        Index("uq_products_barcode", "barcode", unique=True, postgresql_where=(barcode.is_not(None) & (barcode != ""))),
+        Index("idx_products_category_name", "category_code", func.lower(name)),
+        Index("idx_products_normalized_name", func.lower(normalized_name)),
+    )
     brand: Mapped[str | None] = mapped_column(String(160))
     name: Mapped[str] = mapped_column(String(300), nullable=False)
     variant: Mapped[str | None] = mapped_column(String(200))
@@ -155,17 +168,33 @@ class StoreBranch(Base):
     retailer_code: Mapped[str] = mapped_column(
         ForeignKey("catalog_retailers.code"), nullable=False
     )
-    locality_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inhabited_localities.id"), nullable=False
+    locality_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("inhabited_localities.id")
     )
+    retailer_name: Mapped[str | None] = mapped_column(String())
+    city: Mapped[str | None] = mapped_column(String())
+    settlement: Mapped[str | None] = mapped_column(String())
+    locality_type: Mapped[str | None] = mapped_column(String(), server_default="OTHER")
+    municipality: Mapped[str | None] = mapped_column(String())
+    region: Mapped[str | None] = mapped_column(String())
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     branch_name: Mapped[str | None] = mapped_column(String(160))
     address: Mapped[str] = mapped_column(String(300), nullable=False)
-    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
-    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
     source: Mapped[str] = mapped_column(String(40), nullable=False, default="MANUAL")
     source_id: Mapped[str | None] = mapped_column(String(100))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    __table_args__ = (Index("ix_branch_locality", "locality_id", "active"),)
+    __table_args__ = (
+        Index("ix_store_branches_locality_active", "locality_id", "active"),
+        Index("idx_store_branches_city_active", func.lower(city), "active"),
+        Index("idx_store_branches_settlement_active", func.lower(settlement), "active"),
+        Index("idx_store_branches_retailer", "retailer_code"),
+        Index("idx_store_branches_active", "active"),
+        Index("uq_store_branches_source_id", "source", "source_id", unique=True),
+    )
 
 
 class BranchHoursSchedule(Base):
@@ -225,11 +254,14 @@ class PriceObservation(Base):
     )
     price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     regular_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR", server_default="EUR")
     source: Mapped[str] = mapped_column(String(80), nullable=False)
     source_reference: Mapped[str | None] = mapped_column(String(500))
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    price_note: Mapped[str | None] = mapped_column(String())
     legacy_price_timestamp: Mapped[datetime] = mapped_column(
         "legacy_price_timestamp", DateTime(timezone=True), nullable=False,
         server_default=func.now(),
@@ -248,13 +280,14 @@ class UserSubmission(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     submission_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-    locality_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("inhabited_localities.id")
-    )
+    content: Mapped[str] = mapped_column(String(), nullable=False)
+    location_label: Mapped[str | None] = mapped_column(String())
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (Index("idx_user_submissions_status_created", "status", created_at.desc()),)
