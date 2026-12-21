@@ -510,3 +510,33 @@ differences) remain documented. The committed SQL remains pinned to the
 original preview branch and has **not** been run against preview itself.
 No preview or production data/schema was changed; no deployment, merge or APK
 build was performed.
+
+### ORM compatibility and truthful Alembic baseline design — 21 December 2026
+
+A first ORM mapping correction was committed on the remediation branch to
+reflect the inspected legacy schema: nullable `StoreBranch.locality_id`,
+the actual `UserSubmission` location-label/coordinate contract, locality
+coordinates, denormalized branch fields and operational timestamps, product
+timestamps/partial barcode uniqueness, and legacy price-observation currency,
+creation time and note. These are mapping changes only; no database DDL or
+data changes were made. Backend CI and a complete metadata comparison have
+not yet been run against this edit.
+
+Added
+`docs/ALEMBIC_LEGACY_BASELINE_DESIGN.md` (commit
+`289e5c30e4c4eafdedf6781883e1c4a928c2191a`). The design keeps the existing
+`0001`–`0014` fresh-install lineage and proposes a distinct, assertion-only
+legacy Flyway/V6 baseline, a dedicated forward reconciliation lineage, and a
+no-op Alembic merge revision after both paths reach the same ORM-visible
+contract. It explicitly rejects stamping preview at a revision whose effects
+are absent and rejects replaying the fresh-install migrations against preview.
+
+**Not yet complete:** the full ORM metadata-to-preview comparison, the
+fresh-install compatibility revision, the legacy baseline/reconciliation
+revisions, merge head, and tests for both migration paths. The current ORM
+edit is a first compatibility pass, not a claim that every mapped schema
+difference is resolved. No Alembic command, preview DDL, production access,
+deployment, merge or APK build was performed.
+
+Next safe work: complete the full metadata diff and add targeted ORM mapping
+tests before writing the two migration lineages.
