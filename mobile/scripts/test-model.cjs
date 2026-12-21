@@ -67,7 +67,8 @@ assert.equal(unknownObservation.observed_at, undefined);
 assert.equal(unknownObservation.reference_date, "2026-11-23T09:30:00Z");
 const olderOffer = { ...onlineOffer, observed_at: "2026-11-21T08:00:00Z", collected_at: "2026-11-21T09:00:00Z", price_eur: "1.00" };
 const collectedExact = { ...onlineOffer, collected_at: "2026-11-22T09:00:00Z", reference_date: "2026-11-22T09:00:00Z" };
-assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 1 }], [collectedExact], [], refreshTime).cheapest.indicative, false);
+assert.equal(comparePublishedBasket([{ product: { id: "p1" }, quantity: 1 }], [collectedExact],
+  [{ id: "store", retailer_code: "local", retailer_name: "Local" }], refreshTime).cheapest.indicative, false);
 const newerOffer = { ...onlineOffer, observed_at: "2026-11-22T08:00:00Z", collected_at: "2026-11-22T09:00:00Z", price_eur: "1.50" };
 assert.equal(indexIndicativePrices([olderOffer, newerOffer], undefined, refreshTime).chains.get("local").get("p1").price_eur, "1.50");
 const staleCheaper = { ...newerOffer, price_eur: "0.50", valid_until: "2026-11-22T00:00:00Z", is_stale: true };
