@@ -15,7 +15,9 @@ type Props = {
   displayName: (product: Product) => string;
 };
 
-function VendorTotals({ category, basket, localityId, radiusKm, displayName }: Props & { category: "groceries" | "technology" }) {
+function VendorTotals({
+  category, basket, localityId, radiusKm, displayName,
+}: Props & { category: "groceries" | "technology" }) {
   const { t, styles: s, dark, language } = useUI();
   const catalog = useCatalog(category, localityId, SIMULATION_MODE, {}, radiusKm);
   const { offers } = pricedCatalogue(category, catalog);
