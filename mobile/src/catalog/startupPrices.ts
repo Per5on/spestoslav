@@ -8,6 +8,8 @@ export function startupCatalogue(category: Category, simulated: boolean) {
   return simulated || category === "fuel" ? empty : snapshot[category] as typeof empty;
 }
 
+const STALE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
 export function displayOnlinePrices(rows: OnlinePrice[], bundled: OnlinePrice[], now = Date.now()) {
   const key = (row: OnlinePrice) => JSON.stringify([row.product_id, row.retailer_code]);
   const current = rows.filter(row => Date.parse(row.valid_until) > now);
@@ -17,12 +19,16 @@ export function displayOnlinePrices(rows: OnlinePrice[], bundled: OnlinePrice[],
     for (const row of source) {
       const id = key(row);
       if (currentKeys.has(id)) continue;
-      const timestamp = row.observed_at ?? row.valid_until;
-      const date = Date.parse(timestamp);
-      if (!(date <= now)) continue;
+      const expiry = Date.parse(row.valid_until);
+      const freshnessValue = row.observed_at ?? row.collected_at;
+      const freshness = freshnessValue ? Date.parse(freshnessValue) : NaN;
+      if (!Number.isFinite(expiry) || expiry > now || now - expiry > STALE_RETENTION_MS ||
+          !Number.isFinite(freshness) || freshness > now) continue;
       const previous = references.get(id);
-      if (previous && Date.parse(previous.observed_at ?? previous.valid_until) > date) continue;
-      const clean = { ...row };
+      const previousFreshnessValue = previous?.observed_at ?? previous?.collected_at;
+      const previousFreshness = previousFreshnessValue ? Date.parse(previousFreshnessValue) : NaN;
+      if (previous && previousFreshness > freshness) continue;
+      const clean = { ...row, is_stale: true };
       delete clean.reference_date;
       references.set(id, { ...clean, ...(row.collected_at ? { reference_date: row.collected_at } : {}) });
     }
