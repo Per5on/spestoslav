@@ -547,7 +547,7 @@ Read-only schema inspection was extended across the public application tables.
 The ORM mapping pass was refined to use unbounded VARCHAR mappings where the
 legacy columns are unbounded, preserve NOT NULL locality coordinates and
 required branch identity fields, and map price-observation currency as
-PostgreSQL CHAR(1). The changes are in commits `a82795abae8cdb2a9a21dd83e086f0bf19dbc5fe`
+PostgreSQL CHAR(3), confirmed against information_schema and the 4,946 EUR rows. The changes are in commits `a82795abae8cdb2a9a21dd83e086f0bf19dbc5fe`
 and earlier ORM commits. They remain unverified by CI.
 
 A design flaw was identified and corrected in
