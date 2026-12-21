@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from PIL import Image
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 
 import test_locality_search as fixtures
@@ -833,7 +833,7 @@ def test_national_offer_missing_dates_are_not_ranked_by_review_time():
         product = db.scalar(select(Product))
         retailer = db.scalar(select(Retailer))
         older_id = __import__("uuid").uuid4()
-        newer_id = __import__("uuid").uuid4()
+        newer_id = __import__("uuid").UUID(int=older_id.int + 1)
         db.add_all([
             NationalOffer(
                 id=older_id, product_id=product.id, retailer_code=retailer.code,
@@ -848,6 +848,8 @@ def test_national_offer_missing_dates_are_not_ranked_by_review_time():
                 verified_by="second-review", valid_until=now + timedelta(days=2),
             ),
         ])
+        db.flush()
+        db.execute(update(NationalOffer).where(NationalOffer.id.in_([older_id, newer_id])).values(collected_at=None))
         product_id, retailer_code = product.id, retailer.code
     rows = fixtures.client.get(
         "/api/v1/national-offers",
