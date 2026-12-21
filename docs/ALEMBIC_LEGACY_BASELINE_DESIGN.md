@@ -1,6 +1,6 @@
 # Truthful Alembic baseline for the legacy preview schema
 
-Status: design in progress; no database changes authorized or performed.
+Status: dual-lineage implementation committed on p3-a-remediation; database execution and end-to-end legacy validation remain pending.
 Target examined: Neon project `long-resonance-77491878`, preview branch
 `br-soft-dust-bae0ndfr`, database `bgprices`.
 This document describes a migration architecture, not an instruction to run it.
@@ -184,3 +184,55 @@ assumed to exist.
 The next safe step is a complete metadata diff and a focused ORM mapping test.
 Do not infer that this design is ready to execute merely because the earlier
 two-column SQL test passed.
+
+
+## 7. Implementation update — 21 December 2026
+
+The proposed architecture has now been implemented in code on
+`p3-a-remediation` (not yet validated by a completed CI run or by execution
+against a preview-derived disposable branch):
+
+- `0001_initial` is labelled `fresh`.
+- `0015_fresh_schema_contract` is the fresh-lineage compatibility revision.
+  It converges the fresh schema to the ORM contract and uses explicit
+  preconditions where the original migrations lack trustworthy coordinates
+  or timestamps. It refuses to run on populated fresh-only tables rather
+  than fabricating historical values.
+- `1000_legacy_flyway_v6_baseline` is the assertion-only `legacy` root.
+  It checks the expected `bgprices` database, exact successful Flyway V5/V6
+  history, required table/column signature, legacy timestamp layout and
+  empty Alembic version table. It does not stamp or alter application tables.
+- `1001_legacy_price_provenance` is the legacy forward migration. It adds
+  receipt category provenance, adds category-price collection time while
+  retaining NULL for all pre-existing rows, preserves ambiguous timestamps
+  under explicit legacy names, and widens price-observation numeric precision.
+- `0013_price_timestamp_provenance` was corrected so `observed_at` has no
+  server default. Only `collected_at` defaults to `now()`; source observation
+  dates are never inferred from migration or retrieval time.
+- ORM metadata and offline tests were extended for the legacy contract and
+  two independent heads. PostgreSQL migration tests now target
+  `fresh@head` and compare the resulting schema directly with ORM metadata.
+
+The exact code revision recorded in the handoff is
+`c8564a9a076432891a1ca4d98359feaf8c9b1661`. Backend and mobile Actions runs
+were automatically triggered by branch pushes; the handoff records their
+run IDs and the fact that the backend suite includes `test_price_refresh.py`.
+No tests were intentionally dispatched. The connected GitHub integration
+does not expose workflow cancellation.
+
+### Remaining validation and authorization
+
+1. Review the current backend/mobile CI results and correct any failures.
+2. Perform a fresh-lineage PostgreSQL round trip using the disposable test
+   database configured by CI.
+3. After the code-level checks pass, request explicit approval to create a
+   **new temporary Neon branch directly from preview**, execute
+   `legacy@head` there, verify schema/data/timestamp invariants, then delete
+   the temporary branch. The previous disposable-branch approval is not
+   assumed to authorize another branch.
+4. Only after that evidence is accepted should a separate request be made
+   for applying the legacy path to preview. Preview execution, production
+   changes, deployment, merge to main and APK build remain separate gates.
+
+No Alembic command, preview or production DDL, stamp, deployment, merge or
+APK build has been performed as part of this implementation.
