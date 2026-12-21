@@ -64,6 +64,8 @@ assert.equal(index.referenceDates.get("b250"), "2026-12-02T10:00:00Z");
 const staleOffers = categoryOffers(rows, products, Date.parse("2026-12-20T00:00:00Z"));
 assert(staleOffers.every(offer => offer.is_stale));
 assert(model.indexIndicativePrices(staleOffers, undefined, Date.parse("2026-12-20T00:00:00Z")).stalePrices.has("b125"));
+const staleComparison = comparison.comparePublishedProducts([products[0]], products, staleOffers, stores, Date.parse("2026-12-20T00:00:00Z"));
+assert(staleComparison.groups[0].rows.every(row => row.isStale && !row.lowest));
 assert.equal(categoryOffers(rows, products, Date.parse("2027-01-05T00:00:00Z")).length, 0);
 
 // 3. Comparison: one row per chain per category, a fold for several variants, no unit price, never "lowest".
