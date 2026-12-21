@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, API_BASE_URL, httpStatus } from "../api";
 import { loadProducts } from "./cache";
 import { publishedPriceWindow } from "./priceSchedule";
-import { fuelOfferKey } from "./fuelReference";
+import { fuelOfferKey, fuelIds } from "./fuelReference";
 import type { OnlinePrice, Price, Product, Retailer, Store } from "./model";
 import { flattenCategoryPrices, type CategoryOfferRow, type CategoryPricesResponse } from "./categoryPrices";
 
@@ -206,6 +206,8 @@ export const pricesResource = catalogResource<Price>("prices",
 );
 
 const NATIONAL_LAST_KNOWN_RETENTION_MS = 7 * day;
+const FUEL_LAST_KNOWN_RETENTION_MS = 14 * day;
+const FUEL_PRODUCT_IDS = new Set(Object.values(fuelIds));
 
 export const onlineResource = catalogResource<OnlinePrice>("online",
   async (scope, signal) => await fuelSnapshotField("online", scope, signal) ?? allPages(localPath("national-offers", scope), signal, 100),
@@ -216,7 +218,8 @@ export const onlineResource = catalogResource<OnlinePrice>("online",
         !Number.isFinite(Date.parse(row.valid_until))) return [];
     const expiry = Date.parse(row.valid_until);
     const is_stale = expiry <= now;
-    if (is_stale && now - expiry > NATIONAL_LAST_KNOWN_RETENTION_MS) return [];
+    const retention = FUEL_PRODUCT_IDS.has(row.product_id) ? FUEL_LAST_KNOWN_RETENTION_MS : NATIONAL_LAST_KNOWN_RETENTION_MS;
+    if (is_stale && now - expiry > retention) return [];
     const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope,
       observed_at, collected_at, verified_at } = row;
     return [{ product_id, retailer_code, price_eur, valid_until, price_scope,
