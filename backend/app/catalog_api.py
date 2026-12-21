@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime, Field, HttpUrl, field_validator
-from sqlalchemy import case, select, func
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -341,7 +341,6 @@ def national_rows(db, product_id=None, retailer_code=None):
             .over(
                 partition_by=(NationalOffer.product_id, NationalOffer.retailer_code),
                 order_by=(
-                    case((NationalOffer.verified_by == "fuelo-chain-reference", 0), else_=1),
                     NationalOffer.observed_at.desc(),
                     NationalOffer.verified_at.desc(),
                     NationalOffer.id,
