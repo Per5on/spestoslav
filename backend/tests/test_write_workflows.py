@@ -12,6 +12,7 @@ from app.main import app
 from app.db import get_db
 from app.auth import Principal, current_user
 from app.marketplace import CurrentPrice, PriceCache, Promotion, ReceiptScan
+from app.workflows import NationalOffer
 from app.models import Locality, Product, Retailer, StoreBranch
 from app.receipt_worker import process_one
 
@@ -547,6 +548,34 @@ def test_unknown_legacy_price_timestamp_does_not_use_verification_time_for_fresh
     )
     assert reviewed.status_code == 200, reviewed.text
     assert reviewed.json()["published_as_current"] is True
+
+
+def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
+    now = datetime.now(timezone.utc)
+    with fixtures.TestingSessionLocal.begin() as db:
+        product = db.scalar(select(Product))
+        retailer = db.scalar(select(Retailer))
+        db.add_all([
+            NationalOffer(
+                product_id=product.id, retailer_code=retailer.code, price_eur=Decimal("1.10"),
+                source_reference="https://example.test/older", observed_at=now - timedelta(days=2),
+                collected_at=now - timedelta(days=2), verified_at=now,
+                verified_by="fuelo-chain-reference", valid_until=now + timedelta(days=5),
+            ),
+            NationalOffer(
+                product_id=product.id, retailer_code=retailer.code, price_eur=Decimal("1.40"),
+                source_reference="https://example.test/newer", observed_at=now - timedelta(days=1),
+                collected_at=now - timedelta(days=1), verified_at=now - timedelta(days=1),
+                verified_by="manual-entry", valid_until=now + timedelta(days=5),
+            ),
+        ])
+    rows = fixtures.client.get(
+        "/api/v1/national-offers",
+        params={"product_id": str(product.id), "retailer_code": retailer.code},
+    ).json()
+    assert len(rows) == 1
+    assert rows[0]["price_eur"] == "1.40"
+    assert rows[0]["verified_by"] if "verified_by" in rows[0] else True
 
 
 def test_national_offer_accepts_the_retailers_official_separate_online_shop():
