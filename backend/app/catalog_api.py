@@ -579,7 +579,7 @@ def compare_basket(payload: BasketInput, db: Session = Depends(get_db)):
     by_branch = {}
     for price in prices:
         by_branch.setdefault(price.branch_id, {})[price.product_id] = (
-            price.price_eur, price.verified_at,
+            price.price_eur, price.observed_at, price.collected_at, price.verified_at, price.expires_at,
         )
     promotions = db.scalars(
         select(Promotion).where(
@@ -595,7 +595,7 @@ def compare_basket(payload: BasketInput, db: Session = Depends(get_db)):
         previous = values.get(promotion.product_id)
         if previous is None or promotion.promotional_price_eur < previous[0]:
             # Verified promotions have a validity window but no verification timestamp.
-            values[promotion.product_id] = (promotion.promotional_price_eur, None)
+            values[promotion.product_id] = (promotion.promotional_price_eur, None, None, None, promotion.ends_at)
 
     def quote(scope, branch, retailer, retailer_name, product_prices):
         items = []
@@ -603,7 +603,7 @@ def compare_basket(payload: BasketInput, db: Session = Depends(get_db)):
         total = Decimal("0")
         for item in payload.items:
             product_id = str(item.product_id)
-            price, verified_at = product_prices.get(item.product_id, (None, None))
+            price, observed_at, collected_at, verified_at, valid_until = product_prices.get(item.product_id, (None, None, None, None, None))
             subtotal = None if price is None else item.quantity * price
             if subtotal is None:
                 missing.append(product_id)
@@ -614,8 +614,10 @@ def compare_basket(payload: BasketInput, db: Session = Depends(get_db)):
                 "quantity": item.quantity,
                 "unit_price_eur": str(price) if price is not None else None,
                 "subtotal_eur": str(subtotal) if subtotal is not None else None,
-                "verified_at": (verified_at if verified_at.tzinfo else verified_at.replace(tzinfo=timezone.utc))
-                if verified_at is not None else None,
+                "observed_at": api_timestamp(observed_at),
+                "collected_at": api_timestamp(collected_at),
+                "verified_at": api_timestamp(verified_at),
+                "valid_until": api_timestamp(valid_until),
             })
         return {
             "price_scope": scope,
@@ -646,7 +648,7 @@ def compare_basket(payload: BasketInput, db: Session = Depends(get_db)):
         online = {}
         for offer in offers:
             online.setdefault(offer.retailer_code, {})[offer.product_id] = (
-                offer.price_eur, offer.verified_at,
+                offer.price_eur, offer.observed_at, offer.collected_at, offer.verified_at, offer.valid_until,
             )
         for retailer, product_prices in online.items():
             quotes.append(
