@@ -121,11 +121,12 @@ export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[
     const maximum = row.price_scope === "PROMOTIONAL_MAXIMUM";
     const previousReference = referenceDates.has(id);
     const updatedDate = row.observed_at ?? row.collected_at ?? row.reference_date;
+    const displayDate = row.collected_at ?? row.reference_date;
     const reference = Boolean(updatedDate);
     if (!products.has(id) || (previousReference !== reference ? !reference :
       price < previous || (price === previous && !maximum))) {
       products.set(id, price);
-      if (updatedDate) referenceDates.set(id, updatedDate);
+      if (displayDate) referenceDates.set(id, displayDate);
       else referenceDates.delete(id);
       if (maximum) promotionalMaxima.add(id);
       else promotionalMaxima.delete(id);
