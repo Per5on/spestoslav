@@ -327,3 +327,94 @@ re-audited if preview data changes before any separately approved execution.
 **Validation status:** script content and its preconditions were reviewed
 against the read-only schema results and migration source. It has not been
 executed or tested against a disposable database. No database state changed.
+
+
+### Full Alembic 0001–0012 versus preview schema comparison — 21 December 2026
+
+**Read-only scope:** Compared migration source files 0001–0012 (including SQL
+files for 0006–0010) against every public table's columns, indexes and
+constraints in Neon preview project `long-resonance-77491878`, branch
+`br-soft-dust-bae0ndfr`, database `bgprices`. No schema or data was changed.
+
+**Migration chain confirmed:**
+`0001_initial` → `0002_locality_postal_codes` →
+`0003_marketplace_core` → `0004_review_workflows` →
+`0005_catalog_and_freshness` → `0006_remove_home_postal` →
+`0007_grocery_workflows` → `0008_technology_catalog` →
+`0009_locality_ekatte` → `0010_category_prices` →
+`0011_receipt_categories` → `0012_branch_working_hours`.
+The actual preview history remains Flyway baseline 5 plus V6, with no
+`alembic_version`; the chain above is source-code history, not proof that
+these migrations ran against preview.
+
+**Schema effects verified present:**
+- Core category and retailer tables, product and branch identity fields,
+  price/receipt/review tables, product barcode/media/identification tables,
+  collection sources, national offers, promotions, receipt jobs, grocery
+  identities/groups, technology identities/groups and locality–EKATTE
+  mapping are present.
+- The 0002 locality identity additions (`name_latin`,
+  `municipality_code`, `region_code`) are present.
+- The 0006 retirement effects are present: `locality_postal_codes` and
+  the locality/store postal columns are absent; no Home category, retailer,
+  product or branch records remain. Do not replay 0006: its SQL contains
+  destructive DELETE statements.
+- The 0007 receipt idempotency fields and unique request index are present.
+- The 0008 technology tables and 0009 `locality_ekatte` table have their
+  expected primary/foreign keys and uniqueness/check constraints.
+- All three 0012 branch-hours tables match the migration's columns,
+  defaults, primary/foreign keys, check constraints, unique exception-date
+  constraint and exception-date index.
+
+**Confirmed missing migration effects:**
+- 0011: `receipt_scans.category_code` and its FK/backfill are absent.
+- 0010: `category_price_observations.collected_at` is absent even though
+  `0010_category_prices.sql` declares it. The table exists with its expected
+  core PK, FKs, price/item/ekatte checks and place index, but appears to have
+  been created from a partial/manual schema; `CREATE TABLE IF NOT EXISTS`
+  cannot repair an already-existing table. 0014 also adds this column
+  defensively.
+- 0013/0014 are not applied: `current_prices` still has the old
+  `observed_at` and no clean `collected_at`; `price_cache` and
+  `price_observations` still have the legacy `collected_at` and no clean
+  `observed_at`; `price_observations` has no `verified_at`;
+  `national_offers.observed_at` is still NOT NULL and
+  `national_offers.collected_at` is absent.
+
+**Legacy schema deviations to preserve and explicitly account for:**
+- `inhabited_localities` has extra latitude/longitude columns and indexes
+  beyond 0001–0012. These are not postal columns and must be retained.
+- `store_branches` has legacy denormalized fields
+  (`retailer_name`, `city`, `settlement`, `locality_type`,
+  `municipality`, `region`), timestamps and operational indexes. Its
+  `locality_id` is nullable although 0001 declared it NOT NULL; branch
+  latitude/longitude remain after 0006. Do not tighten or drop these fields
+  as part of this remediation.
+- `products` has `created_at`/`updated_at`, additional category/name
+  indexes and a partial unique barcode index instead of the original
+  non-unique barcode index. Preserve the existing uniqueness and indexes.
+- `price_observations` has legacy `currency`, `created_at` and
+  `price_note` fields plus additional checks/indexes. Keep them; V6 is
+  recorded as adding the price note.
+- `user_submissions` differs materially from 0001: the preview has
+  `location_label`, latitude and longitude with coordinate/content/type
+  checks, while the initial migration declared `locality_id` and
+  `reviewed_at`. No later migration in 0001–0012 explains this exact
+  shape. Treat this as a legacy contract to investigate, not as a column
+  to add/drop blindly.
+- Several constraints/indexes have legacy names or stronger/equivalent
+  checks compared with the original migration names. Preserve them unless
+  a later reviewed reconciliation explicitly proves a change is needed.
+
+**Baseline conclusion:** this is a mixed legacy/Flyway/manual schema with
+known, intentional and unexplained differences from the Alembic chain.
+Do not run `alembic upgrade head`, do not stamp 0012 yet, and do not replay
+0001–0010. The previously prepared
+`backend/migrations/sql/preview_reconcile_legacy_schema.sql` addresses only
+the two confirmed missing pre-0012 columns; its content has not been run or
+tested against a disposable database. Before any preview DDL, the remaining
+work is to resolve/document the `user_submissions` and nullable branch
+locality deviations, review the script against the latest data fingerprint,
+test it on a disposable branch, and define an explicit legacy-baseline
+procedure that records accepted differences. Preview migration execution
+still needs separate approval; production remains untouched.
