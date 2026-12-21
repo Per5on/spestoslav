@@ -5,9 +5,8 @@ import argparse
 import csv
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 import json
 import os
 from pathlib import Path
