@@ -136,7 +136,7 @@ const catalogue = load("catalogData", {
     assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
     assert.equal(paths.length, earlier);
     time = Date.parse(reference.valid_until);
-    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [{ ...reference, is_stale: true }]);
     earlier = paths.length;
     const recovered = { ...reference, valid_until: "2026-11-27T19:00:00.000Z" };
     fetchResult = async () => [recovered];
