@@ -13,7 +13,7 @@ from app.db import get_db
 from app.auth import Principal, current_user
 from app.marketplace import CurrentPrice, PriceCache, Promotion, ReceiptScan
 from app.workflows import NationalOffer
-from app.models import Locality, Product, Retailer, StoreBranch
+from app.models import Locality, Category, Product, Retailer, StoreBranch
 from app.receipt_worker import process_one
 
 
@@ -548,6 +548,59 @@ def test_unknown_legacy_price_timestamp_does_not_use_verification_time_for_fresh
     )
     assert reviewed.status_code == 200, reviewed.text
     assert reviewed.json()["published_as_current"] is True
+
+
+def test_fuel_price_validity_is_limited_to_24_hours_from_collection():
+    user()
+    with fixtures.TestingSessionLocal.begin() as db:
+        product = db.scalar(select(Product))
+        retailer = db.scalar(select(Retailer))
+        product.category_code = "FUEL"
+        retailer.category_code = "FUEL"
+        retailer.website_url = "https://fuel.example"
+        db.add(Category(code="FUEL", name_bg="Горива", name_en="Fuel"))
+        product_id = product.id
+        retailer_code = retailer.code
+        branch_id = db.scalar(select(StoreBranch.id))
+    now = datetime.now(timezone.utc)
+    payload = price()
+    payload.update({
+        "product_id": str(product_id),
+        "branch_id": str(branch_id),
+        "observed_at": None,
+        "expires_at": (now + timedelta(hours=25)).isoformat(),
+    })
+    rejected = fixtures.client.post(
+        "/api/v1/submissions/prices", json=payload,
+        headers={"Idempotency-Key": "fuel-over-24-hours"},
+    )
+    assert rejected.status_code == 422, rejected.text
+    payload["expires_at"] = (now + timedelta(hours=23)).isoformat()
+    accepted = fixtures.client.post(
+        "/api/v1/submissions/prices", json=payload,
+        headers={"Idempotency-Key": "fuel-within-24-hours"},
+    )
+    assert accepted.status_code == 201, accepted.text
+    assert accepted.json()["observed_at"] is None
+    assert accepted.json()["collected_at"] is not None
+
+    national = {
+        "product_id": str(product_id),
+        "retailer_code": retailer_code,
+        "price_eur": "1.50",
+        "source_reference": "https://fuel.example/fuel-prices",
+        "observed_at": None,
+        "valid_until": (now + timedelta(hours=25)).isoformat(),
+    }
+    rejected_offer = fixtures.client.post(
+        "/api/v1/admin/national-offers", json=national, headers=ADMIN
+    )
+    assert rejected_offer.status_code == 422, rejected_offer.text
+    national["valid_until"] = (now + timedelta(hours=23)).isoformat()
+    accepted_offer = fixtures.client.post(
+        "/api/v1/admin/national-offers", json=national, headers=ADMIN
+    )
+    assert accepted_offer.status_code == 201, accepted_offer.text
 
 
 def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
