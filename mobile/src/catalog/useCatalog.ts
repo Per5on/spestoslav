@@ -19,7 +19,12 @@ const noRetailers: Retailer[] = [];
 const noCategoryRows: CategoryOfferRow[] = [];
 type Products = { rows: Product[]; cached: boolean };
 type LocalData = {
-  localityId: string; radiusKm?: 5 | 10; stores?: Store[]; prices?: Price[]; online?: OnlinePrice[]; categoryPrices?: CategoryOfferRow[];
+  localityId: string;
+  radiusKm?: 5 | 10;
+  stores?: Store[];
+  prices?: Price[];
+  online?: OnlinePrice[];
+  categoryPrices?: CategoryOfferRow[];
 };
 
 export function useCatalog(
@@ -44,7 +49,8 @@ export function useCatalog(
   const [refreshing, setRefreshing] = useState(false);
   const loadKey = `${category}:${localityId ?? ""}:${radiusKm ?? 0}:${resumeRevision}:${revision}`;
   const loaded = finished === loadKey;
-  const data = locals[category]?.localityId === localityId && locals[category]?.radiusKm === radiusKm ? locals[category] : undefined;
+  const data = locals[category]?.localityId === localityId &&
+    locals[category]?.radiusKm === radiusKm ? locals[category] : undefined;
 
   useEffect(() => {
     let previous = AppState.currentState;
@@ -93,7 +99,8 @@ export function useCatalog(
     function show<K extends "stores" | "prices" | "online" | "categoryPrices">(field: K, rows: LocalData[K]) {
       if (!localityId || signal.aborted) return;
       setLocals(previous => {
-        const current = previous[category]?.localityId === localityId && previous[category]?.radiusKm === radiusKm ? previous[category] : undefined;
+        const current = previous[category]?.localityId === localityId &&
+          previous[category]?.radiusKm === radiusKm ? previous[category] : undefined;
         if (current?.[field] === rows) return previous;
         return { ...previous, [category]: { ...current, localityId, radiusKm, [field]: rows } };
       });
@@ -165,7 +172,9 @@ export function useCatalog(
     if (!warm) return;
     const controller = new AbortController();
     // Let the selected tab render and settle before fetching other tabs.
-    const timer = setTimeout(() => void warmOtherCatalogs(category, localityId, controller.signal, radiusKm), 700);
+    const timer = setTimeout(
+      () => void warmOtherCatalogs(category, localityId, controller.signal, radiusKm), 700,
+    );
     return () => {
       clearTimeout(timer);
       controller.abort();
