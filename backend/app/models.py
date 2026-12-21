@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    CHAR,
     Date,
     DateTime,
     Index,
@@ -25,11 +26,11 @@ from .db import Base
 
 class Category(Base):
     __tablename__ = "product_categories"
-    code: Mapped[str] = mapped_column(String(40), primary_key=True)
-    name_bg: Mapped[str] = mapped_column(String(120), nullable=False)
-    name_en: Mapped[str] = mapped_column(String(120), nullable=False)
-    description_bg: Mapped[str] = mapped_column(String(300), nullable=False, default="")
-    description_en: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    code: Mapped[str] = mapped_column(String(), primary_key=True)
+    name_bg: Mapped[str] = mapped_column(String(), nullable=False)
+    name_en: Mapped[str] = mapped_column(String(), nullable=False)
+    description_bg: Mapped[str] = mapped_column(String(), nullable=False, default="")
+    description_en: Mapped[str] = mapped_column(String(), nullable=False, default="")
     sort_order: Mapped[int] = mapped_column(nullable=False, default=0)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
@@ -39,18 +40,18 @@ class Locality(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    source: Mapped[str] = mapped_column(String(40), nullable=False)
-    source_id: Mapped[str] = mapped_column(String(100), nullable=False)
-    name: Mapped[str] = mapped_column(String(180), nullable=False)
-    name_bg: Mapped[str | None] = mapped_column(String(180))
-    name_latin: Mapped[str | None] = mapped_column(String(180))
-    municipality_code: Mapped[str | None] = mapped_column(String(20))
-    region_code: Mapped[str | None] = mapped_column(String(12))
-    latitude: Mapped[float | None] = mapped_column(Float)
-    longitude: Mapped[float | None] = mapped_column(Float)
-    type: Mapped[str] = mapped_column(String(24), nullable=False, default="OTHER")
-    municipality: Mapped[str | None] = mapped_column(String(160))
-    region: Mapped[str | None] = mapped_column(String(160))
+    source: Mapped[str] = mapped_column(String(), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(), nullable=False)
+    name: Mapped[str] = mapped_column(String(), nullable=False)
+    name_bg: Mapped[str | None] = mapped_column(String())
+    name_latin: Mapped[str | None] = mapped_column(String())
+    municipality_code: Mapped[str | None] = mapped_column(String())
+    region_code: Mapped[str | None] = mapped_column(String())
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    type: Mapped[str] = mapped_column(String(), nullable=False, default="OTHER")
+    municipality: Mapped[str | None] = mapped_column(String())
+    region: Mapped[str | None] = mapped_column(String())
     on_map: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         UniqueConstraint("source", "source_id", name="uq_inhabited_locality_source"),
@@ -67,8 +68,8 @@ class LocalityEkatte(Base):
     locality_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("inhabited_localities.id"), primary_key=True
     )
-    ekatte_code: Mapped[str] = mapped_column(String(5), nullable=False)
-    source_reference: Mapped[str] = mapped_column(String(500), nullable=False)
+    ekatte_code: Mapped[str] = mapped_column(String(), nullable=False)
+    source_reference: Mapped[str] = mapped_column(String(), nullable=False)
     source_as_of: Mapped[date] = mapped_column(Date, nullable=False)
     __table_args__ = (
         UniqueConstraint("ekatte_code", name="uq_locality_ekatte_code"),
@@ -81,7 +82,7 @@ class KolkostruvaCategory(Base):
 
     __tablename__ = "kolkostruva_categories"
     category_code: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
-    label: Mapped[str] = mapped_column(String(300), nullable=False)
+    label: Mapped[str] = mapped_column(String(), nullable=False)
     __table_args__ = (
         UniqueConstraint("label", name="uq_kolkostruva_category_label"),
         CheckConstraint("category_code > 0", name="ck_kolkostruva_category_positive"),
@@ -99,7 +100,7 @@ class CategoryPriceObservation(Base):
     retailer_code: Mapped[str] = mapped_column(
         ForeignKey("catalog_retailers.code"), primary_key=True
     )
-    ekatte_code: Mapped[str] = mapped_column(String(5), primary_key=True)
+    ekatte_code: Mapped[str] = mapped_column(String(), primary_key=True)
     category_code: Mapped[int] = mapped_column(
         ForeignKey("kolkostruva_categories.category_code"), primary_key=True
     )
@@ -111,7 +112,7 @@ class CategoryPriceObservation(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     source: Mapped[str] = mapped_column(
-        String(80), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
+        String(), nullable=False, default="kolkostruva.bg", server_default="kolkostruva.bg"
     )
     __table_args__ = (
         CheckConstraint("price_eur > 0", name="ck_category_price_positive"),
@@ -126,12 +127,12 @@ class CategoryPriceObservation(Base):
 
 class Retailer(Base):
     __tablename__ = "catalog_retailers"
-    code: Mapped[str] = mapped_column(String(64), primary_key=True)
-    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    code: Mapped[str] = mapped_column(String(), primary_key=True)
+    name: Mapped[str] = mapped_column(String(), nullable=False)
     category_code: Mapped[str] = mapped_column(
         ForeignKey("product_categories.code"), nullable=False
     )
-    website_url: Mapped[str | None] = mapped_column(String(500))
+    website_url: Mapped[str | None] = mapped_column(String())
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
@@ -143,15 +144,15 @@ class Product(Base):
     category_code: Mapped[str] = mapped_column(
         ForeignKey("product_categories.code"), nullable=False
     )
-    barcode: Mapped[str | None] = mapped_column(String(64), index=False)
+    barcode: Mapped[str | None] = mapped_column(String(), index=False)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    brand: Mapped[str | None] = mapped_column(String(160))
-    name: Mapped[str] = mapped_column(String(300), nullable=False)
-    variant: Mapped[str | None] = mapped_column(String(200))
+    brand: Mapped[str | None] = mapped_column(String())
+    name: Mapped[str] = mapped_column(String(), nullable=False)
+    variant: Mapped[str | None] = mapped_column(String())
     package_quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
-    package_unit: Mapped[str | None] = mapped_column(String(32))
-    normalized_name: Mapped[str] = mapped_column(String(400), nullable=False)
+    package_unit: Mapped[str | None] = mapped_column(String())
+    normalized_name: Mapped[str] = mapped_column(String(), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         Index("uq_products_barcode", "barcode", unique=True, postgresql_where=text("barcode IS NOT NULL AND barcode <> ''")),
@@ -171,21 +172,21 @@ class StoreBranch(Base):
     locality_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("inhabited_localities.id")
     )
-    retailer_name: Mapped[str | None] = mapped_column(String())
-    city: Mapped[str | None] = mapped_column(String())
+    retailer_name: Mapped[str] = mapped_column(String(), nullable=False)
+    city: Mapped[str] = mapped_column(String(), nullable=False)
     settlement: Mapped[str | None] = mapped_column(String())
-    locality_type: Mapped[str | None] = mapped_column(String(), server_default="OTHER")
+    locality_type: Mapped[str] = mapped_column(String(), nullable=False, server_default="OTHER")
     municipality: Mapped[str | None] = mapped_column(String())
     region: Mapped[str | None] = mapped_column(String())
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    branch_name: Mapped[str | None] = mapped_column(String(160))
-    address: Mapped[str] = mapped_column(String(300), nullable=False)
+    branch_name: Mapped[str | None] = mapped_column(String())
+    address: Mapped[str] = mapped_column(String(), nullable=False)
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
-    source: Mapped[str] = mapped_column(String(40), nullable=False, default="MANUAL")
-    source_id: Mapped[str | None] = mapped_column(String(100))
+    source: Mapped[str] = mapped_column(String(), nullable=False, default="MANUAL")
+    source_id: Mapped[str | None] = mapped_column(String())
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     __table_args__ = (
         Index("ix_store_branches_locality_active", "locality_id", "active"),
@@ -202,11 +203,11 @@ class BranchHoursSchedule(Base):
     branch_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("store_branches.id", ondelete="CASCADE"), primary_key=True
     )
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VERIFIED")
-    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    status: Mapped[str] = mapped_column(String(), nullable=False, default="VERIFIED")
+    source_url: Mapped[str] = mapped_column(String(), nullable=False)
     checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     effective_from: Mapped[date | None] = mapped_column(Date)
-    parser_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    parser_id: Mapped[str] = mapped_column(String(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -230,11 +231,11 @@ class BranchHoursException(Base):
         ForeignKey("branch_hours_schedules.branch_id", ondelete="CASCADE"), nullable=False
     )
     exception_date: Mapped[date] = mapped_column(Date, nullable=False)
-    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    label: Mapped[str] = mapped_column(String(), nullable=False)
     is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     opens_at: Mapped[time | None] = mapped_column(Time)
     closes_at: Mapped[time | None] = mapped_column(Time)
-    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(), nullable=False)
     __table_args__ = (
         UniqueConstraint("branch_id", "exception_date", name="uq_branch_hours_exception_date"),
         Index("ix_branch_hours_exceptions_date", "exception_date"),
@@ -254,9 +255,9 @@ class PriceObservation(Base):
     )
     price_eur: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     regular_price_eur: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    currency: Mapped[str | None] = mapped_column(String(3), default="EUR", server_default="EUR")
-    source: Mapped[str] = mapped_column(String(80), nullable=False)
-    source_reference: Mapped[str | None] = mapped_column(String(500))
+    currency: Mapped[str] = mapped_column(CHAR(1), nullable=False, default="EUR", server_default="EUR")
+    source: Mapped[str] = mapped_column(String(), nullable=False)
+    source_reference: Mapped[str | None] = mapped_column(String())
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -279,12 +280,12 @@ class UserSubmission(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    submission_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    submission_type: Mapped[str] = mapped_column(String(), nullable=False)
     content: Mapped[str] = mapped_column(String(), nullable=False)
     location_label: Mapped[str | None] = mapped_column(String())
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    status: Mapped[str] = mapped_column(String(), nullable=False, default="PENDING")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
