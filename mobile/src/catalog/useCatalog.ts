@@ -27,6 +27,7 @@ export function useCatalog(
   localityId: string | undefined,
   demo: boolean,
   { active = true, includePrices = true }: { active?: boolean; includePrices?: boolean } = {},
+  radiusKm?: 5 | 10,
 ) {
   const [revision, setRevision] = useState(0);
   const [resumeRevision, setResumeRevision] = useState(0);
