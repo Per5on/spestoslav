@@ -40,7 +40,7 @@ function catalogResource<T>(
     async clear() {
       generation += 1;
       latest.clear();
-      await AsyncStorage.multiRemove(categories.map(category => prefix + slot + ":" + category));
+      await AsyncStorage.multiRemove(categories.flatMap(category => [prefix + slot + ":" + category, prefix + slot + ":" + category + ":radius-5", prefix + slot + ":" + category + ":radius-10"]));
     },
     async load(
       scope: Scope,
