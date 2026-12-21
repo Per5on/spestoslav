@@ -6,6 +6,7 @@ It refuses to synthesize historical timestamps or locality coordinates.
 """
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 revision = "0015_fresh_schema_contract"
 down_revision = "0014_category_price_collected_at"
@@ -402,7 +403,7 @@ def downgrade():
     op.drop_column("user_submissions", "longitude")
     op.drop_column("user_submissions", "latitude")
     op.drop_column("user_submissions", "location_label")
-    op.add_column("user_submissions", sa.Column("locality_id", sa.dialects.postgresql.UUID(as_uuid=True), nullable=True))
+    op.add_column("user_submissions", sa.Column("locality_id", postgresql.UUID(as_uuid=True), nullable=True))
     op.create_foreign_key(
         "user_submissions_locality_id_fkey",
         "user_submissions",
