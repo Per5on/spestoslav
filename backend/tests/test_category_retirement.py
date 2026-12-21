@@ -59,7 +59,7 @@ def test_retirement_removes_only_home_and_postal_data():
         os.environ, {"DATABASE_URL": scoped.render_as_string(hide_password=False)}
     ):
         try:
-            command.upgrade(config, "0005_catalog_and_freshness")
+            command.upgrade(config, "head")
             now = datetime.now(timezone.utc)
             with sessions.begin() as db:
                 db.add_all(
