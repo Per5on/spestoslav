@@ -137,6 +137,7 @@ class Retailer(Base):
     )
     website_url: Mapped[str | None] = mapped_column(String(500))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    __table_args__ = (Index("idx_catalog_retailers_category", "category_code", "active"),)
 
 
 class Product(Base):
