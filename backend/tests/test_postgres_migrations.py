@@ -28,10 +28,10 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "migrations"))
     try:
-        command.upgrade(config, "head")
+        command.upgrade(config, "fresh@head")
         command.check(config)
-        command.downgrade(config, "base")
-        command.upgrade(config, "head")
+        command.downgrade(config, "fresh@base")
+        command.upgrade(config, "fresh@head")
         command.check(config)
         # Exercise the real PostgreSQL transaction/upsert path after migrations.
         from sqlalchemy.orm import sessionmaker
@@ -53,6 +53,8 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
                 name="Sofija",
                 name_bg="София",
                 name_latin="Sofija",
+                latitude=42.6977,
+                longitude=23.3219,
                 municipality="Столична",
                 region="София (столица)",
             )
@@ -69,6 +71,12 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
             branch = StoreBranch(
                 retailer_code=retailer.code,
                 locality_id=locality.id,
+                retailer_name=retailer.name,
+                city=locality.name_bg,
+                settlement=locality.name_bg,
+                locality_type="CITY",
+                municipality=locality.municipality,
+                region=locality.region,
                 address="Test street 1",
             )
             db.add(branch)
@@ -185,7 +193,7 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
         from io import StringIO
 
         config.output_buffer = StringIO()
-        command.upgrade(config, "head", sql=True)
+        command.upgrade(config, "fresh@head", sql=True)
         assert "CREATE TABLE receipt_items" in config.output_buffer.getvalue()
     finally:
         # Only this random test schema, on the explicitly supplied test database.
@@ -222,7 +230,7 @@ def test_grocery_orm_and_connected_sql_imports_keep_identical_ids(monkeypatch):
     config.set_main_option("script_location", str(root / "migrations"))
     monkeypatch.setenv("DATABASE_URL", scoped.render_as_string(hide_password=False))
     try:
-        command.upgrade(config, "head")
+        command.upgrade(config, "fresh@head")
         data = importer.load_catalog()
         with sessions.begin() as db:
             importer.import_catalog(db, data)
