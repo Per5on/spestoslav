@@ -210,3 +210,92 @@ the backend and mobile CI runs recorded below.
 **Still approval-gated:** applying migrations to preview/production,
 deployments, merge to main, production data writes and APK builds. None of
 those actions was performed in this remediation.
+
+
+### Preview database migration reconciliation — read-only comparison, 21 December 2026
+
+**Target inspected:** Neon project `long-resonance-77491878`, preview branch
+`br-soft-dust-bae0ndfr`, database `bgprices`. Production was not queried or changed
+as part of this comparison.
+
+**Migration identity:** the preview has `flyway_schema_history`, not
+`alembic_version`. Its Flyway history contains only a successful baseline at
+version 5 and `V6__add_price_note.sql`. There is no Alembic revision recorded.
+The repository's Alembic chain is `0001_initial` through
+`0014_category_price_collected_at`; it is not the migration history that created
+this preview database. Therefore the preview cannot safely be treated as a clean
+Alembic database, and no Alembic stamp or upgrade was run.
+
+**Read-only data and schema findings:**
+
+- Existing data is material: `current_prices` 3,819 rows;
+  `price_observations` 4,946; `national_offers` 1,017;
+  `category_price_observations` 17,862; `store_branches` 1,818;
+  `products` 2,005; `catalog_retailers` 31. `price_cache` and
+  `receipt_scans` currently have zero rows.
+- The Home category cleanup from migration 0006 is reflected in the data:
+  no Home category, retailers, products or branches remain. The retired
+  `locality_postal_codes` table is absent, and the old locality/store postal
+  columns are absent.
+- The three branch-hours tables and their primary/foreign keys, checks,
+  unique constraint and exception-date index are present. They match the
+  structure declared by 0012; previously imported preview schedule data remains.
+- `receipt_scans.category_code` is missing, so 0011 is not reflected in the
+  preview schema.
+- `category_price_observations.collected_at` is missing, despite the current
+  0010 SQL defining it and 0014 adding it defensively. The table contains
+  17,862 rows; do not infer collection timestamps from `observed_on`.
+- Timestamp provenance is still in the pre-0013 shape:
+  `current_prices` has the old `observed_at`, but no `collected_at`;
+  `price_cache` and `price_observations` have their old `collected_at`,
+  but no clean `observed_at`; `price_observations` has no `verified_at`;
+  `national_offers` has non-null `observed_at` and `verified_at`, but no
+  `collected_at`.
+- The legacy schema contains extra fields not declared in the early Alembic
+  migrations (for example `price_observations.currency`,
+  `price_observations.created_at`, `price_observations.price_note`,
+  `products.created_at/updated_at`, and denormalized branch fields).
+  These are not candidates for removal; they are part of the live legacy
+  contract/data and must be preserved.
+- The preview has additional legacy/operational indexes and constraints.
+  Existing index names and definitions were read; no indexes or constraints
+  were changed.
+
+**Reconciliation approach — proposal, not executed:**
+
+1. Keep production out of scope. Before any preview DDL, capture a Neon
+   restore point/branch and a complete schema/data-count baseline for the
+   preview target.
+2. Build a preview-only, preconditioned reconciliation script against the
+   *observed Flyway schema*, not by blindly replaying 0001–0012. It must verify
+   the expected existing tables/columns and fail closed on unexpected shapes.
+3. Preserve the already-completed 0006 data cleanup; do not replay 0006 because
+   it contains destructive DELETE statements. Do not drop legacy-only columns,
+   tables, constraints or indexes.
+4. Add the missing 0011 receipt category column and FK, with the migration's
+   retailer-category backfill. The table is currently empty, but retain the
+   backfill for correctness and future non-empty preview databases.
+5. Add the missing category-price `collected_at` as nullable with a
+   `now()` default for new rows. Leave existing 17,862 rows NULL; the source
+   date `observed_on` is not a collection timestamp.
+6. Verify that the existing 0012 branch-hours schema is structurally equivalent
+   to the migration (including checks, FKs, primary keys and indexes), and
+   verify the complete pre-0012 table/constraint contract. Only after this
+   evidence is reviewed should the preview be marked at revision
+   `0012_branch_working_hours`.
+7. Then apply 0013 and 0014 in order. Their intended treatment is data-preserving:
+   rename ambiguous legacy timestamps to explicit legacy columns; add clean
+   nullable provenance columns; do not backfill observation/collection/review
+   times from ambiguous legacy values. Make national-offer `observed_at`
+   nullable. 0014 should be a no-op for category-price `collected_at` if step 5
+   has already added it.
+8. Verify row counts, legacy timestamp preservation, null semantics, defaults,
+   constraints, indexes and API compatibility on preview. Do not deploy the API
+   or touch production as part of this database reconciliation without separate
+   approval.
+
+**Current decision:** no database changes, migration execution, Alembic stamp,
+deployment or production access were performed. The next engineering artifact
+should be a reviewed, idempotent preview reconciliation script with explicit
+preconditions and postcondition checks; only then should a separate preview
+migration approval be requested.
