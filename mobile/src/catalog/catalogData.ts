@@ -205,20 +205,26 @@ export const pricesResource = catalogResource<Price>("prices",
   }),
 );
 
+const NATIONAL_LAST_KNOWN_RETENTION_MS = 7 * day;
+
 export const onlineResource = catalogResource<OnlinePrice>("online",
   async (scope, signal) => await fuelSnapshotField("online", scope, signal) ?? allPages(localPath("national-offers", scope), signal, 100),
-  rows => rows.flatMap(row => {
+  (rows, _savedAt, now) => rows.flatMap(row => {
     if (row?.price_scope !== "NATIONAL_ONLINE" || typeof row.product_id !== "string" ||
         typeof row.retailer_code !== "string" || !Number.isFinite(Number(row.price_eur)) ||
         Number(row.price_eur) <= 0 ||
         !Number.isFinite(Date.parse(row.valid_until))) return [];
+    const expiry = Date.parse(row.valid_until);
+    const is_stale = expiry <= now;
+    if (is_stale && now - expiry > NATIONAL_LAST_KNOWN_RETENTION_MS) return [];
     const { product_id, retailer_code, price_eur, valid_until, source_reference, price_scope,
       observed_at, collected_at, verified_at } = row;
     return [{ product_id, retailer_code, price_eur, valid_until, price_scope,
       ...(source_reference ? { source_reference } : {}),
       ...(observed_at ? { observed_at } : {}),
       ...(collected_at ? { collected_at, reference_date: collected_at } : {}),
-      ...(verified_at ? { verified_at } : {}) }];
+      ...(verified_at ? { verified_at } : {}),
+      ...(is_stale ? { is_stale: true } : {}) }];
   }),
   Infinity,
   (fresh, previous) => {
