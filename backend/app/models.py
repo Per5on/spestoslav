@@ -82,9 +82,10 @@ class KolkostruvaCategory(Base):
 
 
 class CategoryPriceObservation(Base):
-    """Lowest shelf and promo price of one retailer in one settlement for one basket category.
+    """Lowest shelf and promo price of one retailer/place/category snapshot.
 
-    Only the latest observation is kept per key; observed_on tells how old it is.
+    observed_on is the source snapshot date; collected_at is when this app
+    imported it. They must not be substituted for one another.
     """
 
     __tablename__ = "category_price_observations"
