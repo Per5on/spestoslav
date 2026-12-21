@@ -101,7 +101,7 @@ export function LocationPicker({ apiBaseUrl, selected, onSelect, radiusKm, onRad
               style={[s.radiusOption, (radiusKm ?? 0) === value && s.radiusSelected]}
             >
               <Text style={(radiusKm ?? 0) === value ? s.radiusSelectedText : s.radiusText}>
-                {value === 0 ? "Locality" : `+${value} km`}
+                {value === 0 ? "0 km" : `+${value}km`}
               </Text>
             </Pressable>
           ))}
