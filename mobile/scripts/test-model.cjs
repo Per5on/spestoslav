@@ -73,7 +73,7 @@ assert.deepEqual(groceryBranchOffers([archiveRow], archiveStores, [], refreshTim
   valid_until: onlineOffer.valid_until, price_scope: "BRANCH", branch_address: "ул. Тест 2",
 }]);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [onlineOffer], refreshTime).length, 0);
-assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, reference_date: "2026-11-22" }], refreshTime).length, 1);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, collected_at: "2026-11-22T00:00:00Z", reference_date: "2026-11-22T00:00:00Z" }], refreshTime).length, 1);
 assert.equal(groceryBranchOffers([archiveRow], [], [], refreshTime).length, 0);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [], Date.parse(onlineOffer.valid_until)).length, 0);
 assert.equal(groceryBranchOffers([{ ...archiveRow, source: "LOCAL" }], archiveStores, [], refreshTime).length, 0);
@@ -422,13 +422,13 @@ assert.equal(startupCatalogue("groceries", true).offers.length, 0);
   assert.equal(comparePublishedBasket(basketForComparison, sold, local.slice(-1), refreshTime).cheapest, null);
   const tech = [{ product: { id: "router", category_code: "technology" }, quantity: 2 }];
   const current = sourceOffer("router", "jar_computers", "18.95");
-  const cached = { ...sourceOffer("router", "techmart", "10"), reference_date: "2026-11-18" };
+  const cached = { ...sourceOffer("router", "techmart", "10"), collected_at: "2026-11-18T00:00:00Z", reference_date: "2026-11-18T00:00:00Z" };
   const branch = { ...sourceOffer("router", "outside", "1"), price_scope: "BRANCH" };
   const result = comparePublishedBasket(tech, [cached, current, branch], [], refreshTime);
   assert.equal(result.quotes.length, 2);
   assert.equal(result.cheapest.total_eur, "37.9000");
   assert.equal(result.cheapest.indicative, false);
-  assert.equal(result.quotes[1].oldest_reference, "2026-11-18");
+  assert.equal(result.quotes[1].oldest_reference, "2026-11-18T00:00:00Z");
   assert.equal(result.quotes[1].indicative, true);
   assert.equal(comparePublishedBasket([{ ...tech[0], quantity: 3 }], [cached], [], refreshTime).cheapest.total_eur, "30.0000");
   assert(genericQuote.quotes.every(q => q.indicative));
