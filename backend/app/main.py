@@ -346,8 +346,8 @@ def stores_for_locality(
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True))
         .where(
             StoreBranch.locality_id == locality_id
-            if locality_id
-            else Locality.region == region
+            if locality_id and radius_km is None
+            else (StoreBranch.locality_id.is_not(None) if locality_id else Locality.region == region)
         )
         .where(Retailer.category_code == category_code if category_code else True)
     )
@@ -529,7 +529,7 @@ def current_prices(
         stmt = stmt.where(CurrentPrice.product_id == product_id)
     if branch_id:
         stmt = stmt.where(CurrentPrice.branch_id == branch_id)
-    if locality_id:
+    if locality_id and radius_km is None:
         stmt = stmt.where(StoreBranch.locality_id == locality_id)
     if radius_km is not None:
         stmt = stmt.where(*locality_radius_filter(db, locality_id, radius_km))
