@@ -8,7 +8,6 @@ import json
 import os
 
 import httpx
-import fuelo_daily
 
 import collect_karai_fuel_offers as karai
 import collect_techmart_offers as techmart
@@ -64,14 +63,6 @@ def check(category, client):
                 if len(retailers) >= 2
             },
         }
-    if os.getenv("PRICE_REUSE_FUELO_APPROVED") == "1":
-        daily = attempt(lambda: {"snapshot": fuelo_daily.fetch(client, datetime.now(timezone.utc))})
-        if daily["ok"]:
-            snapshot = daily["snapshot"]
-            rows = fuelo_daily.feed(snapshot)["prices"]
-            return {"source": snapshot["source"], "count": len(rows),
-                    "observed_at": snapshot["observed_at"], "chains": len(snapshot["chains"]),
-                    "fuel_types": sorted({row["fuel"] for row in rows})}
     response = client.get(karai.API)
     response.raise_for_status()
     rows, observed = karai.offers(response.json(), datetime.now(timezone.utc))
