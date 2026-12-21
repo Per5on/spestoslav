@@ -471,6 +471,7 @@ def category_prices(locality_id: UUID, db: Session = Depends(get_db)):
                     "promo_price_eur": None if row.promo_price_eur is None else str(row.promo_price_eur),
                     "item_count": row.item_count,
                     "observed_on": row.observed_on.isoformat(),
+                    "collected_at": api_timestamp(row.collected_at),
                     "source": row.source,
                 }
             )
