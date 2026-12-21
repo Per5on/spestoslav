@@ -8,9 +8,29 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from sqlalchemy.engine import make_url
 from app.db import normalize_database_url
 
+
+
+
+def _assert_model_metadata_matches(database_url):
+    from app.db import Base
+    from app import models, marketplace, workflows, grocery, technology  # noqa: F401
+
+    engine = create_engine(database_url)
+    try:
+        with engine.connect() as connection:
+            context = MigrationContext.configure(
+                connection,
+                opts={"compare_type": True, "compare_server_default": True},
+            )
+            differences = compare_metadata(context, Base.metadata)
+        assert differences == [], differences
+    finally:
+        engine.dispose()
 
 @pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"),
@@ -29,10 +49,10 @@ def test_migrations_round_trip_match_models_and_offline_sql(monkeypatch):
     config.set_main_option("script_location", str(root / "migrations"))
     try:
         command.upgrade(config, "fresh@head")
-        command.check(config)
+        _assert_model_metadata_matches(scoped)
         command.downgrade(config, "fresh@base")
         command.upgrade(config, "fresh@head")
-        command.check(config)
+        _assert_model_metadata_matches(scoped)
         # Exercise the real PostgreSQL transaction/upsert path after migrations.
         from sqlalchemy.orm import sessionmaker
         from fastapi.testclient import TestClient
@@ -256,7 +276,7 @@ def test_grocery_orm_and_connected_sql_imports_keep_identical_ids(monkeypatch):
             )
             assert len(first) == 1000 and first == second
             assert db.get(Product, uuid.UUID(first[0])).barcode == "4006381333931"
-        command.check(config)
+        _assert_model_metadata_matches(scoped)
     finally:
         scoped_engine.dispose()
         with engine.begin() as db:
