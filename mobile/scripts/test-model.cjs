@@ -422,7 +422,7 @@ assert.equal(startupCatalogue("groceries", true).offers.length, 0);
   assert.equal(comparePublishedBasket(basketForComparison, sold, local.slice(-1), refreshTime).cheapest, null);
   const tech = [{ product: { id: "router", category_code: "technology" }, quantity: 2 }];
   const current = sourceOffer("router", "jar_computers", "18.95");
-  const cached = { ...sourceOffer("router", "techmart", "10"), collected_at: "2026-11-18T00:00:00Z", reference_date: "2026-11-18T00:00:00Z" };
+  const cached = { ...sourceOffer("router", "techmart", "10", "2026-11-18T00:00:00Z"), collected_at: "2026-11-18T00:00:00Z", reference_date: "2026-11-18T00:00:00Z", is_stale: true };
   const branch = { ...sourceOffer("router", "outside", "1"), price_scope: "BRANCH" };
   const result = comparePublishedBasket(tech, [cached, current, branch], [], refreshTime);
   assert.equal(result.quotes.length, 2);
