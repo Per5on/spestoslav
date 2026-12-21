@@ -32,7 +32,7 @@ class Category(Base):
     description_bg: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     description_en: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     sort_order: Mapped[int] = mapped_column(nullable=False, default=0)
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
 
 
 class Locality(Base):
@@ -60,6 +60,9 @@ class Locality(Base):
         Index("ix_localities_name_latin", func.lower(name_latin)),
         Index("idx_inhabited_localities_type", "type"),
         Index("idx_inhabited_localities_on_map", "on_map"),
+        CheckConstraint("latitude >= -90 AND latitude <= 90", name="inhabited_localities_latitude_check"),
+        CheckConstraint("longitude >= -180 AND longitude <= 180", name="inhabited_localities_longitude_check"),
+        CheckConstraint("type IN ('CITY', 'TOWN', 'VILLAGE', 'OTHER')", name="inhabited_localities_type_check"),
     )
 
 
@@ -133,7 +136,7 @@ class Retailer(Base):
         ForeignKey("product_categories.code"), nullable=False
     )
     website_url: Mapped[str | None] = mapped_column(String(500))
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
 
 
 class Product(Base):
@@ -153,8 +156,9 @@ class Product(Base):
     package_quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     package_unit: Mapped[str | None] = mapped_column(String(32))
     normalized_name: Mapped[str] = mapped_column(String(320), nullable=False)
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     __table_args__ = (
+        CheckConstraint("package_quantity IS NULL OR package_quantity > 0", name="products_package_quantity_check"),
         Index("uq_products_barcode", "barcode", unique=True, postgresql_where=text("barcode IS NOT NULL AND barcode <> ''")),
         Index("idx_products_category_name", "category_code", text("lower(name)")),
         Index("idx_products_normalized_name", text("lower(normalized_name)")),
@@ -178,16 +182,16 @@ class StoreBranch(Base):
     locality_type: Mapped[str] = mapped_column(String(24), nullable=False, server_default="OTHER")
     municipality: Mapped[str | None] = mapped_column(String(120))
     region: Mapped[str | None] = mapped_column(String(120))
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     branch_name: Mapped[str | None] = mapped_column(String(160))
     address: Mapped[str] = mapped_column(String(300), nullable=False)
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
-    source: Mapped[str] = mapped_column(String(40), nullable=False, default="MANUAL")
+    source: Mapped[str] = mapped_column(String(40), nullable=False, default="MANUAL", server_default=text("'MANUAL'"))
     source_id: Mapped[str | None] = mapped_column(String(100))
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     __table_args__ = (
         Index("ix_store_branches_locality_active", "locality_id", "active"),
         Index("idx_store_branches_city_active", text("lower(city)"), "active"),
@@ -195,6 +199,9 @@ class StoreBranch(Base):
         Index("idx_store_branches_retailer", "retailer_code"),
         Index("idx_store_branches_active", "active"),
         Index("uq_store_branches_source_id", "source", "source_id", unique=True),
+        CheckConstraint("latitude IS NULL OR (latitude >= -90 AND latitude <= 90)", name="store_branches_latitude_check"),
+        CheckConstraint("longitude IS NULL OR (longitude >= -180 AND longitude <= 180)", name="store_branches_longitude_check"),
+        CheckConstraint("locality_type IN ('CITY', 'TOWN', 'VILLAGE', 'OTHER')", name="store_branches_locality_type_check"),
     )
 
 
@@ -203,15 +210,19 @@ class BranchHoursSchedule(Base):
     branch_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("store_branches.id", ondelete="CASCADE"), primary_key=True
     )
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VERIFIED")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VERIFIED", server_default=text("'VERIFIED'"))
     source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
     checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     effective_from: Mapped[date | None] = mapped_column(Date)
     parser_id: Mapped[str] = mapped_column(String(100), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
 
+
+    __table_args__ = (
+        CheckConstraint("status IN ('VERIFIED', 'STALE', 'UNAVAILABLE', 'NOT_PUBLISHED')", name="branch_hours_schedules_status_check"),
+    )
 
 class BranchWeeklyHours(Base):
     __tablename__ = "branch_weekly_hours"
@@ -219,9 +230,13 @@ class BranchWeeklyHours(Base):
         ForeignKey("branch_hours_schedules.branch_id", ondelete="CASCADE"), primary_key=True
     )
     weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
-    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     opens_at: Mapped[time | None] = mapped_column(Time)
     closes_at: Mapped[time | None] = mapped_column(Time)
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="branch_weekly_hours_weekday_check"),
+        CheckConstraint("(is_closed AND opens_at IS NULL AND closes_at IS NULL) OR (NOT is_closed AND opens_at IS NOT NULL AND closes_at IS NOT NULL)", name="branch_weekly_hours_check"),
+    )
 
 
 class BranchHoursException(Base):
@@ -232,11 +247,12 @@ class BranchHoursException(Base):
     )
     exception_date: Mapped[date] = mapped_column(Date, nullable=False)
     label: Mapped[str] = mapped_column(String(160), nullable=False)
-    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     opens_at: Mapped[time | None] = mapped_column(Time)
     closes_at: Mapped[time | None] = mapped_column(Time)
     source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
     __table_args__ = (
+        CheckConstraint("(is_closed AND opens_at IS NULL AND closes_at IS NULL) OR (NOT is_closed AND opens_at IS NOT NULL AND closes_at IS NOT NULL)", name="branch_hours_exceptions_check"),
         UniqueConstraint("branch_id", "exception_date", name="uq_branch_hours_exception_date"),
         Index("ix_branch_hours_exceptions_date", "exception_date"),
     )
@@ -261,7 +277,7 @@ class PriceObservation(Base):
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     price_note: Mapped[str | None] = mapped_column(String(240))
     legacy_price_timestamp: Mapped[datetime] = mapped_column(
         "legacy_price_timestamp", DateTime(timezone=True), nullable=False,
@@ -272,7 +288,13 @@ class PriceObservation(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    __table_args__ = (CheckConstraint("price_eur > 0", name="ck_price_positive"),)
+    __table_args__ = (
+        CheckConstraint("price_eur > 0", name="price_observations_price_eur_check"),
+        CheckConstraint("regular_price_eur IS NULL OR regular_price_eur > 0", name="price_observations_regular_price_eur_check"),
+        CheckConstraint("currency = 'EUR'", name="price_observations_currency_check"),
+        CheckConstraint("valid_until IS NULL OR valid_from IS NULL OR valid_until > valid_from", name="price_observations_check"),
+        Index("idx_price_observations_validity", "valid_until"),
+    )
 
 
 class UserSubmission(Base):
@@ -280,16 +302,24 @@ class UserSubmission(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    submission_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    submission_type: Mapped[str] = mapped_column(String(24), nullable=False)
     content: Mapped[str] = mapped_column(String(4000), nullable=False)
     location_label: Mapped[str | None] = mapped_column(String(180))
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING", server_default=text("'PENDING'"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    __table_args__ = (Index("idx_user_submissions_status_created", "status", created_at.desc()),)
+    __table_args__ = (
+        CheckConstraint("(latitude IS NULL) = (longitude IS NULL)", name="user_submissions_check"),
+        CheckConstraint("length(trim(content)) BETWEEN 1 AND 4000", name="user_submissions_content_check"),
+        CheckConstraint("latitude IS NULL OR (latitude >= -90 AND latitude <= 90)", name="user_submissions_latitude_check"),
+        CheckConstraint("longitude IS NULL OR (longitude >= -180 AND longitude <= 180)", name="user_submissions_longitude_check"),
+        CheckConstraint("status IN ('PENDING', 'APPROVED', 'REJECTED')", name="user_submissions_status_check"),
+        CheckConstraint("submission_type IN ('SUGGESTION', 'NOTE', 'OPINION')", name="user_submissions_submission_type_check"),
+        Index("idx_user_submissions_status_created", "status", created_at.desc()),
+    )
 
