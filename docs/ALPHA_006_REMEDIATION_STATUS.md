@@ -182,8 +182,9 @@ failures found there. No migration has been applied to preview or production.
 
 The mobile catalogue now ranks comparable observations by freshness, then
 source class and price; it no longer gives a legacy Fuelo identifier priority.
-Current offers outrank stale ones. National retailer/fuel references have a
-seven-day last-known retention window; category snapshots are current for
+Current offers outrank stale ones. National retailer references have a
+seven-day last-known retention window; bundled fuel references have a 14-day
+last-known window; category snapshots are current for
 seven days and retained as stale up to 30 days from their source date. Expired
 branch station prices are hidden while their history remains available.
 Stale values are labelled **Последна известна цена** rather than appearing
