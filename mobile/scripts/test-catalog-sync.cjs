@@ -75,11 +75,12 @@ const catalogue = load("catalogData", {
   const { fuelDisplayOffers, fuelIds } = fuelReference;
   const bundledFuelObserved = Date.parse(require("../src/catalog/fuelReference.json").observed_at);
   assert.equal(fuelReference.countryFuelReference("petrol", bundledFuelObserved + 6 * 86400000).is_stale, true);
-  assert.equal(fuelReference.countryFuelReference("petrol", bundledFuelObserved + 8 * 86400000), undefined);
+  assert.equal(fuelReference.countryFuelReference("petrol", bundledFuelObserved + 13 * 86400000).is_stale, true);
+  assert.equal(fuelReference.countryFuelReference("petrol", bundledFuelObserved + 15 * 86400000), undefined);
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
     retained.collected_at);
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").is_stale, true);
-  assert.equal(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol), false);
+  assert.equal(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && row.is_stale && !row.reference_date), true);
   const retainedAsStale = { ...retained, is_stale: true };
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retainedAsStale]);
   fetchResult = async () => [];
