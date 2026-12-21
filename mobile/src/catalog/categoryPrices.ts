@@ -38,11 +38,17 @@ const categoryKey = (label: string) => label.trim().replace(/%%/g, "%");
 
 // One reference offer per retailer for every grocery product in the category. The source date is kept for
 // ranking; the visible refresh date comes from collected_at. Reference offers never expire and rank below exact offers.
-export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): ComparableOffer[] {
+const CATEGORY_CURRENT_MS = 7 * 24 * 60 * 60 * 1000;
+const CATEGORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function categoryOffers(rows: CategoryOfferRow[], products: Product[], now = Date.now()): ComparableOffer[] {
   const byLabel = new Map<string, { row: CategoryOfferRow; price: string }[]>();
   for (const row of rows) {
     const price = indicativePrice(row);
-    if (price === undefined || typeof row.label !== "string" || typeof row.retailer_code !== "string") continue;
+    const sourceDate = Date.parse(row.observed_on + "T00:00:00Z");
+    const age = now - sourceDate;
+    if (price === undefined || !Number.isFinite(sourceDate) || age < -24 * 60 * 60 * 1000 ||
+        age > CATEGORY_RETENTION_MS || typeof row.label !== "string" || typeof row.retailer_code !== "string") continue;
     const label = categoryKey(row.label);
     byLabel.set(label, [...(byLabel.get(label) ?? []), { row, price }]);
   }
@@ -52,9 +58,10 @@ export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): C
       product_id: product.id,
       retailer_code: row.retailer_code,
       price_eur: price,
-      valid_until: "9999-12-31T00:00:00Z",
+      valid_until: new Date(sourceDate + CATEGORY_CURRENT_MS).toISOString(),
       price_scope: "CATEGORY_LOWEST",
       observed_at: row.observed_on,
+      is_stale: age > CATEGORY_CURRENT_MS,
       ...(row.collected_at ? { collected_at: row.collected_at, reference_date: row.collected_at } : {}),
       category_label: row.label.trim(),
     }));
