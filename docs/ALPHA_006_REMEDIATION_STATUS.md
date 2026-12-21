@@ -1,6 +1,6 @@
 # Alpha.6 Preview 025 — remediation status and handoff
 
-**Last reconciled:** 20 December 2026  
+**Last reconciled:** 21 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
 **Latest application revision:** `5556653111ee36f75438ee1b906d50a3a239546b` (mobile-safe brand marks with immediate local monogram fallback for fuel, grocery and technology; remote logos overlay only after successful load).  
@@ -189,3 +189,6 @@ branch station prices are hidden while their history remains available.
 Stale values are labelled **Последна известна цена** rather than appearing
 current. Regression coverage was added for the ranking and retention
 boundaries. Fresh CI against the exact current head is still required.
+
+
+**Timestamp/freshness follow-up — 21 December 2026:** Cross-retailer selection now ranks freshness before source class; current-price API ordering no longer falls back to reviewer approval time; cached national retailer offers are marked last-known for at most seven days after expiry. Regression assertions were added. Backend CI passed on f923d0b564502b89385a16052b83bbaa99b43bca; mobile verification for the current head remains queued. See [PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md). No migration has been applied, and no deployment, merge or APK build has been performed.
