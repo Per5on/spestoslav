@@ -36,8 +36,8 @@ function indicativePrice(row: CategoryOfferRow) {
 // Older catalogue snapshots escaped percentage signs twice. Keep the published label for display.
 const categoryKey = (label: string) => label.trim().replace(/%%/g, "%");
 
-// One dated reference offer per retailer for every grocery product of the category. Reference offers never expire
-// and rank below exact offers, so the latest downloaded prices stay visible until newer ones replace them.
+// One reference offer per retailer for every grocery product in the category. The source date is kept for
+// ranking; the visible refresh date comes from collected_at. Reference offers never expire and rank below exact offers.
 export function categoryOffers(rows: CategoryOfferRow[], products: Product[]): ComparableOffer[] {
   const byLabel = new Map<string, { row: CategoryOfferRow; price: string }[]>();
   for (const row of rows) {
