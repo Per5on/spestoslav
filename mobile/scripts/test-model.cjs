@@ -87,7 +87,11 @@ assert.deepEqual(groceryBranchOffers([archiveRow], archiveStores, [], refreshTim
   valid_until: onlineOffer.valid_until, price_scope: "BRANCH", branch_address: "ул. Тест 2",
 }]);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [onlineOffer], refreshTime).length, 0);
-assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, collected_at: "2026-11-22T00:00:00Z", reference_date: "2026-11-22T00:00:00Z" }], refreshTime).length, 1);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{ ...onlineOffer, collected_at: "2026-11-22T00:00:00Z", reference_date: "2026-11-22T00:00:00Z" }], refreshTime).length, 0);
+assert.equal(groceryBranchOffers([archiveRow], archiveStores, [{
+  ...onlineOffer, price_scope: "CATEGORY_LOWEST", collected_at: "2026-11-22T00:00:00Z",
+  reference_date: "2026-11-22T00:00:00Z",
+}], refreshTime).length, 1);
 assert.equal(groceryBranchOffers([archiveRow], [], [], refreshTime).length, 0);
 assert.equal(groceryBranchOffers([archiveRow], archiveStores, [], Date.parse(onlineOffer.valid_until)).length, 0);
 assert.equal(groceryBranchOffers([{ ...archiveRow, source: "LOCAL" }], archiveStores, [], refreshTime).length, 0);
