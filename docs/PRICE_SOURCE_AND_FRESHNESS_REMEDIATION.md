@@ -45,6 +45,38 @@ Rules:
 - The one date shown to users for the refresh label is `collected_at`, displayed as **Обновено на** / **Updated on**.
 - A brochure validity period is not a collection timestamp; API retrieval time is not necessarily the source's observation time.
 
+## Implementation progress — timestamp pipeline
+
+The first timestamp-remediation pass is implemented on `p3-a-remediation`:
+
+- Migration `0013_price_timestamp_provenance` separates source observation,
+  collection and verification times for branch prices, submissions, price
+  history and national offers.
+- Ambiguous legacy values are retained in `legacy_price_timestamp` columns.
+  They are not backfilled into `observed_at` or `collected_at`, because the
+  previous write path mixed those meanings and the original meaning cannot be
+  established reliably.
+- New branch-price submissions now store the supplied source time in
+  `observed_at` and the actual submission time in `collected_at`; approval
+  time remains `verified_at`.
+- Current-price, submission, history and national-offer APIs expose the
+  separate fields and the validity end. National offers may omit
+  `observed_at`; the collection time is still recorded.
+- Migration `0014_category_price_collected_at` adds the separate collection
+  time to kolkostruva category-price snapshots. The loader refreshes it when
+  importing a snapshot. Existing rows without a known collection time remain
+  undated rather than borrowing `observed_on`.
+- Mobile catalogue mapping keeps source observation and collection dates
+  separate. The **Обновено на / Updated on** display uses `collected_at`,
+  including category-level prices and individual fuel stations. It no longer
+  substitutes `verified_at` for the displayed refresh date.
+- Added backend and mobile regression assertions for distinct timestamps,
+  missing source observation dates and collection-date display.
+
+The retired Fuelo collector's old test module was also removed after the first
+CI run correctly failed during test collection because it still imported the
+deleted collector. A fresh run against the current branch head is required.
+
 ## 3. Price selection and source precedence
 
 - Among eligible, non-expired observations for the same product/branch, freshness is the primary ranking criterion.
