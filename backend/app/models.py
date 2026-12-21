@@ -294,6 +294,8 @@ class PriceObservation(Base):
         CheckConstraint("regular_price_eur IS NULL OR regular_price_eur > 0", name="price_observations_regular_price_eur_check"),
         CheckConstraint("currency = 'EUR'", name="price_observations_currency_check"),
         CheckConstraint("valid_until IS NULL OR valid_from IS NULL OR valid_until > valid_from", name="price_observations_check"),
+        Index("idx_price_observations_product_branch_time", "product_id", "branch_id", text("collected_at DESC")),
+        Index("idx_price_observations_verified_time", "verified", text("collected_at DESC")),
         Index("idx_price_observations_validity", "valid_until"),
     )
 
