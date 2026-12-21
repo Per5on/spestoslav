@@ -555,15 +555,17 @@ def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
     with fixtures.TestingSessionLocal.begin() as db:
         product = db.scalar(select(Product))
         retailer = db.scalar(select(Retailer))
+        product_id = product.id
+        retailer_code = retailer.code
         db.add_all([
             NationalOffer(
-                product_id=product.id, retailer_code=retailer.code, price_eur=Decimal("1.10"),
+                product_id=product_id, retailer_code=retailer_code, price_eur=Decimal("1.10"),
                 source_reference="https://example.test/older", observed_at=now - timedelta(days=2),
                 collected_at=now - timedelta(days=2), verified_at=now,
                 verified_by="fuelo-chain-reference", valid_until=now + timedelta(days=5),
             ),
             NationalOffer(
-                product_id=product.id, retailer_code=retailer.code, price_eur=Decimal("1.40"),
+                product_id=product_id, retailer_code=retailer_code, price_eur=Decimal("1.40"),
                 source_reference="https://example.test/newer", observed_at=now - timedelta(days=1),
                 collected_at=now - timedelta(days=1), verified_at=now - timedelta(days=1),
                 verified_by="manual-entry", valid_until=now + timedelta(days=5),
@@ -571,7 +573,7 @@ def test_national_offer_rank_uses_newer_observation_not_legacy_fuelo_marker():
         ])
     rows = fixtures.client.get(
         "/api/v1/national-offers",
-        params={"product_id": str(product.id), "retailer_code": retailer.code},
+        params={"product_id": str(product_id), "retailer_code": retailer_code},
     ).json()
     assert len(rows) == 1
     assert rows[0]["price_eur"] == "1.40"
