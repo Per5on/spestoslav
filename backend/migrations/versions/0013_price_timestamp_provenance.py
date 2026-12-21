@@ -43,14 +43,11 @@ def upgrade():
         ["status", "collected_at"],
     )
 
-    op.drop_index(
-        "idx_price_observations_product_branch_time",
-        table_name="price_observations",
-    )
-    op.drop_index(
-        "idx_price_observations_verified_time",
-        table_name="price_observations",
-    )
+    # Fresh-install 0001 did not create these legacy indexes; the legacy
+    # lineage did. Drop conditionally so the same provenance revision works
+    # in both independently selected paths.
+    op.execute("DROP INDEX IF EXISTS idx_price_observations_product_branch_time")
+    op.execute("DROP INDEX IF EXISTS idx_price_observations_verified_time")
     op.alter_column(
         "price_observations", "collected_at",
         new_column_name="legacy_price_timestamp",
