@@ -69,16 +69,12 @@ def test_retirement_removes_only_home_and_postal_data():
                     ]
                 )
                 db.flush()
-                locality_id = uuid.uuid4()
-                db.execute(
-                    insert(Locality).values(
-                        id=locality_id,
-                        source="TEST",
-                        source_id="retain-me",
-                        name="Sofija",
-                        name_bg="София",
-                    )
+                locality = Locality(
+                    source="TEST", source_id="retain-me", name="Sofija", name_bg="София"
                 )
+                db.add(locality)
+                db.flush()
+                locality_id = locality.id
                 db.execute(
                     text(
                         "INSERT INTO locality_postal_codes (id,locality_id,postal_code,source) VALUES (:id,:locality,'1000','TEST')"
