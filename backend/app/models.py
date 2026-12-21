@@ -38,7 +38,7 @@ class Category(Base):
 class Locality(Base):
     __tablename__ = "inhabited_localities"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
     )
     source: Mapped[str] = mapped_column(String(40), nullable=False)
     source_id: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -143,7 +143,7 @@ class Retailer(Base):
 class Product(Base):
     __tablename__ = "products"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
     )
     category_code: Mapped[str] = mapped_column(
         ForeignKey("product_categories.code"), nullable=False
@@ -169,7 +169,7 @@ class Product(Base):
 class StoreBranch(Base):
     __tablename__ = "store_branches"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
     )
     retailer_code: Mapped[str] = mapped_column(
         ForeignKey("catalog_retailers.code"), nullable=False
@@ -262,7 +262,7 @@ class BranchHoursException(Base):
 class PriceObservation(Base):
     __tablename__ = "price_observations"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
     )
     product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("products.id"), nullable=False
@@ -303,7 +303,7 @@ class PriceObservation(Base):
 class UserSubmission(Base):
     __tablename__ = "user_submissions"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
     )
     submission_type: Mapped[str] = mapped_column(String(24), nullable=False)
     content: Mapped[str] = mapped_column(String(4000), nullable=False)
