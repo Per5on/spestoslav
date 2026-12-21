@@ -65,6 +65,12 @@ const unknownObservation = moyatMagazinOffers([
 ], franchiseStores, refreshTime)[0];
 assert.equal(unknownObservation.observed_at, undefined);
 assert.equal(unknownObservation.reference_date, "2026-11-23T09:30:00Z");
+const olderOffer = { ...onlineOffer, observed_at: "2026-11-21T08:00:00Z", collected_at: "2026-11-21T09:00:00Z", price_eur: "1.00" };
+const newerOffer = { ...onlineOffer, observed_at: "2026-11-22T08:00:00Z", collected_at: "2026-11-22T09:00:00Z", price_eur: "1.50" };
+assert.equal(indexIndicativePrices([olderOffer, newerOffer], undefined, refreshTime).chains.get("local").get("p1").price_eur, "1.50");
+const staleCheaper = { ...newerOffer, price_eur: "0.50", valid_until: "2026-11-22T00:00:00Z", is_stale: true };
+const freshDearer = { ...newerOffer, price_eur: "2.00", is_stale: false };
+assert.equal(indexIndicativePrices([staleCheaper, freshDearer], undefined, refreshTime).chains.get("local").get("p1").price_eur, "2.00");
 assert.equal(moyatMagazinOffers([maximum], franchiseStores, Date.parse(onlineOffer.valid_until)).length, 0);
 const archiveRow = { ...maximum, branch_id: "a-local-branch", source: "KZP_OPEN_ARCHIVE" };
 const archiveStores = [{ id: archiveRow.branch_id, retailer_code: "local", address: "ул. Тест 2" }];
