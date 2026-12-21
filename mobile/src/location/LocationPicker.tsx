@@ -18,7 +18,7 @@ type Props = {
   selected: Locality | null;
   onSelect: (value: Locality) => void;
 };
-export function LocationPicker({ apiBaseUrl, selected, onSelect }: Props) {
+export function LocationPicker({ apiBaseUrl, selected, onSelect, radiusKm, onRadiusChange }: Props) {
   const { t, localStyle, color } = useUI();
   const [query, setQuery] = useState<string | null>(null),
     [results, setResults] = useState<Locality[]>([]),
