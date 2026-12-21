@@ -456,3 +456,13 @@ preview-derived branch was created or left behind.
 **Current validation limit:** source comparison and static script review are
 complete; execution against a disposable copy of the preview remains
 unverified. Do not infer that the script has passed a database execution test.
+
+
+The reconciliation script's preflight is now pinned to the exact Neon
+project ID `long-resonance-77491878` and preview branch ID
+`br-soft-dust-bae0ndfr`, in addition to the database/history/data checks.
+A read-only query on that target confirmed Neon exposes these identifiers
+through `current_setting('neon.project_id', true)` and
+`current_setting('neon.branch_id', true)`. This strengthens the guard
+against accidental execution on production or another branch; it does not
+replace a restore point or the required disposable-branch execution test.
