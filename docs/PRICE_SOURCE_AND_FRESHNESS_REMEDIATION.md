@@ -150,3 +150,14 @@ Rules:
 5. Add regression tests, run CI and update the remediation handoff with exact commit/test evidence.
 
 **Out of scope for this work:** production changes, merges, deployments, APK builds, source-site accounts, scraping and automatic Fuelo collection.
+
+
+### Follow-up audit — 21 December 2026
+
+A code-level audit found two places where implementation did not yet match the approved rules:
+
+- Cross-retailer product selection used source class before freshness. It now compares current/stale status, then source observation time (falling back to collection time only when observation is unknown), and only then source class and price. This prevents an older exact offer from displacing a newer category snapshot solely because it is an exact offer.
+- Current-price API ordering used verified_at as the final fallback. That fallback has been removed; unknown observation and collection timestamps remain undated rather than being made to look fresh by approval time.
+- Cached national retailer offers now remain available for up to seven days after expiry as explicitly stale/last-known values. Offers older than that window are dropped from active catalogue data. Collection date remains the displayed refresh date; stale status is separate.
+
+Regression assertions were added for freshness-first cross-retailer selection and national-offer stale retention. Backend CI passed on commit f923d0b564502b89385a16052b83bbaa99b43bca (including SQLAlchemy 2.0/2.1 matrix). Mobile verification for the current follow-up commit is queued; no mobile pass is claimed yet.
