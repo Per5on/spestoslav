@@ -4,7 +4,7 @@ This revision is intentionally limited to the fresh lineage. The legacy Flyway
 database has its own assertion baseline and forward-only reconciliation path.
 It refuses to synthesize historical timestamps or locality coordinates.
 """
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
@@ -19,6 +19,17 @@ def _count(sql):
 
 
 def _assert_empty(table):
+    if context.is_offline_mode():
+        op.execute(
+            f"""
+            DO $ BEGIN
+                IF EXISTS (SELECT 1 FROM {table}) THEN
+                    RAISE EXCEPTION 'Fresh schema contract requires {table} to be empty';
+                END IF;
+            END $;
+            """
+        )
+        return
     count = _count(f"SELECT count(*) FROM {table}")
     if count:
         raise RuntimeError(
@@ -28,6 +39,21 @@ def _assert_empty(table):
 
 
 def _assert_max_length(table, column, maximum):
+    if context.is_offline_mode():
+        op.execute(
+            f"""
+            DO $ BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM {table}
+                    WHERE {column} IS NOT NULL
+                      AND char_length({column}) > {maximum}
+                ) THEN
+                    RAISE EXCEPTION 'Cannot narrow {table}.{column} to {maximum} characters';
+                END IF;
+            END $;
+            """
+        )
+        return
     count = _count(
         f"SELECT count(*) FROM {table} "
         f"WHERE {column} IS NOT NULL AND char_length({column}) > {maximum}"
