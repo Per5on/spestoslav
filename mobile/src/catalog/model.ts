@@ -123,13 +123,13 @@ function preferWithinRetailer(candidate: ComparableOffer, previous: ComparableOf
 
 function preferProductPrice(candidate: ComparableOffer, previous: ComparableOffer): boolean {
   if (Boolean(candidate.is_stale) !== Boolean(previous.is_stale)) return !candidate.is_stale;
+  const candidateFreshness = offerFreshness(candidate);
+  const previousFreshness = offerFreshness(previous);
+  if (candidateFreshness !== previousFreshness) return candidateFreshness > previousFreshness;
   const candidateRank = offerSourceRank(candidate);
   const previousRank = offerSourceRank(previous);
   if (candidateRank !== previousRank) return candidateRank > previousRank;
-  const candidatePrice = Number(candidate.price_eur);
-  const previousPrice = Number(previous.price_eur);
-  if (candidatePrice !== previousPrice) return candidatePrice < previousPrice;
-  return offerFreshness(candidate) > offerFreshness(previous);
+  return Number(candidate.price_eur) < Number(previous.price_eur);
 }
 
 export function indexIndicativePrices(offers: ComparableOffer[], stores?: Store[], now = Date.now()) {
