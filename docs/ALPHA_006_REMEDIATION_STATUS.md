@@ -130,3 +130,29 @@ November/12 December next-actions as current. The approved visual reference is
 ## 6. Next owner/engineering action
 
 Engineering owns the next action: close Mobile run #146 and Android build run #69, inspect the brand-mark regression evidence, then finish the separately approval-gated signed-preview path and prepare additional manually transcribed prices for groceries, technology and fuel. Keep production schedules and database writes unchanged until the branch is reviewed and the preview is accepted.
+
+
+## Price-source remediation — approved scope and current progress
+
+The consolidated, approved decisions and acceptance criteria are recorded in
+[PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md](PRICE_SOURCE_AND_FRESHNESS_REMEDIATION.md).
+That document governs the Fuelo manual-only policy, KARAI public HTTPS JSON policy,
+manual page-by-page Broshura inspection, timestamp meanings, price ranking,
+stale-price handling and required regression evidence.
+
+**Started on `p3-a-remediation`:**
+- Removed the disabled Fuelo workflow job while preserving the independent
+  `receipt-ocr` scheduled job.
+- Removed `scripts/collect_fuelo.py`, `backend/app/collectors/fuelo.py` and
+  `data/fuelo_station_mappings.json`.
+- Removed the unconditional `fuelo-chain-reference` ranking override from
+  `national_rows()`; eligible national offers are now ranked by
+  `observed_at` first, then verification time.
+- The manual Fuelo observation path remains permitted; this cleanup removes
+  automated Fuelo API collection, not manually transcribed Fuelo observations.
+
+**Still open:** end-to-end separation and API/mobile propagation of
+`observed_at`, `collected_at`, `verified_at` and `valid_until`; source-specific
+freshness limits; regression tests and fresh CI. No database migration,
+production write, deployment, merge or APK build has been performed as part of
+this remediation start.
