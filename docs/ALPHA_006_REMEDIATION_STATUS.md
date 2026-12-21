@@ -299,3 +299,31 @@ deployment or production access were performed. The next engineering artifact
 should be a reviewed, idempotent preview reconciliation script with explicit
 preconditions and postcondition checks; only then should a separate preview
 migration approval be requested.
+
+
+### Guarded preview reconciliation script prepared — 21 December 2026
+
+Added `backend/migrations/sql/preview_reconcile_legacy_schema.sql`
+(commit `7df1440989f087ca92c5bbe728e34e594a2c3388`). It is explicitly
+preview-only and is **not executed**. It uses a transaction and advisory lock,
+checks the database/schema, expected Flyway baseline and V6 history, absence
+of an Alembic version table, required source/target tables, the inspected
+branch-hours schema markers and the current data-count fingerprint. It fails
+closed if the observed target differs.
+
+The script only proposes the confirmed missing schema effects:
+- add nullable `receipt_scans.category_code`, its
+  `product_categories(code)` FK with `ON DELETE SET NULL`, and the
+  retailer-category backfill;
+- add nullable `category_price_observations.collected_at` with
+  `DEFAULT now()`, leaving all existing rows NULL.
+
+It does not stamp Alembic, create an Alembic version table, rename legacy
+timestamps, run 0013/0014, or perform any deployment. The complete 0001–0010
+Alembic-vs-Flyway schema comparison and Alembic baseline design remain open.
+The script's row-count fingerprint is intentionally strict and must be
+re-audited if preview data changes before any separately approved execution.
+
+**Validation status:** script content and its preconditions were reviewed
+against the read-only schema results and migration source. It has not been
+executed or tested against a disposable database. No database state changed.
