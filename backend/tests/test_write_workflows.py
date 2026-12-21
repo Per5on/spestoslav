@@ -114,6 +114,9 @@ def test_submission_idempotency_ownership_and_approval():
 
 
 def test_price_timestamps_remain_distinct_through_submission_review_and_api():
+    def parsed(value):
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
     user()
     payload = price()
     observed = datetime.now(timezone.utc) - timedelta(hours=2)
@@ -129,11 +132,11 @@ def test_price_timestamps_remain_distinct_through_submission_review_and_api():
     )
     assert submitted.status_code == 201, submitted.text
     pending = submitted.json()
-    assert pending["observed_at"] == observed.isoformat()
+    assert parsed(pending["observed_at"]) == observed
     assert pending["collected_at"] is not None
-    assert datetime.fromisoformat(pending["collected_at"]) > observed
+    assert parsed(pending["collected_at"]) > observed
     assert pending["verified_at"] is None
-    assert pending["valid_until"] == payload["expires_at"]
+    assert parsed(pending["valid_until"]) == parsed(payload["expires_at"])
 
     reviewed = fixtures.client.post(
         "/api/v1/admin/submissions/" + pending["id"] + "/review",
@@ -144,17 +147,17 @@ def test_price_timestamps_remain_distinct_through_submission_review_and_api():
     assert reviewed.json()["published_as_current"] is True
     current = fixtures.client.get("/api/v1/prices/current").json()
     row = next(item for item in current if item["product_id"] == payload["product_id"])
-    assert row["observed_at"] == observed.isoformat()
-    assert row["collected_at"] == pending["collected_at"]
+    assert parsed(row["observed_at"]) == observed
+    assert parsed(row["collected_at"]) == parsed(pending["collected_at"])
     assert row["verified_at"] is not None
-    assert datetime.fromisoformat(row["verified_at"]) >= datetime.fromisoformat(row["collected_at"])
-    assert row["valid_until"] == payload["expires_at"]
+    assert parsed(row["verified_at"]) >= parsed(row["collected_at"])
+    assert parsed(row["valid_until"]) == parsed(payload["expires_at"])
     history = fixtures.client.get(
         "/api/v1/prices/history", params={"product_id": payload["product_id"]}
     ).json()
     observation = next(item for item in history if item["price_eur"] == payload["price_eur"])
-    assert observation["observed_at"] == observed.isoformat()
-    assert observation["collected_at"] == pending["collected_at"]
+    assert parsed(observation["observed_at"]) == observed
+    assert parsed(observation["collected_at"]) == parsed(pending["collected_at"])
     assert observation["verified_at"] is not None
 
 
@@ -577,7 +580,7 @@ def test_national_offer_accepts_the_retailers_official_separate_online_shop():
     unknown = next(row for row in listed if row["observed_at"] is None)
     assert unknown["collected_at"] is not None
     assert unknown["verified_at"] is not None
-    assert unknown["valid_until"] == unknown_date["valid_until"]
+    assert datetime.fromisoformat(unknown["valid_until"].replace("Z", "+00:00")) == datetime.fromisoformat(unknown_date["valid_until"])
     for rejected in (
         {**payload, "retailer_code": "other"},
         {**payload, "source_reference": "https://tmarketonline.bg.example/product/test"},
