@@ -140,7 +140,7 @@ const catalogue = load("catalogData", {
     earlier = paths.length;
     const recovered = { ...reference, valid_until: "2026-11-27T19:00:00.000Z" };
     fetchResult = async () => [recovered];
-    assert.deepEqual(await onlineResource.load(publishedScope, signal), [reference]);
+    assert.deepEqual(await onlineResource.load(publishedScope, signal), [{ ...reference, is_stale: true }]);
     assert.equal(paths.length, earlier);
     assert.deepEqual(await onlineResource.load(publishedScope, signal, true), [recovered]);
     assert.equal(paths.length, earlier + 1);
