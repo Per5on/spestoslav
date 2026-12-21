@@ -103,10 +103,10 @@ def test_alembic_histories_are_separately_selectable():
         "0015_fresh_schema_contract",
         "1001_legacy_price_provenance",
     }
-    assert heads["0015_fresh_schema_contract"].branch_labels == {"fresh"}
-    assert heads["1001_legacy_price_provenance"].branch_labels == {"legacy"}
-    assert script.get_revision("0001_initial").branch_labels == {"fresh"}
-    assert script.get_revision("1000_legacy_flyway_v6_baseline").branch_labels == {"legacy"}
+    assert set(heads["0015_fresh_schema_contract"].branch_labels) == {"fresh"}
+    assert set(heads["1001_legacy_price_provenance"].branch_labels) == {"legacy"}
+    assert set(script.get_revision("0001_initial").branch_labels) == {"fresh"}
+    assert set(script.get_revision("1000_legacy_flyway_v6_baseline").branch_labels) == {"legacy"}
 
 
 def test_fresh_timestamp_migration_does_not_invent_observation_dates():
