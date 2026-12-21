@@ -14,9 +14,10 @@ branch_labels = None
 depends_on = None
 
 
-def _add_timestamp(table, name, nullable=True):
+def _add_timestamp(table, name, default_now=False):
     op.add_column(table, sa.Column(name, sa.DateTime(timezone=True), nullable=True))
-    op.alter_column(table, name, server_default=sa.text("now()"))
+    if default_now:
+        op.alter_column(table, name, server_default=sa.text("now()"))
 
 
 def upgrade():
@@ -27,7 +28,7 @@ def upgrade():
         new_column_name="legacy_price_timestamp",
     )
     _add_timestamp("current_prices", "observed_at")
-    _add_timestamp("current_prices", "collected_at")
+    _add_timestamp("current_prices", "collected_at", default_now=True)
 
     op.alter_column(
         "price_cache", "collected_at",
@@ -35,7 +36,7 @@ def upgrade():
     )
     op.drop_index("ix_price_cache_status_collected", table_name="price_cache")
     _add_timestamp("price_cache", "observed_at")
-    _add_timestamp("price_cache", "collected_at")
+    _add_timestamp("price_cache", "collected_at", default_now=True)
     op.create_index(
         "ix_price_cache_status_collected",
         "price_cache",
@@ -55,7 +56,7 @@ def upgrade():
         new_column_name="legacy_price_timestamp",
     )
     _add_timestamp("price_observations", "observed_at")
-    _add_timestamp("price_observations", "collected_at")
+    _add_timestamp("price_observations", "collected_at", default_now=True)
     op.add_column(
         "price_observations",
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
@@ -71,7 +72,7 @@ def upgrade():
         ["verified", sa.text("collected_at DESC")],
     )
 
-    _add_timestamp("national_offers", "collected_at")
+    _add_timestamp("national_offers", "collected_at", default_now=True)
     op.alter_column("national_offers", "observed_at", nullable=True)
 
 
