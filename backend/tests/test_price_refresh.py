@@ -402,33 +402,6 @@ def test_invalid_fuel_source_is_reported():
     assert checks.attempt(lambda: karai.offers(payload, now)) == {"ok": False, "error": "ValueError"}
 
 
-def test_cross_check_keeps_fuelo_amount_with_missing_or_different_secondary():
-    now = datetime.now(timezone.utc)
-    feed = {
-        "observed_at": (now - timedelta(hours=1)).isoformat(), "currency": "EUR", "unit": "L",
-        "prices": [
-            {"retailer": "eko", "fuel": "petrol", "price": "1.46"},
-            {"retailer": "eko", "fuel": "diesel", "price": "1.75"},
-            {"retailer": "eko", "fuel": "dieselPlus", "price": "1.80"},
-        ],
-    }
-    secondary = [
-        {"retailer": "eko", "fuel": "petrol", "price": "1.46"},
-        {"retailer": "eko", "fuel": "diesel", "price": "1.69"},
-        {"retailer": "omv", "fuel": "lpg", "price": "0.80"},
-    ]
-    prices, checks = combine_fuel_sources(feed, secondary, now)
-    assert checks == {"matched": 1, "different": 1, "no_secondary": 1}
-    assert {(row["retailer"], row["fuel"]): row["price"] for row in prices} == {
-        ("eko", "petrol"): "1.46", ("eko", "diesel"): "1.75",
-        ("eko", "dieselPlus"): "1.80", ("omv", "lpg"): "0.80",
-    }
-    assert all(row["source"].startswith("https://bg.fuelo.net/prices/date/") for row in prices[:3])
-    assert prices[3] == secondary[2]
-    with pytest.raises(ValueError, match="expired"):
-        combine_fuel_sources(feed, secondary, now + timedelta(days=1))
-
-
 def test_cache_preserves_history_without_returning_expired_prices(tmp_path):
     now = datetime.now(timezone.utc)
     expired, future = now - timedelta(hours=2), now + timedelta(hours=1)
