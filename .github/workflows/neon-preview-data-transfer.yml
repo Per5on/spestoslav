@@ -1,0 +1,54 @@
+name: Neon preview data transfer
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run a read-only preflight first. Import is a separate, explicit choice."
+        required: true
+        type: choice
+        options:
+          - preflight
+          - import
+        default: preflight
+      confirm_import:
+        description: "For import only, enter the exact confirmation shown in the transfer guide."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-preview-data-transfer
+  cancel-in-progress: false
+
+jobs:
+  transfer:
+    name: Guarded preview-to-fresh transfer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Check importer syntax
+        run: python -m py_compile scripts/neon_preview_transfer.py
+
+      - name: Install pinned PostgreSQL driver
+        run: python -m pip install --disable-pip-version-check "psycopg[binary]==3.2.9"
+
+      - name: Run guarded transfer
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          DESTINATION_DATABASE_URL: ${{ secrets.DESTINATION_DATABASE_URL }}
+          TRANSFER_MODE: ${{ inputs.mode }}
+          CONFIRM_IMPORT: ${{ inputs.confirm_import }}
+        run: python scripts/neon_preview_transfer.py
