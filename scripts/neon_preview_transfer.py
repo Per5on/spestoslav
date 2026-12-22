@@ -73,9 +73,11 @@ def validate_connections(src, dst):
         raise RuntimeError(
             "Destination identity mismatch; expected fresh bgprices / neondb_owner / public."
         )
-    if src.info.host != SOURCE_HOST:
+    source_hosts = {SOURCE_HOST, SOURCE_HOST.replace(".c-", "-pooler.c-")}
+    destination_hosts = {DEST_HOST, DEST_HOST.replace(".c-", "-pooler.c-")}
+    if src.info.host not in source_hosts:
         raise RuntimeError("Source endpoint host does not match the approved P-3a preview branch.")
-    if dst.info.host != DEST_HOST:
+    if dst.info.host not in destination_hosts:
         raise RuntimeError("Destination endpoint host does not match the approved fresh P-3b branch.")
     return si, di
 
