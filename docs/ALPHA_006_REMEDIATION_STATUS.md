@@ -1,9 +1,9 @@
 # Alpha.6 Preview 025 — remediation status and handoff
 
-**Last reconciled:** 21 December 2026  
+**Last reconciled:** 22 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active branch:** `p3-a-remediation`  
-**Latest application revision:** `5556653111ee36f75438ee1b906d50a3a239546b` (mobile-safe brand marks with immediate local monogram fallback for fuel, grocery and technology; remote logos overlay only after successful load).  
+**Latest mobile brand-mark revision:** `5556653111ee36f75438ee1b906d50a3a239546b` (immediate local monogram fallback; the current implementation still downloads remote station logos at runtime).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
 **Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
 
@@ -92,7 +92,7 @@ November/12 December next-actions as current. The approved visual reference is
 - The manual importer is validation-only by default. Publishing requires explicit `--apply`, publisher DB configuration, and category approvals.
 - **Permitted API exception:** KARAI's published fuel-price JSON endpoint is explicitly approved for limited automated use under its attribution, rate-limit and unit requirements. This exception does not authorize scraping KARAI pages or automated collection from other providers. KARAI collection is currently not scheduled.
 - The manual importer accepting a Broshura or retailer-page URL is a provenance/validation feature; it does not authorize automated fetching, crawling, extraction or bulk copying from those sources.
-- Retailer logos and opening-hours information are separate asset/data questions. Do not automatically harvest logos or synchronize opening hours from chain websites under the current source-use rule. Bundle logo assets locally only after permitted use and attribution have been established.
+- Retailer logos and opening-hours information are separate asset/data questions. Do not automatically harvest logos or synchronize opening hours from chain websites under the current source-use rule. One-time local bundling of the existing Fuelo-hosted station-logo image files is approved by the user. This is a static-asset exception only; it does not authorize price scraping, automated price collection or crawling. Preserve each image's source URL in an asset manifest.
 
 
 ## 2A. Kolko Struva category-price pipeline
@@ -619,11 +619,11 @@ This migration edit has not been executed or CI-tested.
 
 ### Dual Alembic lineage and ORM contract implementation — 21 December 2026
 
-**Implementation is now present on `p3-a-remediation`; it is not yet validated by a completed CI run or by execution against a disposable legacy database.**
+**Implementation is present on `p3-a-remediation`. The correction batch and backend/mobile CI are complete; the actual `legacy@head` Alembic execution remains unverified.**
 
 Changes committed on this branch:
 - Labelled the original `0001_initial` root as `fresh`.
-- Added `0015_fresh_schema_contract` after 0014. It aligns the fresh schema with the ORM contract, adds the missing mapped columns/indexes/constraints, and refuses to synthesize historical coordinates or timestamps when the fresh-only tables are not empty. Its downgrade is guarded and only permitted while the affected tables remain empty.
+- Added `0015_fresh_schema_contract` after 0014. It aligns the fresh schema with the ORM contract, adds the missing mapped columns/indexes/constraints, and adds the ORM-compatible fields without a blanket populated-table guard. It does not fabricate source observation or collection dates. Its downgrade remains guarded.
 - Added assertion-only root `1000_legacy_flyway_v6_baseline`, labelled `legacy`. It checks the database name, exact successful Flyway V5/V6 history, required tables, the pre-reconciliation timestamp layout and the known legacy-only column contract. It does not stamp an earlier Alembic revision or change application tables.
 - Added `1001_legacy_price_provenance` as the legacy forward migration. It adds receipt category provenance, adds category-price collection time while leaving existing rows NULL, preserves ambiguous timestamps under `legacy_price_timestamp`, and widens legacy price-observation numeric precision from 2 to 4 decimal places.
 - Corrected `0013_price_timestamp_provenance`: clean `observed_at` columns have **no server default**; only `collected_at` defaults to `now()`. This prevents a missing source observation date from being fabricated as the migration time.
@@ -638,7 +638,7 @@ Changes committed on this branch:
 - The backend workflow executes the full pytest suite, including `test_price_refresh.py`. These runs were triggered automatically by pushes; no workflow was intentionally dispatched. The connected GitHub integration has no workflow-cancellation action, so cancellation must be performed from the GitHub Actions run page if still required.
 - No migration was executed, no Alembic revision was stamped, and neither preview nor production was modified. No deployment, merge or APK build was performed.
 
-**Next authorization point:** after CI results are reviewed and code-level issues are resolved, end-to-end validation of `legacy@head` requires a new temporary Neon branch created directly from preview and deleted after the test. The earlier disposable-branch approval was used for the previous reconciliation test and is not treated as blanket approval for another branch. I will request approval before creating it. Applying migrations to preview itself remains a separate approval.
+**Legacy-path validation:** the user approved a preview-derived disposable branch test. The branch was created and deleted, but no Alembic command ran because the available execution environment had no PostgreSQL driver/CLI or network route to Neon. Do not describe `legacy@head` as tested. A future execution-capable environment must run `alembic upgrade legacy@head` on a disposable preview-derived branch. Applying migrations to preview itself remains a separate approval.
 
 
 
@@ -670,3 +670,72 @@ One new push is authorized to trigger the next backend/mobile CI cycle.
 That backend workflow includes `test_price_refresh.py`; no additional
 test-triggering commits are authorized beyond this consolidated push.
 No database migration or deployment is included in this authorization.
+
+
+## 2B. Readiness audit — 22 December 2026
+
+### Decisions and merge posture
+- The Kolko Struva daily archive-import workflow remains disabled on
+  `p3-a-remediation`. This is intentional and accepted for the current
+  candidate. Merging this branch as-is will keep that feed disabled; do not
+  restore it as part of this remediation.
+- The normal migration target for new installations is **`fresh@head`**.
+  **`legacy@head`** is retained only for an existing Flyway/V6 database
+  that specifically needs the legacy reconciliation path. The two heads are
+  separate and must not be merged into one Alembic head.
+- The handoff/release audit is still open for the live API data acceptance
+  and bundled logo assets. No merge, deployment, migration, production write
+  or APK build is authorized by this audit.
+
+### Fuel-station logo audit
+- The exact source code is `mobile/App.tsx`, not a Google favicon service.
+  It contains 19 distinct image URLs under
+  `https://bg.fuelo.net/img/logos/`: EKO, Lukoil, OMV, Rompetrol, Shell,
+  Petrol, Dieselor, Cruise, Poweroil, Benita, VM Petroleum, Avia, Insa Oil,
+  Toplivo, Ecopetrol, Eldrive, Fines, GigaCharger and PetrolGo.
+- `BrandMark.tsx` shows local initials immediately, then overlays the
+  downloaded image. `thumbnailCache.ts` stores a copy in the device cache
+  (not in the application bundle), with a 512 KiB per-file limit, 24 MiB
+  cache limit and eviction. First use still makes an external request.
+- No Google favicon URL was found in the inspected app source. The earlier
+  Google-favicon hypothesis is superseded by the exact Fuelo image mapping.
+- User approved downloading these static logo files and bundling them locally.
+  The current execution environment could not resolve external hosts, so the
+  image files were not downloaded and no local logo assets were added. Keep
+  the initials fallback until the assets can be obtained. When bundled,
+  preserve the original source URL in an asset manifest and remove the
+  runtime Fuelo requests. This logo-only exception does not change the
+  manual-only Fuelo price-observation rule.
+
+### Live category-price API and data acceptance
+- Render production service `spestoslav-api` is on `main`; its latest
+  live deploy is `dep-dcj7pr4s728c73cn5d4g`, commit
+  `8891451f998ef385cd615bb92cfb0799290c34f3` (the category-price API
+  exposure change). Deployment presence is verified; response/data acceptance
+  is not.
+- The API implementation returns locality ID, EKATTE code, category groups,
+  retailer offers, `observed_on`, `collected_at` and source. The mobile
+  mapper preserves `observed_on`, and its policy marks category snapshots
+  stale after 7 days and drops them after 30 days.
+- A direct request to the live endpoint could not be completed from the
+  available environment because outbound DNS/network access was unavailable.
+  Render request logs for `/api/v1/category-prices` over the preceding
+  seven-day window contained no matching requests. Therefore no successful
+  live HTTP response has been independently verified in this audit.
+- Read-only preview DB snapshot: 17,862 rows, 111 EKATTE settlements,
+  9 retailers and 75 categories; every row has `observed_on = 2026-12-09`.
+  For EKATTE `10447` (Veliko Tarnovo), 343 rows exist; categories 12 and
+  52 each have five retailer offers, all dated 2026-12-09. At the audit date
+  this is 13 days old: mobile should treat it as stale but within its
+  30-day retention window.
+- The inspected preview database does not yet have
+  `category_price_observations.collected_at`. The current API code selects
+  that field, so an API instance pointed at this preview schema needs the
+  approved legacy reconciliation migration before this endpoint can work.
+  No such migration was applied. The production database schema was not
+  accessible for an equivalent read-only check.
+- **Acceptance remains open:** verify a real live HTTP 200 response, confirm
+  EKATTE `10447`, category 12 and 52 offers, numeric positive prices,
+  `observed_on` and `collected_at` semantics, and the expected freshness
+  label. Do not infer this from deployment status or preview data.
+

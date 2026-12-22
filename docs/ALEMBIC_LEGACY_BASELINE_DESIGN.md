@@ -16,9 +16,9 @@ Therefore:
 - Do not stamp preview at `0012`, `0014`, or head.
 - Do not replay `0001`–`0010` on preview.
 - Do not replay `0006`; it contains destructive data retirement.
-- Do not use `alembic upgrade head` until the legacy lineage and merge are
-  implemented, tested on a preview-derived disposable branch, and separately
-  approved for preview execution.
+- Use `fresh@head` for normal new installations. Use `legacy@head` only
+  when deliberately upgrading an existing Flyway/V6 database. Because the
+  lineages are separate, never use unqualified `alembic upgrade head`.
 
 ## 2. ORM contract corrections made on the remediation branch
 
@@ -147,13 +147,15 @@ assumed to exist.
    columns required by ORM queries.
 2. Confirm all API code paths that access `UserSubmission`; retain the
    legacy fields and do not invent locality links.
-3. Implement the fresh-install compatibility revision and the legacy
-   baseline/reconciliation lineage, then merge the heads.
+3. Keep the two already implemented lineages separate. Do not add a merge
+   revision.
 4. Test both paths independently:
-   - fresh database: upgrade from empty to merged head;
-   - preview-derived disposable branch: run legacy baseline assertions,
-     apply legacy reconciliation, and reach merged head;
-   - compare resulting ORM-visible schemas and run backend tests on each.
+   - fresh database: upgrade from empty to `fresh@head` and compare the
+     resulting ORM-visible schema with metadata;
+   - preview-derived disposable branch: run the assertion baseline and
+     `legacy@head`, then compare the resulting ORM-visible schema and data
+     invariants;
+   - never expect either database to traverse the other lineage.
 5. Confirm data row counts, old timestamp preservation, NULL semantics,
    foreign keys, defaults, indexes and branch-hours data.
 6. Run backend CI against the exact final commit and update the handoff with
@@ -162,29 +164,15 @@ assumed to exist.
    Production, deployment, merge to main and APK build remain separate
    approval gates.
 
-## 6. Current status
+## 6. Historical design snapshot — superseded
 
-- ORM mapping adjustments committed on `p3-a-remediation`; not yet CI-tested.
-- Additional read-only schema inspection confirmed legacy VARCHAR lengths are column-specific and were checked against
-  information_schema; locality coordinates are NOT NULL, branch
-  retailer/city/locality-type fields are NOT NULL, and price-observation
-  currency is PostgreSQL CHAR(3) (confirmed by information_schema and the
-  4,946 existing EUR rows). The ORM pass was adjusted to reflect those types/nullability.
-- The initial proposed merge of the two migration roots was rejected as
-  unsafe. The design now specifies separately labelled `fresh@head` and
-  `legacy@head` targets; no merge revision.
-- The two-column reconciliation SQL passed on a preview-derived disposable
-  branch; the temporary branch was deleted and original preview remained
-  unchanged.
-- No Alembic baseline, compatibility migration, or merge revision has been
-  implemented yet.
-- No Alembic command, preview DDL, production access, deployment, merge or APK
-  build was performed as part of this design work.
-
-The next safe step is a complete metadata diff and a focused ORM mapping test.
-Do not infer that this design is ready to execute merely because the earlier
-two-column SQL test passed.
-
+The original discovery-stage status below this heading was superseded by the
+implementation and CI evidence in Section 7 and the 22 December handoff audit.
+The operative architecture is two separate heads, with `fresh@head` as the
+normal new-install target and `legacy@head` reserved for the existing
+Flyway/V6 lineage. There is no merge revision. The legacy path still requires
+an actual Alembic execution on a disposable preview-derived branch; that
+execution has not been completed.
 
 ## 7. Implementation update — 21 December 2026
 
@@ -213,8 +201,8 @@ against a preview-derived disposable branch):
   two independent heads. PostgreSQL migration tests now target
   `fresh@head` and compare the resulting schema directly with ORM metadata.
 
-The exact code revision recorded in the handoff is
-`c8564a9a076432891a1ca4d98359feaf8c9b1661`. Backend and mobile Actions runs
+The code revision verified by the correction CI cycle is
+`b24e33040f1aee4935de8147d8742e051581398c`. Backend and mobile Actions runs
 were automatically triggered by branch pushes; the handoff records their
 run IDs and the fact that the backend suite includes `test_price_refresh.py`.
 No tests were intentionally dispatched. The connected GitHub integration
@@ -225,11 +213,12 @@ does not expose workflow cancellation.
 1. Review the current backend/mobile CI results and correct any failures.
 2. Perform a fresh-lineage PostgreSQL round trip using the disposable test
    database configured by CI.
-3. After the code-level checks pass, request explicit approval to create a
-   **new temporary Neon branch directly from preview**, execute
-   `legacy@head` there, verify schema/data/timestamp invariants, then delete
-   the temporary branch. The previous disposable-branch approval is not
-   assumed to authorize another branch.
+3. A user-approved disposable branch was created from preview and then
+   deleted, but the environment could not execute Alembic (no PostgreSQL
+   driver/CLI or outbound network route). No migration ran. The remaining
+   validation is to run `alembic upgrade legacy@head` in an execution-capable
+   environment on a fresh disposable branch, verify schema/data/timestamp
+   invariants, then delete that branch.
 4. Only after that evidence is accepted should a separate request be made
    for applying the legacy path to preview. Preview execution, production
    changes, deployment, merge to main and APK build remain separate gates.
