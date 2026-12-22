@@ -13,6 +13,8 @@ SOURCE_DB = "bgprices"
 SOURCE_ROLE = "bgprices_owner"
 DEST_DB = "bgprices"
 DEST_ROLE = "neondb_owner"
+SOURCE_HOST = "ep-lively-firefly-ba39sjq6.c-8.eu-central-1.aws.neon.tech"
+DEST_HOST = "ep-dark-leaf-bg6mibpw.c-9.eu-central-1.aws.neon.tech"
 EXPECTED_TOTAL = 44177
 CONFIRMATION = "IMPORT 44177 ROWS INTO spestoslav-fresh"
 
@@ -71,8 +73,10 @@ def validate_connections(src, dst):
         raise RuntimeError(
             "Destination identity mismatch; expected fresh bgprices / neondb_owner / public."
         )
-    if src.info.host == dst.info.host:
-        raise RuntimeError("Source and destination resolve to the same host; refusing to continue.")
+    if src.info.host != SOURCE_HOST:
+        raise RuntimeError("Source endpoint host does not match the approved P-3a preview branch.")
+    if dst.info.host != DEST_HOST:
+        raise RuntimeError("Destination endpoint host does not match the approved fresh P-3b branch.")
     return si, di
 
 
@@ -307,6 +311,9 @@ def main():
         source_counts, order = preflight(src, dst)
         if mode == "preflight":
             return
+        # Close the read-only destination inspection transaction before opening
+        # the single all-or-nothing write transaction below.
+        dst.commit()
         if mode != "import":
             raise RuntimeError("Unknown TRANSFER_MODE; choose preflight or import.")
         if os.environ.get("CONFIRM_IMPORT") != CONFIRMATION:
