@@ -5,7 +5,7 @@
 **Active branch:** `p3-a-remediation`  
 **Latest mobile brand-mark revision:** `5556653111ee36f75438ee1b906d50a3a239546b` (immediate local monogram fallback; the current implementation still downloads remote station logos at runtime).  
 **App metadata:** `0.6.0-alpha.6`, preview sequence `025`, Android package `bg.spestoslav.alpha`  
-**Project state:** ACTIVE — physical-device acceptance is verified; automated receipt regression and preview/data acceptance remain open.
+**Project state:** ACTIVE — physical-device acceptance is verified; latest backend/mobile CI passed. Live category-price response/data acceptance, local logo bundling, preview API acceptance and legacy Alembic execution remain open.
 
 This is the consolidated current task list. It supersedes older "current" checkpoints in
 `PROJECT_STATUS.md`, `CODEX_HANDOFF.md`, `ACTIVITY_LOG.md` and
@@ -55,7 +55,7 @@ November/12 December next-actions as current. The approved visual reference is
 
 ### P0 — finish the preview candidate
 
-1. Mobile run #146 is verifying the mobile-safe brand marks. Strict typecheck, unit tests and Expo Android export have passed; browser regressions are still running.
+1. Latest mobile CI [50876416029](https://github.com/Per5on/spestoslav/actions/runs/50876416029) passed type-check, unit tests, Android JS bundle and browser verification. Remote logo requests are still present in the app source; local bundling remains open.
 2. Keep the two-row grocery batch as a draft until its active product/retailer database
    matches are confirmed; do not publish without separate approval.
 3. Produce the signed ARM64 preview through the existing alpha-signing workflow and
@@ -68,7 +68,7 @@ November/12 December next-actions as current. The approved visual reference is
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
 5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
-6. **Price retention/fallback — open.** The latest recorded production publication run #50 published 2 grocery and 8 technology offers, but fuel renewal failed with `No usable fuel source`. The current branch uses manual transcription for Fuelo, Broshura and official retailer observations; the first grocery batch contains two T MARKET observations and has not been published. KARAI is a separately approved public-JSON API exception, but its collector is not scheduled. On `main`, the existing daily source-check and four-hour publication workflows remain configured. On `p3-a-remediation`, those workflows are disabled, the daily Kolko Struva archive-import workflow is disabled, and the 15-minute backend worker contains only the independently scheduled receipt-OCR job (the Fuelo collector has been removed). Merging this branch as-is would disable the scheduled price-check, publication and Kolko Struva import paths while preserving receipt OCR. This operational change must be explicitly accepted or replaced before merge. No production workflow or database has been changed by this branch.
+6. **Price retention/fallback — open.** The latest recorded production publication run #50 published 2 grocery and 8 technology offers, but fuel renewal failed with `No usable fuel source`. The current branch uses manual transcription for Fuelo, Broshura and official retailer observations; the first grocery batch contains two T MARKET observations and has not been published. KARAI is a separately approved public-JSON API exception, but its collector is not scheduled. On `main`, the existing daily source-check and four-hour publication workflows remain configured. On `p3-a-remediation`, those workflows are disabled, the daily Kolko Struva archive-import workflow is disabled, and the 15-minute backend worker contains only the independently scheduled receipt-OCR job (the Fuelo collector has been removed). Merging this branch as-is disables the scheduled price-check, publication and Kolko Struva import paths while preserving receipt OCR. **The user explicitly accepted this as-is operational outcome on 22 December 2026.** No production workflow or database has been changed by this branch.
 
 ### P2 — separate product/data backlog
 
@@ -544,78 +544,21 @@ original preview branch and has **not** been run against preview itself.
 No preview or production data/schema was changed; no deployment, merge or APK
 build was performed.
 
-### ORM compatibility and truthful Alembic baseline design — 21 December 2026
+### Historical ORM/Alembic discovery log — superseded
 
-A first ORM mapping correction was committed on the remediation branch to
-reflect the inspected legacy schema: nullable `StoreBranch.locality_id`,
-the actual `UserSubmission` location-label/coordinate contract, locality
-coordinates, denormalized branch fields and operational timestamps, product
-timestamps/partial barcode uniqueness, and legacy price-observation currency,
-creation time and note. These are mapping changes only; no database DDL or
-data changes were made. Backend CI and a complete metadata comparison have
-not yet been run against this edit.
+The initial ORM mapping pass and early baseline proposals below were superseded
+by the dual-lineage implementation and the 22 December CI verification
+summarized in Section 2B and the following implementation record. In
+particular, the early proposal to merge the fresh and legacy heads was
+rejected. The operative design has two independent targets:
+`fresh@head` for new databases and `legacy@head` for existing Flyway/V6
+databases. There is no merge revision. Do not use unqualified
+`alembic upgrade head`.
 
-Added
-`docs/ALEMBIC_LEGACY_BASELINE_DESIGN.md` (commit
-`289e5c30e4c4eafdedf6781883e1c4a928c2191a`). The design keeps the existing
-`0001`–`0014` fresh-install lineage and proposes a distinct, assertion-only
-legacy Flyway/V6 baseline, a dedicated forward reconciliation lineage, and a
-no-op Alembic merge revision after both paths reach the same ORM-visible
-contract. It explicitly rejects stamping preview at a revision whose effects
-are absent and rejects replaying the fresh-install migrations against preview.
-
-**Not yet complete:** the full ORM metadata-to-preview comparison, the
-fresh-install compatibility revision, the legacy baseline/reconciliation
-revisions, merge head, and tests for both migration paths. The current ORM
-edit is a first compatibility pass, not a claim that every mapped schema
-difference is resolved. No Alembic command, preview DDL, production access,
-deployment, merge or APK build was performed.
-
-Next safe work: complete the full metadata diff and add targeted ORM mapping
-tests before writing the two migration lineages.
-
-### Extended ORM/schema audit and Alembic graph correction — 21 December 2026
-
-Read-only schema inspection was extended across the public application tables.
-The ORM mapping pass was refined to match each VARCHAR length to the
-legacy column definition, preserve NOT NULL locality coordinates and
-required branch identity fields, and map price-observation currency as
-PostgreSQL CHAR(3), confirmed against information_schema and the 4,946 EUR rows. The changes are in commits `a82795abae8cdb2a9a21dd83e086f0bf19dbc5fe`
-and earlier ORM commits. They remain unverified by CI.
-
-A design flaw was identified and corrected in
-`docs/ALEMBIC_LEGACY_BASELINE_DESIGN.md` (commit
-`544a2b2e3cc84177933fc1d0ffb2627c960313fb`): do **not** create a merge
-revision joining fresh-install and legacy-preview histories. Alembic would
-require both parent histories to be present, although each database follows
-only one path. The design now specifies separately labelled
-`fresh@head` and `legacy@head` targets and explicitly forbids unqualified
-`alembic upgrade head` when both heads exist.
-
-The audit also confirms the preview is pre-0013/0014 while the current ORM
-provenance mappings represent the intended post-reconciliation contract.
-That difference must be bridged by the legacy forward migration, not hidden
-by a stamp. Raw SQL tables such as `current_prices`, `price_cache`, and
-`national_offers` also need explicit schema-contract coverage even though
-they are not represented as mapped ORM classes in `models.py`.
-
-**Remaining:** complete metadata and raw-SQL contract diffs, inspect every
-table definition registered from imported modules, add tests for the ORM
-metadata and both labelled migration paths, implement the forward revisions,
-and run backend CI. No Alembic command or database mutation was performed.
-
-The ORM length/nullability alignment was extended using a full
-`information_schema.columns` read. This confirmed the per-column VARCHAR
-lengths and `price_observations.currency CHAR(3)` (all 4,946 current rows
-contain EUR). The mappings were adjusted accordingly; no database DDL was
-run.
-
-The fresh-install provenance migration `0013_price_timestamp_provenance`
-was also corrected to rebuild the two `price_observations` timestamp indexes
-on the new clean `collected_at` column after renaming the ambiguous legacy
-column. Its downgrade recreates those indexes against the restored column.
-This migration edit has not been executed or CI-tested.
-
+The complete read-only preview schema comparison and the temporary
+reconciliation SQL test remain useful historical evidence, but they are not
+a substitute for executing the Alembic legacy lineage. No production or
+preview migration has been applied.
 
 ### Dual Alembic lineage and ORM contract implementation — 21 December 2026
 
