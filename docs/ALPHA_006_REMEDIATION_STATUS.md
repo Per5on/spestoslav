@@ -574,14 +574,25 @@ Changes committed on this branch:
 - Added offline ORM/Alembic graph contract tests and updated the PostgreSQL migration test to target `fresh@head` explicitly and compare metadata directly. Unqualified `alembic upgrade head` remains prohibited because there are two independent heads.
 
 **Verification state:**
-- The latest code commit at the time of this note is `c8564a9a076432891a1ca4d98359feaf8c9b1661`.
-- Backend CI run [50872858195](https://github.com/Per5on/spestoslav/actions/runs/50872858195) was still running on commit `63edae143c2f144ad98bd71eb0c7d4ff34204ab5).
-- Backend CI run [50873015397](https://github.com/Per5on/spestoslav/actions/runs/50873015397) was queued on `c8564a9a076432891a1ca4d98359feaf8c9b1661).
-- Mobile verification run [50872858221](https://github.com/Per5on/spestoslav/actions/runs/50872858221) was still running on `63edae143c2f144ad98bd71eb0c7d4ff34204ab5`.
-- The backend workflow executes the full pytest suite, including `test_price_refresh.py`. These runs were triggered automatically by pushes; no workflow was intentionally dispatched. The connected GitHub integration has no workflow-cancellation action, so cancellation must be performed from the GitHub Actions run page if still required.
-- No migration was executed, no Alembic revision was stamped, and neither preview nor production was modified. No deployment, merge or APK build was performed.
+- Latest code commit covered by the completed correction CI cycle:
+  `b24e33040f1aee4935de8147d8742e051581398c`. Later branch commits are
+  documentation-only.
+- Backend run
+  [50876416175](https://github.com/Per5on/spestoslav/actions/runs/50876416175):
+  SQLAlchemy 2.0 and 2.1 jobs both passed, each reporting 219 passed and
+  1 skipped. Both jobs had a healthy disposable PostgreSQL 16 service and
+  `TEST_DATABASE_URL` set.
+- The PostgreSQL migration test therefore ran in CI: it upgraded an isolated
+  schema to `fresh@head`, compared it with ORM metadata, downgraded to
+  `fresh@base`, upgraded again, repeated the metadata comparison and
+  exercised API/database workflows. This verifies the fresh path in CI; it
+  does not verify the legacy path.
+- Mobile run
+  [50876416029](https://github.com/Per5on/spestoslav/actions/runs/50876416029):
+  type-check, unit tests, Android JS bundle and browser verification passed.
+- No migration was applied to preview or production, no Alembic revision was
+  stamped there, and no deployment, merge or APK build was performed.
 
-**Legacy-path validation:** the user approved a preview-derived disposable branch test. The branch was created and deleted, but no Alembic command ran because the available execution environment had no PostgreSQL driver/CLI or network route to Neon. Do not describe `legacy@head` as tested. A future execution-capable environment must run `alembic upgrade legacy@head` on a disposable preview-derived branch. Applying migrations to preview itself remains a separate approval.
 
 
 
