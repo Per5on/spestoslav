@@ -68,7 +68,7 @@ November/12 December next-actions as current. The approved visual reference is
    has auto-deploy disabled. Deploying the API and applying its migration require explicit
    approval. Production service/database remain out of scope.
 5. **Database target — partially verified.** Production run [#50](https://github.com/Per5on/spestoslav/actions/runs/50639359898) wrote 2 grocery and 8 technology offers using `PRICE_PUBLISH_DATABASE_URL`, then read back all 10 exact offers through the production API. The production Render API service is configured on `main` and has `DATABASE_URL`. This functionally verifies that the publisher and production API use the same readable database for those writes. It does not expose or independently certify the Neon project/branch/database/role labels. The Alpha preview service also has `DATABASE_URL`, but its live deploy is stale (commit `28ec2a3`, 107 commits behind current branch head) and has not received the receipt migration. Do not copy connection strings or secret values into chat or docs.
-6. **Price retention/fallback — open.** The latest recorded production publication run #50 published 2 grocery and 8 technology offers, but fuel renewal failed with `No usable fuel source`. The current branch now uses manual transcription for all three categories; the first grocery batch contains two T MARKET observations. No manual batch has been published. The comparison checker treats the absence of a two-retailer sample as informational, and the four-hour publication workflow on `main` already runs the diagnostic non-blocking. On `main`, scheduled source checks run daily and price publication runs every four hours; the 15-minute backend worker also contains a conditional Fuelo collector. On `p3-a-remediation`, scheduled source checks and publication are disabled, the Fuelo collector is explicitly disabled, and the receipt OCR worker remains scheduled. These are branch-only changes; merging them will stop automated price collection/publication while retaining receipt OCR. No production workflow or database has been changed.
+6. **Price retention/fallback — open.** The latest recorded production publication run #50 published 2 grocery and 8 technology offers, but fuel renewal failed with `No usable fuel source`. The current branch uses manual transcription for Fuelo, Broshura and official retailer observations; the first grocery batch contains two T MARKET observations and has not been published. KARAI is a separately approved public-JSON API exception, but its collector is not scheduled. On `main`, the existing daily source-check and four-hour publication workflows remain configured. On `p3-a-remediation`, those workflows are disabled, the daily Kolko Struva archive-import workflow is disabled, and the 15-minute backend worker contains only the independently scheduled receipt-OCR job (the Fuelo collector has been removed). Merging this branch as-is would disable the scheduled price-check, publication and Kolko Struva import paths while preserving receipt OCR. This operational change must be explicitly accepted or replaced before merge. No production workflow or database has been changed by this branch.
 
 ### P2 — separate product/data backlog
 
@@ -90,6 +90,39 @@ November/12 December next-actions as current. The approved visual reference is
 - No scraping, automated extraction, crawling, undocumented API use, or bulk copying from Fuelo, Broshura, or other provider sites.
 - Preserve the exact source URL and observation/expiry timestamps. Never invent prices or extend validity to compensate for missing refreshes.
 - The manual importer is validation-only by default. Publishing requires explicit `--apply`, publisher DB configuration, and category approvals.
+- **Permitted API exception:** KARAI's published fuel-price JSON endpoint is explicitly approved for limited automated use under its attribution, rate-limit and unit requirements. This exception does not authorize scraping KARAI pages or automated collection from other providers. KARAI collection is currently not scheduled.
+- The manual importer accepting a Broshura or retailer-page URL is a provenance/validation feature; it does not authorize automated fetching, crawling, extraction or bulk copying from those sources.
+- Retailer logos and opening-hours information are separate asset/data questions. Do not automatically harvest logos or synchronize opening hours from chain websites under the current source-use rule. Bundle logo assets locally only after permitted use and attribution have been established.
+
+
+## 2A. Kolko Struva category-price pipeline
+
+This is a distinct category-level price feed, not the Fuelo/KARAI fuel workflow and not the manual Broshura importer.
+
+### Source and import path
+
+- **Source:** Kolko Struva daily public open-data ZIP archives, downloaded from `https://kolkostruva.bg/opendata_files/YYYY-MM-DD.zip`.
+- **Importer:** `scripts/load_kolkostruva_prices.py`. Each archive contains retailer CSV files. The loader identifies supported chains, reads settlement identifiers, product codes, basket-category numbers and shelf/promotion prices, then aggregates the lowest shelf and promotion prices by retailer, settlement and category.
+- **Category mapping:** source category numbers are mapped through Burlex product-code observations and `data/groceries/essential-1000.json`. Ambiguous or unmapped labels are excluded; the loader does not invent a mapping.
+- **Retailer validation:** every retailer represented in the import must already exist in `catalog_retailers`; otherwise the import is rejected before writes.
+- **Freshness/idempotency:** rows are keyed by retailer, EKATTE settlement and category. An older archive cannot replace a newer `observed_on` record. Re-importing a newer observation updates `collected_at` to the actual import time.
+- **Dry run:** `--dry-run` validates the archive and, when a database URL is supplied, checks retailer registry compatibility without writing. A normal invocation writes category labels and price observations.
+
+### Database and locality relationship
+
+- `locality_ekatte` maps the app's canonical `inhabited_localities.id` to the five-character NSI EKATTE settlement code. The EKATTE code is unique; the mapping records its source reference and source-as-of date.
+- `kolkostruva_categories` stores the source basket-category number and its mapped label.
+- `category_price_observations` stores retailer code, five-character EKATTE code, mapped category, lowest shelf price, lowest promotion price, item count, source observation date (`observed_on`), collection time (`collected_at`) and source identifier.
+- The category-price API resolves the requested app locality through `locality_ekatte`, then returns category offers for that EKATTE code. Mobile `categoryPricesResource` consumes this endpoint and flattens the returned categories for the grocery catalogue.
+- `observed_on` is the source archive's observation date; `collected_at` is when the importer recorded it. They are distinct. Existing rows whose collection time is unknown must remain NULL rather than deriving it from `observed_on`.
+
+### Recorded preview evidence and operational status
+
+- The read-only preview inspection recorded **17,862** rows in `category_price_observations`, plus the `kolkostruva_categories` and `locality_ekatte` tables. This is a dated inspection snapshot, not a guarantee of the current live count.
+- The preview inspection also found 1,818 store branches. The schema comparison identified that the preview's existing category-price table lacked `collected_at`; remediation preserves the existing 17,862 rows with NULL collection time rather than fabricating historical values.
+- The daily GitHub workflow is `.github/workflows/daily-category-prices.yml`. It is currently disabled on `p3-a-remediation` with `if: false`. Its configured flow downloads the prior day's ZIP, runs the importer's dry-run, imports the archive and checks the public category-price API for Велико Търново (EKATTE `10447`).
+- The production Render API deployment was verified live on 22 December 2026 at commit `8891451f998ef385cd615bb92cfb0799290c34f3`, whose change exposes Kolko Struva category prices on the public API. This verifies the API code deployment, not the current completeness or freshness of every returned locality/category record.
+- **Merge impact:** merging this remediation branch as-is disables this scheduled archive import. Manual price intake remains a separate supported route; do not describe the Kolko Struva daily feed as active automation until its workflow is deliberately re-enabled and its source-use policy is reviewed.
 
 ## 3. Approval boundaries
 
