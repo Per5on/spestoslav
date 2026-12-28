@@ -13,16 +13,16 @@ Rotate any database password previously pasted into chat before creating these s
 
 ## Running
 
-1. Run Actions → Neon preview data transfer → Run workflow on branch ops/neon-preview-data-transfer with mode preflight.
+1. Run Actions → Neon preview data transfer → Run workflow on the default branch (main) with mode preflight.
 2. Inspect the log. It prints database names/roles, table row counts, exclusions, and whether read-only checks passed. It never prints connection URIs.
 3. Only after a successful preflight and explicit approval, run the workflow again with mode import and confirmation exactly:
-   IMPORT 44177 ROWS INTO spestoslav-fresh
+   IMPORT 29556 ROWS INTO spestoslav-fresh
 
 The importer rechecks identities, source total, destination emptiness, table compatibility, and FK order. It copies allowlisted tables in one destination transaction; any error rolls the transaction back. It verifies row counts and resets serial/identity sequences before commit.
 
 ## Data handling
 
-- Copies 29 application tables (expected 44,177 rows).
+- Copies 29 application tables (expected 29,556 rows).
 - Excludes source-only flyway_schema_history and playing_with_neon, and does not touch destination alembic_version.
 - Preserves legacy timestamps in legacy_price_timestamp where migration changed timestamp meaning.
 - Leaves unknown collection/observation timestamps NULL instead of letting destination DEFAULT now() invent historical values.

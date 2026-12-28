@@ -15,8 +15,8 @@ DEST_DB = "bgprices"
 DEST_ROLE = "neondb_owner"
 SOURCE_HOST = "ep-lively-firefly-ba39sjq6.c-8.eu-central-1.aws.neon.tech"
 DEST_HOST = "ep-dark-leaf-bg6mibpw.c-9.eu-central-1.aws.neon.tech"
-EXPECTED_TOTAL = 44177
-CONFIRMATION = "IMPORT 44177 ROWS INTO spestoslav-fresh"
+EXPECTED_TOTAL = 29556
+CONFIRMATION = "IMPORT 29556 ROWS INTO spestoslav-fresh"
 
 TABLES = (
     "branch_hours_exceptions", "branch_hours_schedules", "branch_weekly_hours",
