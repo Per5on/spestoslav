@@ -137,7 +137,7 @@ def deliver_smtp(payload: Feedback):
 def availability(response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     try:
-        db.execute(select(1))
+        db.execute(select(FeedbackSubmission.id).limit(1))
     except SQLAlchemyError:
         db.rollback()
         return {"available": False, "delivery_enabled": configured()}
