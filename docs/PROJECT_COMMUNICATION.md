@@ -276,3 +276,18 @@ The owner supplied the scheduled renewal log showing a grocery readback timeout 
 The owner asked for explicit progress and next-action updates, including who owns the action and whether anything is needed from the owner. The instruction is now in `AGENTS.md`. The price readback fix is in PR #30 for hosted verification and rollout on `main`, ahead of a scheduled renewal check. [PR #30](https://github.com/Per5on/spestoslav/pull/30)
 
 The first scheduled renewal after the retry fix passed. Its logs and the later production readback confirmed all five newly published offers. The production candidate routes, feedback and exact-source hosted checks remain open for build 020. [Verification record](ACTIVITY_LOG.md#29-november-2026--scheduled-renewal-passed)
+
+
+## 28 December 2026 — next-build plan and owner approval
+
+The owner approved the next-build sequence and asked to start completion of steps 1–5 while retaining existing functionality and avoiding unnecessary complexity. Feedback email delivery is intentionally left disabled; the owner will decide later when to enable it. The interface review remains a required release gate.
+
+Recorded the full eight-step release checklist in [NEXT_BUILD_CHECKLIST_2026-12-28.md](NEXT_BUILD_CHECKLIST_2026-12-28.md). Work is isolated on `work/pre-build-steps-1-5-2026-12-28`; draft PR [#48](https://github.com/Per5on/spestoslav/pull/48) targets the existing app candidate branch only. PR #32 and `main` were not modified or merged.
+
+The fuel selector now has the approved three-button first row and four-button second row, with compact inset styling. Methane and EV are selectable but deliberately do not display prices without verified product/price data. Six-language labels and empty-state copy were added.
+
+Feedback was changed to save accepted messages in a private `feedback_submissions` table with a `PENDING` delivery status, timestamp/source, attempt fields and pseudonymized shared rate-limit identifiers. Migration 0011 is in the candidate only. The app now distinguishes database acceptance from email delivery. No provider is configured or enabled, no email worker is active, and no production migration was applied.
+
+The baseline audit found the live Render API still on commit `8891451f998ef385cd615bb92cfb0799290c34f3`; its deployed source lacks the candidate's password-reset routes. The existing email/password identity provider remains the one to preserve. The current source Auth configuration exposes Google only with shared development credentials, and the app has no Google sign-in control; no new identity provider was introduced.
+
+No production deployment, merge to `main`, feedback email activation, APK build or APK release was performed. The browser/device interface review and Android acceptance remain open. Exact-commit CI results and the next action are tracked in the release checklist and activity log.
