@@ -94,7 +94,12 @@ with sync_playwright() as p:
   page.get_by_role('radio',name=name,exact=True).click()
   expect(page.get_by_text(f'{1.48+index*.1:.2f} €/L',exact=True)).to_be_visible(timeout=10000)
  expect(page.get_by_text('Примерен обект · демонстрационен адрес',exact=True)).to_have_count(6)
- proof['six_requested_stations_and_all_five_price_filters']=True
+ for name in ('Метан','EV'):
+  page.get_by_role('radio',name=name,exact=True).click()
+  expect(page.get_by_test_id('fuel-price-unavailable')).to_have_text('За този вид гориво все още няма проверени цени.')
+  expect(page.get_by_text('Последна ориентировъчна цена',exact=False)).to_have_count(0)
+ page.get_by_role('radio',name='Бензин 95',exact=True).click()
+ proof['five_verified_price_filters_and_two_unpriced_fuel_choices']=True
  page.wait_for_timeout(650);page.screenshot(path=str(args.output_dir/'fuel.png'))
  page.get_by_role('tab',name='Техника',exact=True).click()
  expect(page.get_by_test_id('thumbnail-loaded-demo-laptop')).to_be_visible(timeout=20000)
@@ -180,25 +185,25 @@ with sync_playwright() as p:
  page.get_by_label('Вашето име',exact=True).fill('Демо потребител')
  page.get_by_label('Ел. поща за връзка',exact=True).fill('test@example.invalid')
  page.get_by_label('Текст на запитването',exact=True).fill('Проверка на примерния интерфейс за обратна връзка.')
+ expect(page.get_by_text('Обратната връзка се запазва, но известията по имейл са изключени.',exact=True)).to_be_visible()
  expect(page.get_by_role('button',name='Изпрати',exact=True)).to_be_enabled()
  assert page.locator('iframe[src*="captcha"]').count()==0
  page.wait_for_timeout(650);page.screenshot(path=str(args.output_dir/'feedback.png'))
  page.get_by_role('button',name='Изпрати',exact=True).click()
- expect(page.get_by_text('Съобщението е прието от пощенския сървър.',exact=True)).to_be_visible()
+ expect(page.get_by_text('Съобщението е запазено. Изпращането по имейл е изключено.',exact=True)).to_be_visible()
  evidence=page.request.get(args.api_url+'/__simulation/feedback').json()
- assert evidence['is_simulation'] and evidence['messages'][-1]['recipient']=='ivo77@duck.com'
- proof['mock_feedback_fixed_recipient_optional_phone_and_no_captcha']=True
- result=page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'failure'});assert result.ok
- page.get_by_label('Текст на запитването',exact=True).fill('Проверка на отказ при изпращане през примерния доставчик.')
- page.get_by_role('button',name='Изпрати',exact=True).click()
- expect(page.get_by_text('Изпращането на съобщения временно не е достъпно.',exact=True)).to_be_visible()
- proof['feedback_failure_never_reports_success']=True
- page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'unavailable'})
- page.get_by_role('button',name='Назад',exact=True).click()
+ assert evidence['is_simulation'] and evidence['messages'][-1]['status']=='PENDING'
+ assert evidence['messages'][-1]['email']=='test@example.invalid'
+ assert evidence['messages'][-1]['phone'] is None
+ proof['feedback_saved_as_pending_without_email_delivery']=True
+ page.route(args.api_url+'/api/v1/feedback/availability',
+            lambda route: route.fulfill(status=200,json={'available':False,'delivery_enabled':False}))
+ page.reload()
+ menu('За приложението')
  page.get_by_role('button',name='Обратна връзка',exact=True).click()
+ expect(page.get_by_text('Изпращането на съобщения временно не е достъпно.',exact=True)).to_be_visible()
  expect(page.get_by_role('button',name='Изпрати',exact=True)).to_be_disabled()
- proof['feedback_unconfigured_state_disables_sending']=True
- page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'available'})
+ proof['feedback_unavailable_state_disables_submission']=True
  assert not errors,errors
  proof['javascript_errors']=errors
  browser.close()
