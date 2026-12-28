@@ -101,6 +101,24 @@ async def check_online_and_empty_states(browser, locality):
         await page.get_by_role("tab", name="Горива", exact=True).click()
         await expect(page.get_by_test_id("fuel-row-1").get_by_role("radio")).to_have_count(3)
         await expect(page.get_by_test_id("fuel-row-2").get_by_role("radio")).to_have_count(4)
+        toolbar_box = await page.get_by_test_id("catalog-toolbar").bounding_box()
+        row_boxes = []
+        for row_id, count in (("fuel-row-1", 3), ("fuel-row-2", 4)):
+            row = page.get_by_test_id(row_id).get_by_role("radio")
+            boxes = [await row.nth(index).bounding_box() for index in range(count)]
+            assert all(box is not None for box in boxes)
+            widths = [box["width"] for box in boxes]
+            heights = [box["height"] for box in boxes]
+            assert max(widths) - min(widths) <= 1, widths
+            assert max(heights) - min(heights) <= 1, heights
+            assert 34 <= min(heights) <= 42, heights
+            row_boxes.append(boxes)
+        assert toolbar_box is not None
+        assert row_boxes[0][0]["x"] > toolbar_box["x"] + 2
+        assert row_boxes[0][0]["y"] > toolbar_box["y"] + 2
+        row_gap = row_boxes[1][0]["y"] - (row_boxes[0][0]["y"] + row_boxes[0][0]["height"])
+        assert 2 <= row_gap <= 8, row_gap
+        assert row_boxes[1][0]["y"] > row_boxes[0][0]["y"]
         await expect(page.get_by_role("radio", name="Метан", exact=True)).to_be_visible()
         await expect(page.get_by_role("radio", name="EV", exact=True)).to_be_visible()
         await expect(page.get_by_text("1.87 €/L", exact=True)).to_be_visible()
