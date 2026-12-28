@@ -6,7 +6,8 @@ export const experienceMessages = {
     "feedbackMessage": "Текст на запитването",
     "feedbackSend": "Изпрати",
     "feedbackSending": "Изпращане…",
-    "feedbackAccepted": "Съобщението е прието от пощенския сървър.",
+    "feedbackAccepted": "Съобщението е запазено. Изпращането по имейл е изключено.",
+    "feedbackEmailPending": "Обратната връзка се запазва, но известията по имейл са изключени.",
     "feedbackUnavailable": "Изпращането на съобщения временно не е достъпно.",
     "feedbackInvalid": "Въведете име, валидна ел. поща и поне 10 знака в съобщението.",
     "feedbackWait": "Моля, опитайте отново след 10 минути.",
@@ -24,7 +25,7 @@ export const experienceMessages = {
     "legalDraft": "Проект за преглед",
     "legalLanguages": "Документът е наличен на български и английски.",
     "closeLegal": "Затвори",
-    "feedbackPrivacy": "Данните от формата се използват за отговор на запитването."
+    "feedbackPrivacy": "Името, контактите и съобщението се запазват, за да прегледаме и обработим обратната връзка."
   },
   "en": {
     "feedbackName": "Your name",
@@ -33,7 +34,8 @@ export const experienceMessages = {
     "feedbackMessage": "Your message",
     "feedbackSend": "Send",
     "feedbackSending": "Sending…",
-    "feedbackAccepted": "The mail server accepted your message.",
+    "feedbackAccepted": "Your feedback has been saved. Email delivery is disabled.",
+    "feedbackEmailPending": "Feedback is saved, but email notifications are currently disabled.",
     "feedbackUnavailable": "Message sending is temporarily unavailable.",
     "feedbackInvalid": "Enter your name, a valid email and a message of at least 10 characters.",
     "feedbackWait": "Please try again in 10 minutes.",
@@ -51,7 +53,7 @@ export const experienceMessages = {
     "legalDraft": "Draft for review",
     "legalLanguages": "This document is available in Bulgarian and English.",
     "closeLegal": "Close",
-    "feedbackPrivacy": "Form details are used to respond to your enquiry."
+    "feedbackPrivacy": "Your name, contact details and message are stored so we can review and respond to your feedback."
   },
   "de": {
     "feedbackName": "Ihr Name",
@@ -60,7 +62,8 @@ export const experienceMessages = {
     "feedbackMessage": "Ihre Nachricht",
     "feedbackSend": "Senden",
     "feedbackSending": "Wird gesendet…",
-    "feedbackAccepted": "Der Mailserver hat Ihre Nachricht angenommen.",
+    "feedbackAccepted": "Ihre Nachricht wurde gespeichert. Der E-Mail-Versand ist deaktiviert.",
+    "feedbackEmailPending": "Ihre Rückmeldung wird gespeichert; E-Mail-Benachrichtigungen sind derzeit deaktiviert.",
     "feedbackUnavailable": "Nachrichtenversand ist vorübergehend nicht verfügbar.",
     "feedbackInvalid": "Name, gültige E-Mail und mindestens 10 Zeichen eingeben.",
     "feedbackWait": "Bitte in 10 Minuten erneut versuchen.",
@@ -78,7 +81,7 @@ export const experienceMessages = {
     "legalDraft": "Entwurf zur Prüfung",
     "legalLanguages": "Dieses Dokument ist auf Bulgarisch und Englisch verfügbar.",
     "closeLegal": "Schließen",
-    "feedbackPrivacy": "Die Formulardaten dienen zur Beantwortung Ihrer Anfrage."
+    "feedbackPrivacy": "Name, Kontaktdaten und Nachricht werden gespeichert, damit wir Ihre Rückmeldung prüfen und beantworten können."
   },
   "es": {
     "feedbackName": "Su nombre",
@@ -87,7 +90,8 @@ export const experienceMessages = {
     "feedbackMessage": "Su mensaje",
     "feedbackSend": "Enviar",
     "feedbackSending": "Enviando…",
-    "feedbackAccepted": "El servidor de correo aceptó su mensaje.",
+    "feedbackAccepted": "Su mensaje se ha guardado. El envío por correo está desactivado.",
+    "feedbackEmailPending": "Los comentarios se guardan, pero las notificaciones por correo están desactivadas.",
     "feedbackUnavailable": "El envío no está disponible temporalmente.",
     "feedbackInvalid": "Introduzca nombre, correo válido y al menos 10 caracteres.",
     "feedbackWait": "Inténtelo de nuevo en 10 minutos.",
@@ -105,7 +109,7 @@ export const experienceMessages = {
     "legalDraft": "Borrador para revisión",
     "legalLanguages": "El documento está disponible en búlgaro e inglés.",
     "closeLegal": "Cerrar",
-    "feedbackPrivacy": "Los datos del formulario se usan para responder a su consulta."
+    "feedbackPrivacy": "Guardamos su nombre, datos de contacto y mensaje para revisar y responder a sus comentarios."
   },
   "fr": {
     "feedbackName": "Votre nom",
@@ -114,7 +118,8 @@ export const experienceMessages = {
     "feedbackMessage": "Votre message",
     "feedbackSend": "Envoyer",
     "feedbackSending": "Envoi…",
-    "feedbackAccepted": "Le serveur de messagerie a accepté votre message.",
+    "feedbackAccepted": "Votre message a été enregistré. L’envoi par e-mail est désactivé.",
+    "feedbackEmailPending": "Votre avis est enregistré, mais les notifications par e-mail sont désactivées.",
     "feedbackUnavailable": "L’envoi est temporairement indisponible.",
     "feedbackInvalid": "Saisissez un nom, un e-mail valide et au moins 10 caractères.",
     "feedbackWait": "Réessayez dans 10 minutes.",
@@ -132,7 +137,7 @@ export const experienceMessages = {
     "legalDraft": "Projet à examiner",
     "legalLanguages": "Le document est disponible en bulgare et en anglais.",
     "closeLegal": "Fermer",
-    "feedbackPrivacy": "Les données du formulaire servent à répondre à votre demande."
+    "feedbackPrivacy": "Votre nom, vos coordonnées et votre message sont conservés pour examiner et traiter votre retour."
   },
   "ru": {
     "feedbackName": "Ваше имя",
@@ -141,7 +146,8 @@ export const experienceMessages = {
     "feedbackMessage": "Ваше сообщение",
     "feedbackSend": "Отправить",
     "feedbackSending": "Отправка…",
-    "feedbackAccepted": "Почтовый сервер принял сообщение.",
+    "feedbackAccepted": "Сообщение сохранено. Отправка по электронной почте отключена.",
+    "feedbackEmailPending": "Сообщение сохраняется, но уведомления по электронной почте отключены.",
     "feedbackUnavailable": "Отправка временно недоступна.",
     "feedbackInvalid": "Введите имя, корректную почту и не менее 10 символов.",
     "feedbackWait": "Повторите через 10 минут.",
@@ -159,6 +165,6 @@ export const experienceMessages = {
     "legalDraft": "Проект для проверки",
     "legalLanguages": "Документ доступен на болгарском и английском.",
     "closeLegal": "Закрыть",
-    "feedbackPrivacy": "Данные формы используются для ответа на ваш запрос."
+    "feedbackPrivacy": "Имя, контакты и сообщение сохраняются для рассмотрения и ответа на ваш отзыв."
   }
 } as const;
