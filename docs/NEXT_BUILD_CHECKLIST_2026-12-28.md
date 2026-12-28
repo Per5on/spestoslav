@@ -48,7 +48,8 @@ Feedback email delivery remains disabled. Brevo activation is a separate later d
 - Live Render API `spestoslav-api` is configured to auto-deploy from `main`; latest live deployment inspected was commit `8891451f998ef385cd615bb92cfb0799290c34f3` (PR #44, 12 December). Its deployed code does not include the candidate's `/api/v1/auth/request-password-reset` and `/api/v1/auth/reset-password` routes.
 - Render environment variable names include `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, and feedback settings; values are not exposed by the service audit. No `FEEDBACK_BREVO_API_KEY` or `FEEDBACK_SMTP_PASSWORD` key is configured.
 - The existing Neon Auth provider is on source preview branch `spestoslav-alpha-preview`; destination branch `spestoslav-fresh` has Neon Auth disabled. The existing provider exposes email/password and OTP verification; Google is listed with shared development credentials and no client ID/secret. The app does not currently expose Google sign-in.
-- Destination data remains Neon project `late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`. No production migration or deployment was performed.
+- Destination data remains Neon project `late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`.
+- Destination `alembic_version` reports `0015_fresh_schema_contract`, while the repository's Alembic graph ends at `0010`; the data-transfer workflow explicitly leaves this marker untouched. Do not run `alembic upgrade` against the destination until its history is reconciled. A separate idempotent forward-only SQL patch is recorded at `scripts/migrations/feedback_inbox.sql`; it is not applied. No production migration or deployment was performed.
 
 ## Progress
 
@@ -69,4 +70,5 @@ Feedback email delivery remains disabled. Brevo activation is a separate later d
 - Existing four-tab navigation is approved and must not be rearranged.
 - Fuel taxonomy currently has five priced products. Methane/CNG and EV are not to be presented as priced products until matching verified data and units exist.
 - Feedback email delivery is intentionally disabled. The new inbox stores submissions as `PENDING`; POST acceptance means the database committed the message, not that an email was sent. No worker/retry schedule is enabled yet. SMTP on the current Render free service is not assumed to work. Brevo is not to be enabled without a deliberate owner decision.
+- The production destination's Alembic marker is not represented in the current repository. Use only the reviewed standalone SQL patch after explicit approval and backup; never assume Alembic revision 0011 can be applied to that destination.
 - No production database cleanup, destructive migration, index removal, service deployment, APK packaging or release is included in steps 1–5.
