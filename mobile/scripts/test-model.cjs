@@ -99,6 +99,7 @@ assert.deepEqual(fuelResults.map(row => [row.name, row.branchCount, row.stations
 ]);
 assert.equal(groupFuelResults(fuelStores, "another-fuel", fuelStationPrices.branches, fuelOffers.chains).length, 5);
 assert.equal(groupFuelResults([], "p1", fuelStationPrices.branches, fuelOffers.chains).length, 0);
+assert.deepEqual(groupFuelResults(fuelStores, undefined, fuelStationPrices.branches, fuelOffers.chains), []);
 const p = { id: "p1", name: "Мляко", category_code: "groceries" };
 let basket = changeQuantity([], p, 1);
 basket = changeQuantity(basket, p, 1);
