@@ -804,3 +804,12 @@ Build 015 completed at exact source `430abff`. Both ARM ABIs, the signature, dow
 - Read the destination `alembic_version` table: it contains `0015_fresh_schema_contract`; `public.feedback_submissions` is absent. The repository's current Alembic graph ends at 0010 and does not contain revision 0015. The guarded Neon data-transfer workflow explicitly leaves `alembic_version` untouched.
 - Did not apply migration 0011 and did not alter the production database. To avoid a false assumption that the candidate Alembic chain can be upgraded on this imported destination, added a separate idempotent forward-only SQL patch at `scripts/migrations/feedback_inbox.sql` and documented the constraint. The Alembic 0011 revision remains for fresh isolated development/test databases only.
 - Next action: finish CI on the latest code, then reconcile the imported destination schema/history and obtain explicit owner approval plus backup before any production SQL patch or backend deployment.
+
+
+## 28 December 2026 — invalid UI preview withdrawn; design baseline corrected
+
+- Owner rejected the previously supplied six-screen PNG. It depicted the old top-tab/text-only-header implementation, omitted the approved logo, and was not evidence of the current design. Do not reuse or present that PNG as an acceptance preview.
+- Read `AGENTS.md`, `docs/FRONTEND_BRIEF.md`, `docs/PROJECT_STATUS.md`, `docs/PROJECT_COMMUNICATION.md`, `docs/CODEX_HANDOFF.md` and the current candidate `mobile/App.tsx`/locale source before responding. Found a documented conflict: the older Frontend Brief says upper tabs/no lower ribbon and six languages, while the owner's latest direct correction says bottom-positioned tabs and four languages. Latest owner instruction takes precedence.
+- Confirmed the candidate header renders only the title/tagline and does not render the approved money-bag logo. The main branch App.tsx does render `mobile/assets/money-bag-logo.png`, but the candidate UI is not aligned with that header implementation.
+- Corrected the working-branch design documentation to require the approved header logo, bottom tab navigation and exactly four languages. The four locale codes remain unconfirmed; no language subset is assumed.
+- No UI code, build, deployment, data migration or APK was changed/performed as part of this correction. Next step: confirm the four locale codes, then update the candidate UI and capture new evidence from that exact source.
