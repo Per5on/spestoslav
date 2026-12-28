@@ -759,7 +759,11 @@ function Main({ initialNotice, onErase }: {
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
-        onThirdParties={() => setScreen("thirdParties")} />}
+        onThirdParties={() => setScreen("thirdParties")} onMerchants={() => setScreen("merchants")} />}
+      {screen === "workingHours" && <View style={s.panel}>
+        <Text style={s.heading}>{t("workingHours")}</Text>
+        <Text style={s.meta}>{t("workingHoursPending")}</Text>
+      </View>}
       {screen === "thirdParties" && <ThirdPartiesScreen />}
       {screen === "feedback" && <FeedbackScreen />}
       {(screen === "terms" || screen === "privacy") && <LegalDocument key={screen} kind={screen} />}
