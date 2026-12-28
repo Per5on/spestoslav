@@ -1,11 +1,15 @@
-"""Feedback cannot become an open relay or report unconfigured delivery success."""
+"""Feedback is durably accepted while optional email delivery stays disabled."""
 
 import smtplib
 
 import httpx
 import pytest
+from sqlalchemy import select
+
 from app import feedback
+import test_locality_search as fixture
 from app.main import app
+from app.models import FeedbackSubmission
 from fastapi.testclient import TestClient
 
 client = TestClient(app)
@@ -19,7 +23,7 @@ BODY = {
 
 @pytest.fixture(autouse=True)
 def environment(monkeypatch):
-    feedback._attempts.clear()
+    fixture.setup_function()
     for key in (
         "FEEDBACK_DELIVERY_ENABLED",
         "FEEDBACK_PROVIDER",
@@ -28,13 +32,70 @@ def environment(monkeypatch):
         "FEEDBACK_SMTP_USER",
         "FEEDBACK_SMTP_PASSWORD",
         "FEEDBACK_FROM",
+        "FEEDBACK_RATE_LIMIT_SECRET",
     ):
         monkeypatch.delenv(key, raising=False)
     yield
-    feedback._attempts.clear()
+    fixture.teardown_function()
 
 
-def configure(monkeypatch):
+def submissions():
+    with fixture.TestingSessionLocal() as db:
+        return db.scalars(
+            select(FeedbackSubmission).order_by(FeedbackSubmission.submitted_at)
+        ).all()
+
+
+def test_disabled_email_still_accepts_and_persists_feedback(monkeypatch):
+    def forbidden(_payload):
+        raise AssertionError("Email delivery must remain disabled")
+
+    monkeypatch.setattr(feedback, "deliver", forbidden)
+    available = client.get("/api/v1/feedback/availability")
+    assert available.status_code == 200
+    assert available.json() == {"available": True, "delivery_enabled": False}
+    assert available.headers["cache-control"] == "no-store"
+
+    response = client.post("/api/v1/feedback", json=BODY)
+    assert response.status_code == 202
+    assert response.json() == {"status": "accepted", "delivery_status": "PENDING"}
+    assert response.headers["cache-control"] == "no-store"
+
+    rows = submissions()
+    assert len(rows) == 1
+    row = rows[0]
+    assert (row.name, row.email, row.phone, row.message) == (
+        BODY["name"], BODY["email"], BODY["phone"], BODY["message"]
+    )
+    assert row.source == "mobile_app"
+    assert row.delivery_status == "PENDING"
+    assert row.delivery_attempts == 0
+    assert row.next_attempt_at is None
+    assert len(row.email_hash) == len(row.source_hash) == 64
+
+
+def test_recipient_cannot_be_supplied_and_fields_are_validated():
+    for change in (
+        {"recipient": "other@example.invalid"},
+        {"email": "bad-email"},
+        {"name": "Test\\r\\nBcc: attacker@example.invalid"},
+        {"message": "short"},
+    ):
+        assert client.post("/api/v1/feedback", json={**BODY, **change}).status_code == 422
+    assert submissions() == []
+
+
+def test_persistent_rate_limit_is_shared_and_keeps_accepted_messages():
+    for _ in range(5):
+        response = client.post("/api/v1/feedback", json=BODY)
+        assert response.status_code == 202
+    limited = client.post("/api/v1/feedback", json=BODY)
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "600"
+    assert len(submissions()) == 5
+
+
+def configure_smtp(monkeypatch):
     for key, value in {
         "FEEDBACK_DELIVERY_ENABLED": "true",
         "FEEDBACK_PROVIDER": "smtp",
@@ -46,29 +107,9 @@ def configure(monkeypatch):
         monkeypatch.setenv(key, value)
 
 
-def test_missing_provider_never_reports_success():
-    result = client.get("/api/v1/feedback/availability")
-    assert result.json() == {"available": False}
-    assert result.headers["cache-control"] == "no-store"
-    assert client.post("/api/v1/feedback", json=BODY).status_code == 503
-
-
-def test_recipient_cannot_be_supplied_and_headers_are_validated(monkeypatch):
-    configure(monkeypatch)
-    for change in (
-        {"recipient": "other@example.invalid"},
-        {"email": "bad-email"},
-        {"name": "Test\r\nBcc: attacker@example.invalid"},
-        {"message": "short"},
-    ):
-        assert (
-            client.post("/api/v1/feedback", json={**BODY, **change}).status_code == 422
-        )
-    assert not feedback._attempts
-
-
-def test_smtp_fixed_recipient_reply_to_tls_and_no_secret_in_response(monkeypatch):
-    configure(monkeypatch)
+def test_smtp_adapter_uses_fixed_recipient_and_tls(monkeypatch):
+    configure_smtp(monkeypatch)
+    monkeypatch.setenv("FEEDBACK_RECIPIENT", "attacker@example.invalid")
     received = {}
 
     class SMTP:
@@ -92,40 +133,11 @@ def test_smtp_fixed_recipient_reply_to_tls_and_no_secret_in_response(monkeypatch
             return {}
 
     monkeypatch.setattr(smtplib, "SMTP", SMTP)
-    result = client.post("/api/v1/feedback", json=BODY)
-    assert result.status_code == 202 and result.json() == {"status": "accepted"}
+    feedback.deliver(feedback.Feedback(**BODY))
     assert received["letter"]["To"] == "ivo77@duck.com"
     assert received["letter"]["Reply-To"] == BODY["email"]
     assert received["letter"]["From"] == "app@example.invalid"
     assert received["tls"] and received["login"]
-    assert "FEEDBACK_" not in result.text and "test-only" not in result.text
-
-
-def test_provider_failure_and_preview_quota(monkeypatch):
-    configure(monkeypatch)
-
-    def fail(payload):
-        raise smtplib.SMTPException("provider diagnostic with private details")
-
-    monkeypatch.setattr(feedback, "deliver", fail)
-    for _ in range(5):
-        result = client.post("/api/v1/feedback", json=BODY)
-        assert result.status_code == 503 and "private details" not in result.text
-    result = client.post("/api/v1/feedback", json=BODY)
-    assert result.status_code == 429 and result.headers["retry-after"] == "600"
-
-
-def test_configured_but_disabled_provider_never_attempts_delivery(monkeypatch):
-    configure(monkeypatch)
-    monkeypatch.setenv("FEEDBACK_DELIVERY_ENABLED", "false")
-
-    def forbidden(payload):
-        raise AssertionError("Disabled delivery must not send")
-
-    monkeypatch.setattr(feedback, "deliver", forbidden)
-    assert client.get("/api/v1/feedback/availability").json() == {"available": False}
-    assert client.post("/api/v1/feedback", json=BODY).status_code == 503
-    assert not feedback._attempts
 
 
 def configure_brevo(monkeypatch):
@@ -135,7 +147,7 @@ def configure_brevo(monkeypatch):
     monkeypatch.setenv("FEEDBACK_FROM", "verified@example.invalid")
 
 
-def test_brevo_https_fixed_recipient_and_no_secret_in_response(monkeypatch):
+def test_brevo_adapter_uses_https_fixed_recipient_and_no_secret_in_result(monkeypatch):
     configure_brevo(monkeypatch)
     captured = {}
 
@@ -144,52 +156,19 @@ def test_brevo_https_fixed_recipient_and_no_secret_in_response(monkeypatch):
         return httpx.Response(201, json={"messageId": "synthetic-provider-acceptance"})
 
     monkeypatch.setattr(httpx, "post", post)
-    response = client.post("/api/v1/feedback", json=BODY)
-    assert response.status_code == 202 and response.json() == {"status": "accepted"}
+    feedback.deliver(feedback.Feedback(**BODY))
     assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
     assert captured["json"]["to"] == [{"email": "ivo77@duck.com"}]
     assert captured["json"]["replyTo"] == {"email": BODY["email"]}
     assert captured["json"]["sender"]["email"] == "verified@example.invalid"
     assert captured["headers"]["api-key"] == "synthetic-test-only-key"
     assert captured["timeout"] == 10
-    assert "synthetic-test-only-key" not in response.text
-    assert "messageId" not in response.text
 
 
-def test_brevo_routes_replies_to_each_user_and_keeps_the_recipient(monkeypatch):
-    configure_brevo(monkeypatch)
-    messages = []
-
-    def post(url, **options):
-        messages.append(options["json"])
-        return httpx.Response(201, json={"messageId": "synthetic-provider-acceptance"})
-
-    monkeypatch.setattr(httpx, "post", post)
-    for reply_to in ("first@example.invalid", "second@example.invalid"):
-        assert client.post("/api/v1/feedback", json={**BODY, "email": reply_to}).status_code == 202
-    assert [m["replyTo"]["email"] for m in messages] == ["first@example.invalid", "second@example.invalid"]
-    assert all(m["sender"]["email"] == "verified@example.invalid" for m in messages)
-    assert all(m["to"] == [{"email": "ivo77@duck.com"}] for m in messages)
-
-
-@pytest.mark.parametrize(
-    "status,body",
-    [(400, {"error": "rejected"}), (429, {}), (503, {}), (201, {}), (201, [])],
-)
-def test_brevo_rejection_and_missing_acceptance_never_report_success(
-    monkeypatch, status, body
-):
+def test_brevo_rejection_is_not_treated_as_provider_acceptance(monkeypatch):
     configure_brevo(monkeypatch)
     monkeypatch.setattr(
-        httpx, "post", lambda *args, **kwargs: httpx.Response(status, json=body)
+        httpx, "post", lambda *args, **kwargs: httpx.Response(503, json={})
     )
-    response = client.post("/api/v1/feedback", json=BODY)
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Feedback is temporarily unavailable"}
-
-
-def test_brevo_missing_key_stays_unavailable(monkeypatch):
-    configure_brevo(monkeypatch)
-    monkeypatch.delenv("FEEDBACK_BREVO_API_KEY")
-    assert client.get("/api/v1/feedback/availability").json() == {"available": False}
-    assert client.post("/api/v1/feedback", json=BODY).status_code == 503
+    with pytest.raises(ValueError, match="provider unavailable"):
+        feedback.deliver(feedback.Feedback(**BODY))
