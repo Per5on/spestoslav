@@ -126,7 +126,7 @@ with sync_playwright() as playwright:
     page.get_by_role("tab", name="Горива", exact=True).click()
     geometry(fuel=True)
     assert [radio.get_attribute("aria-label") for radio in toolbar.get_by_role("radio").all()] == [
-        "Бензин 95", "Бензин 98+", "Метан", "Дизел", "Дизел +", "Автогаз", "EV",
+        "Бензин 95", "Бензин 98+", "Метан", "Дизел", "Дизел+", "Автогаз", "EV",
     ]
     selected_fuel = toolbar.get_by_role("radio", name="Бензин 98+")
     selected_fuel.click()
