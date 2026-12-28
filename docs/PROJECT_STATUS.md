@@ -1,6 +1,19 @@
 # Спестовник — active project status
 
-Updated: 29 November 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations. The reconstructed and ongoing decisions are in the [project communication record](PROJECT_COMMUNICATION.md).
+Updated: 28 December 2026 (Europe/Sofia). Project **ACTIVE**. Canonical continuation checklist: [CODEX_HANDOFF.md](CODEX_HANDOFF.md). Historical changes and decisions: [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and Git history. Resume from this checkpoint without rereading old conversations. The reconstructed and ongoing decisions are in the [project communication record](PROJECT_COMMUNICATION.md).
+
+## Current checkpoint — 28 December 2026
+
+The owner approved the next-build sequence and work on steps 1–5, with existing functionality preserved. The full release gate is recorded in [NEXT_BUILD_CHECKLIST_2026-12-28.md](NEXT_BUILD_CHECKLIST_2026-12-28.md). Current isolated work branch: `work/pre-build-steps-1-5-2026-12-28`. Draft validation PR [#48](https://github.com/Per5on/spestoslav/pull/48) targets `fix/alpha2m-fuel-grocery-scan`; it is not to be merged without a separate decision. PR #32 and `main` remain untouched.
+
+- **Fuel interface:** seven selectors are implemented in the approved 3 + 4 layout, with compact button sizing and panel inset. Methane and EV show an explicit no-verified-price state; no unsupported prices are fabricated. Six-language copy and geometry assertions are included.
+- **Feedback:** an additive `feedback_submissions` model and migration 0011 persist messages as `PENDING`, with server timestamp/source, delivery state/attempt fields and pseudonymized shared rate-limit identifiers. The app says messages are saved, not emailed. Delivery remains disabled; no provider worker/retry schedule is active, and migration 0011 has not been applied to production.
+- **Account compatibility:** the candidate uses the existing email/password identity provider, session refresh and email OTP password recovery. The live Render API remains on commit `8891451f998ef385cd615bb92cfb0799290c34f3`, which lacks the candidate's password-reset routes. This must be reconciled before account recovery can be considered production-ready. The existing Google provider has shared development credentials only and is not exposed in the app.
+- **Verification:** backend CI passed both SQLAlchemy 2.0 and 2.1 matrices on the earlier code checkpoint. Mobile typecheck, unit tests, Expo dependency validation and Android JavaScript bundle validation passed on the earlier UI checkpoint. The latest focused geometry/browser and advisory-lock checks are running; do not mark the exact current commit fully verified until they finish.
+- **Interface review:** browser and visual review remains open, including actual Android device acceptance and all six languages. No production deployment, production migration, merge to `main`, feedback delivery activation, APK build or APK release was performed.
+
+**Next action:** complete the current PR #48 CI run, fix any failures, then finish the interface review and account compatibility verification. The owner does not need to configure Brevo now; email activation remains a separate future decision.
+
 
 ## Current checkpoint — 29 November 2026
 
