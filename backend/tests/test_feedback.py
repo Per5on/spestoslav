@@ -78,7 +78,7 @@ def test_recipient_cannot_be_supplied_and_fields_are_validated():
     for change in (
         {"recipient": "other@example.invalid"},
         {"email": "bad-email"},
-        {"name": "Test\\r\\nBcc: attacker@example.invalid"},
+        {"name": "Test\r\nBcc: attacker@example.invalid"},
         {"message": "short"},
     ):
         assert client.post("/api/v1/feedback", json={**BODY, **change}).status_code == 422
