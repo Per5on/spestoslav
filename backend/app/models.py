@@ -203,3 +203,43 @@ class UserSubmission(Base):
     )
 
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FeedbackSubmission(Base):
+    """Durable feedback inbox; delivery can be enabled independently later."""
+
+    __tablename__ = "feedback_submissions"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(40))
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="mobile_app", server_default="mobile_app"
+    )
+    email_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    delivery_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="PENDING", server_default="PENDING"
+    )
+    delivery_attempts: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "delivery_status IN ('PENDING', 'SENT', 'FAILED')",
+            name="ck_feedback_delivery_status",
+        ),
+        CheckConstraint("delivery_attempts >= 0", name="ck_feedback_attempts_nonnegative"),
+        Index("ix_feedback_delivery_due", "delivery_status", "next_attempt_at", "submitted_at"),
+        Index("ix_feedback_email_recent", "email_hash", "submitted_at"),
+        Index("ix_feedback_source_recent", "source_hash", "submitted_at"),
+    )
