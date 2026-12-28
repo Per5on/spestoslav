@@ -43,23 +43,30 @@ Feedback email delivery remains disabled. Brevo activation is a separate later d
 - Candidate source: `fix/alpha2m-fuel-grocery-scan` at `f2ae6d8ed4865d6de911fdcc8825df0e9946d4ed` (open PR #32).
 - `main` at baseline inspection: `532c6f5d1c260d79d51c4d43299076ba16d0b205`.
 - Candidate and `main` have diverged (candidate 121 commits ahead, 10 behind). The candidate contains the current Expo app, account, receipt and feedback workflows; `main` contains newer production/data-transfer changes. Do not merge or replace either branch blindly.
-- Dedicated work branch created: `work/pre-build-steps-1-5-2026-12-28`, initially at the candidate commit above.
-- Destination data remains Neon project `late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`.
+- Dedicated work branch: `work/pre-build-steps-1-5-2026-12-28`, initially at the candidate commit above.
+- Draft validation PR: [#48](https://github.com/Per5on/spestoslav/pull/48), targeting the candidate branch (not `main`); do not merge.
+- Live Render API `spestoslav-api` is configured to auto-deploy from `main`; latest live deployment inspected was commit `8891451f998ef385cd615bb92cfb0799290c34f3` (PR #44, 12 December). Its deployed code does not include the candidate's `/api/v1/auth/request-password-reset` and `/api/v1/auth/reset-password` routes.
+- Render environment variable names include `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, and feedback settings; values are not exposed by the service audit. No `FEEDBACK_BREVO_API_KEY` or `FEEDBACK_SMTP_PASSWORD` key is configured.
+- The existing Neon Auth provider is on source preview branch `spestoslav-alpha-preview`; destination branch `spestoslav-fresh` has Neon Auth disabled. The existing provider exposes email/password and OTP verification; Google is listed with shared development credentials and no client ID/secret. The app does not currently expose Google sign-in.
+- Destination data remains Neon project `late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`. No production migration or deployment was performed.
 
 ## Progress
 
 - [x] Plan recorded in repository.
 - [x] Dedicated work branch created; existing branches and PR #32 left untouched.
-- [ ] Baseline reconciliation and exact-commit CI/deployment audit.
-- [ ] Fuel selector implementation and focused tests.
-- [ ] Full interface review and defect fixes.
-- [ ] Account flow verification.
-- [ ] Feedback safety review with delivery disabled.
+- [x] Baseline branch, exact candidate commit, live Render deployment and relevant environment-variable names audited.
+- [ ] Baseline reconciliation: candidate backend and live API differ; password-reset endpoints are missing from the deployed API. Prepare and validate the compatible backend update before any release deployment.
+- [x] Fuel selector implemented on the isolated branch: seven options, two rows, compact buttons, inset panel, six-language labels, and no fabricated Methane/EV prices.
+- [ ] Fuel selector focused browser tests and full mobile/backend CI (PR #48 checks currently pending).
+- [ ] Full interface review and defect fixes; Android-device visual acceptance remains required.
+- [ ] Account flow verification. Candidate includes email sign-in, session handling and OTP password reset; production API currently lacks the reset endpoints. Google OAuth is not production-ready and is not exposed in the app.
+- [x] Feedback persistence implementation added on the isolated branch: dedicated `feedback_submissions` table, migration 0011, PENDING status, timestamps/source, pseudonymized shared rate-limit keys, and truthful app copy.
+- [ ] Feedback migration/API tests and CI verification. Email delivery and any sender worker remain disabled/deferred.
 - [ ] Later steps 6–8 remain pending.
 
 ## Decisions and constraints
 
 - Existing four-tab navigation is approved and must not be rearranged.
 - Fuel taxonomy currently has five priced products. Methane/CNG and EV are not to be presented as priced products until matching verified data and units exist.
-- Feedback email delivery is intentionally disabled; SMTP on the current Render free service is not assumed to work. Brevo is not to be enabled without a deliberate owner decision.
+- Feedback email delivery is intentionally disabled. The new inbox stores submissions as `PENDING`; POST acceptance means the database committed the message, not that an email was sent. No worker/retry schedule is enabled yet. SMTP on the current Render free service is not assumed to work. Brevo is not to be enabled without a deliberate owner decision.
 - No production database cleanup, destructive migration, index removal, service deployment, APK packaging or release is included in steps 1–5.
