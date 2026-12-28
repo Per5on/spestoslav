@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Button } from "../Action";
 import { AutoFitLabel, Pressable, useUI } from "../ui";
 
 const fuelChoices = ["petrol", "petrol98", "diesel", "dieselPlus", "lpg"] as const;
 export type FuelChoice = (typeof fuelChoices)[number];
 
-export function CatalogToolbar({ children, onRefresh, fuel, onFuel }: {
+export function CatalogToolbar({ children, fuel, onFuel }: {
   children: ReactNode;
-  onRefresh: () => void;
   fuel?: FuelChoice;
   onFuel: (fuel: FuelChoice) => void;
 }) {
@@ -36,7 +34,6 @@ export function CatalogToolbar({ children, onRefresh, fuel, onFuel }: {
   return (
     <View testID="catalog-toolbar" style={[s.headingRow, { alignItems: "stretch" }]}>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-      <Button compactRefresh label={t("refreshPrices")} onPress={onRefresh} />
     </View>
   );
 }
