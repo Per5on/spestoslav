@@ -201,7 +201,7 @@ export const workflowMessages = {
     "dieselPlus": "Diesel +",
     "methane": "CNG",
     "ev": "EV",
-    "fuelNoVerifiedPrices": "Verified prices are not available for this fuel type yet."
+    "fuelNoVerifiedPrices": "Verified prices are not available for this fuel type yet.",
     "selectedFuel": "Selected fuel",
     "mixedCompare": "Compare one product category at a time.",
     "groupDairy": "Dairy and eggs",
@@ -307,7 +307,7 @@ export const workflowMessages = {
     "dieselPlus": "Diesel +",
     "methane": "Erdgas",
     "ev": "E-Auto",
-    "fuelNoVerifiedPrices": "Für diese Kraftstoffart liegen noch keine geprüften Preise vor."
+    "fuelNoVerifiedPrices": "Für diese Kraftstoffart liegen noch keine geprüften Preise vor.",
     "selectedFuel": "Gewählter Kraftstoff",
     "mixedCompare": "Jeweils eine Produktkategorie vergleichen.",
     "groupDairy": "Milchprodukte und Eier",
@@ -413,7 +413,7 @@ export const workflowMessages = {
     "dieselPlus": "Diésel +",
     "methane": "GNC",
     "ev": "EV",
-    "fuelNoVerifiedPrices": "Todavía no hay precios verificados para este tipo de combustible."
+    "fuelNoVerifiedPrices": "Todavía no hay precios verificados para este tipo de combustible.",
     "selectedFuel": "Combustible elegido",
     "mixedCompare": "Compara una categoría cada vez.",
     "groupDairy": "Lácteos y huevos",
@@ -519,7 +519,7 @@ export const workflowMessages = {
     "dieselPlus": "Diesel +",
     "methane": "GNV",
     "ev": "VE",
-    "fuelNoVerifiedPrices": "Aucun prix vérifié n’est encore disponible pour ce type de carburant."
+    "fuelNoVerifiedPrices": "Aucun prix vérifié n’est encore disponible pour ce type de carburant.",
     "selectedFuel": "Carburant choisi",
     "mixedCompare": "Comparez une catégorie à la fois.",
     "groupDairy": "Produits laitiers et œufs",
@@ -625,7 +625,7 @@ export const workflowMessages = {
     "dieselPlus": "Дизель +",
     "methane": "Метан",
     "ev": "Электро",
-    "fuelNoVerifiedPrices": "Для этого вида топлива пока нет проверенных цен."
+    "fuelNoVerifiedPrices": "Для этого вида топлива пока нет проверенных цен.",
     "selectedFuel": "Выбранное топливо",
     "mixedCompare": "Сравнивайте по одной категории за раз.",
     "groupDairy": "Молочные продукты и яйца",
