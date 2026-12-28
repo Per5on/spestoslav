@@ -80,7 +80,7 @@ const catalogue = load("catalogData", {
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
     retained.collected_at);
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").is_stale, true);
-  assert.equal(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && row.is_stale && !row.reference_date), true);
+  assert.equal(fuelDisplayOffers([], bundledFuelObserved + 6 * 86400000).some(row => row.product_id === fuelIds.petrol && row.is_stale && !row.reference_date), true);
   const retainedAsStale = { ...retained, is_stale: true };
   assert.deepEqual(await onlineResource.load(scope, signal, true), [retainedAsStale]);
   fetchResult = async () => [];
