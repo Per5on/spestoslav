@@ -180,6 +180,8 @@ with sync_playwright() as p:
   assert radio.bounding_box()['height']>=44
  page.wait_for_timeout(650);page.screenshot(path=str(args.output_dir/'font.png'))
  proof['all_four_font_options_work_and_keep_accessible_targets']=True
+ page.route(args.api_url+'/api/v1/feedback/availability',
+            lambda route: route.fulfill(status=200,json={'available':True,'delivery_enabled':False}))
  menu('За приложението')
  page.get_by_role('button',name='Обратна връзка',exact=True).click()
  page.get_by_label('Вашето име',exact=True).fill('Демо потребител')
