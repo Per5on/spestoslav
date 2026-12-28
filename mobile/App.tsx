@@ -49,7 +49,7 @@ import {
 import { groupGroceryChoices, isGroceryChoice } from "./src/catalog/groceryChoices";
 import { categoryOffers } from "./src/catalog/categoryPrices";
 import { comparePublishedProducts, type ProductComparison } from "./src/catalog/productComparison";
-import { countryFuelReference, fuelDisplayOffers, fuelIds } from "./src/catalog/fuelReference";
+import { countryFuelReference, fuelDisplayOffers, fuelIds, isPricedFuelChoice } from "./src/catalog/fuelReference";
 import { displayOnlinePrices, startupCatalogue } from "./src/catalog/startupPrices";
 import {
   categoryPricesResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, type Category,
@@ -348,7 +348,9 @@ function Main({ initialNotice, onErase }: {
   const active =
     screen === "basket" ? "basket" : screen === "catalog" ? category : null;
   const title = screen === "basket" ? "list" : screen === "catalog" ? "products" : screen;
-  const fuelProductId = catalog.products.find(p => p.fuel_type === fuel)?.id ?? fuelIds[fuel];
+  const fuelProductId = isPricedFuelChoice(fuel)
+    ? catalog.products.find(p => p.fuel_type === fuel)?.id ?? fuelIds[fuel]
+    : undefined;
   const [priceRevision, setPriceRevision] = useState(0);
   useEffect(() => {
     const now = Date.now();
@@ -382,7 +384,7 @@ function Main({ initialNotice, onErase }: {
     () => indexIndicativePrices(catalogue.offers, category === "fuel" ? catalog.stores : undefined),
     [catalogue.offers, catalog.stores, category, priceRevision],
   );
-  const fuelResults = useMemo(() => category === "fuel"
+  const fuelResults = useMemo(() => category === "fuel" && fuelProductId
     ? groupFuelResults(catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains)
     : [], [category, catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains]);
   const fuelBranchLabel = useMemo(
@@ -391,7 +393,7 @@ function Main({ initialNotice, onErase }: {
   );
   const hasFuelPrices = fuelResults.some(row =>
     row.branchCount > 0 || row.stations.some(station => station.price !== undefined));
-  const fuelReference = !hasFuelPrices ? countryFuelReference(fuel) : undefined;
+  const fuelReference = isPricedFuelChoice(fuel) && !hasFuelPrices ? countryFuelReference(fuel) : undefined;
   const searchActive = searchOpen || Boolean(appliedQuery);
   const searchIndex = useMemo(() => searchActive
     ? new Map(catalogue.products.map(p => [p.id, productSearchText(p, displayName(p))]))
@@ -692,28 +694,34 @@ function Main({ initialNotice, onErase }: {
             </>
           ) : (
             <>
-              {fuelReference && (
-                <View style={s.store}>
-                  <View style={{ flex: 1, gap: 5 }}>
-                    <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
-                    <Text style={s.meta}>{t("fuelReference")} · {fuelReference.date}</Text>
-                  </View>
-                </View>
+              {!isPricedFuelChoice(fuel) ? (
+                <Text testID="fuel-price-unavailable" style={s.notice}>{t("fuelNoVerifiedPrices")}</Text>
+              ) : (
+                <>
+                  {fuelReference && (
+                    <View style={s.store}>
+                      <View style={{ flex: 1, gap: 5 }}>
+                        <Text style={s.price}>{fuelReference.price.toFixed(2)} €/L</Text>
+                        <Text style={s.meta}>{t("fuelReference")} · {fuelReference.date}</Text>
+                      </View>
+                    </View>
+                  )}
+                  {!locality ? <>
+                    <Text style={s.notice}>{t("chainCoverage")}</Text>
+                    {catalog.chainLoading && <ActivityIndicator color={color("#19562a")} />}
+                  </> : !hasFuelPrices && (
+                    catalog.fuelLoading
+                      ? <ActivityIndicator testID="fuel-loading" color={color("#19562a")} />
+                      : null
+                  )}
+                  {locality &&
+                    !catalog.storeLoading &&
+                    !catalog.storeError &&
+                    !catalog.stores.length && (
+                      <Text style={s.notice}>{t("noStores")}</Text>
+                    )}
+                </>
               )}
-              {!locality ? <>
-                <Text style={s.notice}>{t("chainCoverage")}</Text>
-                {catalog.chainLoading && <ActivityIndicator color={color("#19562a")} />}
-              </> : !hasFuelPrices && (
-                catalog.fuelLoading
-                  ? <ActivityIndicator testID="fuel-loading" color={color("#19562a")} />
-                  : null
-              )}
-              {locality &&
-                !catalog.storeLoading &&
-                !catalog.storeError &&
-                !catalog.stores.length && (
-                  <Text style={s.notice}>{t("noStores")}</Text>
-                )}
             </>
           )}
         </>
