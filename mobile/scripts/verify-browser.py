@@ -58,6 +58,11 @@ def verify(output):
             "THUMBNAILS_DATABASE_URL": "",
             "RECEIPT_STORAGE_DIR": str(scratch / "receipts"),
         }
+        # Never pass live feedback-provider credentials into a local simulation.
+        for setting in tuple(fixture_env):
+            if setting.startswith("FEEDBACK_"):
+                fixture_env.pop(setting, None)
+        fixture_env["FEEDBACK_DELIVERY_ENABLED"] = "false"
         receipt_settings = ("RECEIPT_S3_BUCKET", "RECEIPT_S3_ENDPOINT", "RECEIPT_WORKER_KEY")
         for setting in receipt_settings:
             fixture_env.pop(setting, None)
