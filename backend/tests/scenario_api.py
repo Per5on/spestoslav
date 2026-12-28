@@ -20,7 +20,7 @@ from app.main import app, barcode_reference_request
 from app.db import get_db
 from app.grocery import GroceryIdentity
 from app.auth import current_user, Principal
-from app.models import Category, Product, Retailer, StoreBranch
+from app.models import Category, FeedbackSubmission, Product, Retailer, StoreBranch
 from app.marketplace import CurrentPrice, ProductBarcode, Promotion
 from app.workflows import NationalOffer
 from app import mobile_auth
@@ -279,3 +279,26 @@ def approve_example():
             db=db,
         )
         return {"is_simulation": True, "result": result}
+
+
+@app.get("/__simulation/feedback")
+def simulation_feedback():
+    """Local-only readback for the browser fixture; never part of the deployed app."""
+    with fixtures.TestingSessionLocal() as db:
+        rows = db.scalars(
+            select(FeedbackSubmission).order_by(FeedbackSubmission.submitted_at)
+        ).all()
+        return {
+            "is_simulation": True,
+            "messages": [
+                {
+                    "name": row.name,
+                    "email": row.email,
+                    "phone": row.phone,
+                    "message": row.message,
+                    "status": row.delivery_status,
+                    "source": row.source,
+                }
+                for row in rows
+            ],
+        }
