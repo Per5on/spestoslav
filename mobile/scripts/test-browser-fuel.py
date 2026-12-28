@@ -99,6 +99,10 @@ async def check_online_and_empty_states(browser, locality):
         await page.route(API + "/api/v1/fuel-snapshot?*", online_only)
         await page.goto(WEB, wait_until="domcontentloaded")
         await page.get_by_role("tab", name="Горива", exact=True).click()
+        await expect(page.get_by_test_id("fuel-row-1").get_by_role("radio")).to_have_count(3)
+        await expect(page.get_by_test_id("fuel-row-2").get_by_role("radio")).to_have_count(4)
+        await expect(page.get_by_role("radio", name="Метан", exact=True)).to_be_visible()
+        await expect(page.get_by_role("radio", name="EV", exact=True)).to_be_visible()
         await expect(page.get_by_text("1.87 €/L", exact=True)).to_be_visible()
         await expect(page.get_by_text("1 клон", exact=True)).to_be_visible()
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
@@ -109,6 +113,13 @@ async def check_online_and_empty_states(browser, locality):
         await page.get_by_role("radio", name="Бензин 98+", exact=True).click()
         await expect(page.get_by_role("button", name="Виж цените във Fuelo", exact=True)).to_have_count(0)
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
+        for fuel in ("Метан", "EV"):
+            await page.get_by_role("radio", name=fuel, exact=True).click()
+            await expect(page.get_by_test_id("fuel-price-unavailable")).to_have_text(
+                "За този вид гориво все още няма проверени цени."
+            )
+            await expect(page.get_by_text("Последна ориентировъчна цена", exact=False)).to_have_count(0)
+            await expect(page.get_by_text("1.87 €/L", exact=True)).to_have_count(0)
     finally:
         await context.close()
 
