@@ -27,12 +27,27 @@ with sync_playwright() as playwright:
     def geometry(fuel=False):
         if fuel:
             expect(toolbar.get_by_role("button")).to_have_count(0)
-            radios = toolbar.get_by_role("radio")
-            expect(radios).to_have_count(5)
-            boxes = [radio.bounding_box() for radio in radios.all()]
-            assert all(abs(box["y"] - boxes[0]["y"]) < 2 for box in boxes)
-            assert all(box["width"] >= 44 and box["height"] >= 44 for box in boxes)
-            assert boxes[-1]["x"] + boxes[-1]["width"] <= page.viewport_size["width"]
+            expect(toolbar.get_by_test_id("fuel-row-1").get_by_role("radio")).to_have_count(3)
+            expect(toolbar.get_by_test_id("fuel-row-2").get_by_role("radio")).to_have_count(4)
+            panel = toolbar.bounding_box()
+            rows = []
+            for row_id, count in (("fuel-row-1", 3), ("fuel-row-2", 4)):
+                radios = toolbar.get_by_test_id(row_id).get_by_role("radio")
+                boxes = [radios.nth(index).bounding_box() for index in range(count)]
+                assert all(box is not None for box in boxes)
+                widths = [box["width"] for box in boxes]
+                heights = [box["height"] for box in boxes]
+                assert max(widths) - min(widths) <= 1, widths
+                assert max(heights) - min(heights) <= 1, heights
+                assert 34 <= min(heights) and max(heights) <= 50, heights
+                rows.append(boxes)
+            assert panel is not None
+            assert rows[0][0]["x"] > panel["x"] + 2
+            assert rows[0][0]["y"] > panel["y"] + 2
+            row_gap = rows[1][0]["y"] - (rows[0][0]["y"] + rows[0][0]["height"])
+            assert 2 <= row_gap <= 10, row_gap
+            assert rows[1][0]["y"] > rows[0][0]["y"]
+            assert rows[1][-1]["x"] + rows[1][-1]["width"] <= page.viewport_size["width"]
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             return
         expect(toolbar.get_by_role("button")).to_have_count(1)
@@ -111,12 +126,12 @@ with sync_playwright() as playwright:
     page.get_by_role("tab", name="Горива", exact=True).click()
     geometry(fuel=True)
     assert [radio.get_attribute("aria-label") for radio in toolbar.get_by_role("radio").all()] == [
-        "Бензин 95", "Бензин 98+", "Дизел", "Дизел +", "Автогаз",
+        "Бензин 95", "Бензин 98+", "Метан", "Дизел", "Дизел +", "Автогаз", "EV",
     ]
     selected_fuel = toolbar.get_by_role("radio", name="Бензин 98+")
     selected_fuel.click()
     expect(selected_fuel).to_have_attribute("aria-checked", "true")
-    expect(toolbar.get_by_role("radio")).to_have_count(5)
+    expect(toolbar.get_by_role("radio")).to_have_count(7)
     page.screenshot(path=args.output_dir / "fuel.png")
     tabs.nth(3).click()
     page.screenshot(path=args.output_dir / "compare.png")
