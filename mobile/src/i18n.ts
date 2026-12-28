@@ -748,7 +748,7 @@ const deletionMessages = {
     "deleteDataFailed": "Удаление на устройстве не подтверждено. Повторите попытку."
   }
 };
-export const messages: Record<Language, Record<MessageKey, string>> = {
+export const messages: Record<Language, Record<MessageKey, string>> & Partial<Record<"de" | "fr", Record<MessageKey, string>>> = {
   bg: { ...bg, ...workflowMessages.bg, ...experienceMessages.bg, ...appearanceMessages.bg, ...deletionMessages.bg },
   en: { ...en, ...workflowMessages.en, ...experienceMessages.en, ...appearanceMessages.en, ...deletionMessages.en },
   de: { ...de, ...workflowMessages.de, ...experienceMessages.de, ...appearanceMessages.de, ...deletionMessages.de },
