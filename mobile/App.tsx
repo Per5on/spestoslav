@@ -833,11 +833,6 @@ function Main({ initialNotice, onErase }: {
                 active === tab.id && { color: selectedInk },
               ]}
             />
-            {tab.id === "basket" && basket.length > 0 && (
-              <Text style={s.count}>
-                {basket.reduce((n, i) => n + i.quantity, 0)}
-              </Text>
-            )}
           </Pressable>
         ))}
       </View>
