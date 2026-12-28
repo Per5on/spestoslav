@@ -9,12 +9,17 @@ export function FeedbackScreen() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [name, setName] = useState(""), [phone, setPhone] = useState(""),
     [email, setEmail] = useState(""), [message, setMessage] = useState(""),
-    [available, setAvailable] = useState(false), [checking, setChecking] = useState(true),
-    [busy, setBusy] = useState(false), [notice, setNotice] = useState<"feedbackAccepted" | "feedbackUnavailable" | "feedbackInvalid" | "feedbackWait" | "">("");
+    [available, setAvailable] = useState(false), [deliveryEnabled, setDeliveryEnabled] = useState(false),
+    [checking, setChecking] = useState(true), [busy, setBusy] = useState(false), [notice, setNotice] = useState<"feedbackAccepted" | "feedbackUnavailable" | "feedbackInvalid" | "feedbackWait" | "">("");
   useEffect(() => {
     const controller = new AbortController();
-    api<{ available: boolean }>("/api/v1/feedback/availability", { signal: controller.signal })
-      .then(r => { if (!controller.signal.aborted) setAvailable(r.available); })
+    api<{ available: boolean; delivery_enabled?: boolean }>("/api/v1/feedback/availability", { signal: controller.signal })
+      .then(r => {
+        if (!controller.signal.aborted) {
+          setAvailable(r.available);
+          setDeliveryEnabled(r.delivery_enabled === true);
+        }
+      })
       .catch(() => { if (!controller.signal.aborted) setAvailable(false); })
       .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
@@ -53,6 +58,9 @@ export function FeedbackScreen() {
     </View>)}
     {checking && <ActivityIndicator color={color("#267133")} />}
     {!checking && !available && <Text style={{ color: "#606a73" }}>{t("feedbackUnavailable")}</Text>}
+    {!checking && available && !deliveryEnabled && (
+      <Text style={{ color: "#606a73" }}>{t("feedbackEmailPending")}</Text>
+    )}
     {notice && <Text accessibilityRole="alert" style={{ color: notice === "feedbackAccepted" ? "#267133" : "#8a4200" }}>{t(notice)}</Text>}
     <Text style={{ color: "#606a73", fontSize: 12 }}>{t("feedbackPrivacy")}</Text>
     <Pressable accessibilityRole="link" onPress={() => setPrivacyOpen(true)} style={{ minHeight: 44, justifyContent: "center" }}>
