@@ -82,6 +82,11 @@ const catalogue = load("catalogData", {
   const cachedFuel = JSON.parse(saved.get(onlineKey));
   saved.set(onlineKey, JSON.stringify({ ...cachedFuel, rows: [retained] }));
   const { fuelDisplayOffers, fuelIds } = fuelReference;
+  const { isPricedFuelChoice } = fuelReference;
+  assert.equal(isPricedFuelChoice("petrol"), true);
+  assert.equal(isPricedFuelChoice("petrol98"), true);
+  assert.equal(isPricedFuelChoice("methane"), false);
+  assert.equal(isPricedFuelChoice("ev"), false);
   assert.equal(fuelDisplayOffers([retained]).find(row => row.retailer_code === "chain").reference_date,
     retained.valid_until.slice(0, 10));
   assert(fuelDisplayOffers([]).some(row => row.product_id === fuelIds.petrol && row.reference_date));
