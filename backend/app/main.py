@@ -15,6 +15,7 @@ from .technology import TechnologyIdentity
 from .barcodes import gtin_aliases
 from .models import (
     Category,
+    FeedbackSubmission,
     Locality,
     Product,
     Retailer,
@@ -75,6 +76,7 @@ def readiness(db: Session = Depends(get_db)):
             select(ProductImage.product_id).limit(1),
             select(NationalOffer.id).limit(1),
             select(ProductIdentificationRequest.id).limit(1),
+            select(FeedbackSubmission.id).limit(1),
             select(GroceryGroup.code).limit(1),
             select(GroceryIdentity.product_id).limit(1),
             select(TechnologyIdentity.product_id).limit(1),
