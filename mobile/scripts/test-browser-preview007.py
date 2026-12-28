@@ -90,7 +90,7 @@ with sync_playwright() as p:
  page.get_by_label('Търси населено място…',exact=True).fill('Sofia')
  page.get_by_text('София',exact=True).first.click()
  page.get_by_role('tab',name='Горива',exact=True).click()
- for index,name in enumerate(['Бензин 95','Бензин 98+','Дизел','Дизел +','Автогаз']):
+ for index,name in enumerate(['Бензин 95','Бензин 98+','Дизел','Дизел+','Автогаз']):
   page.get_by_role('radio',name=name,exact=True).click()
   expect(page.get_by_text(f'{1.48+index*.1:.2f} €/L',exact=True)).to_be_visible(timeout=10000)
  expect(page.get_by_text('Примерен обект · демонстрационен адрес',exact=True)).to_have_count(6)
