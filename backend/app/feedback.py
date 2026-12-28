@@ -40,7 +40,7 @@ class Feedback(BaseModel):
     @field_validator("email")
     @classmethod
     def email_shape(cls, value):
-        if not re.fullmatch(r"[^\\s<>@]+@[^\\s<>@]+\\.[^\\s<>@]+", value):
+        if not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", value):
             raise ValueError("Invalid email")
         return value
 
@@ -67,7 +67,7 @@ def configured():
 
 
 def content(payload: Feedback):
-    return f"Име: {payload.name}\\nТелефон: {payload.phone or '—'}\\nЕл. поща: {payload.email}\\n\\n{payload.message}"
+    return f"Име: {payload.name}\nТелефон: {payload.phone or '—'}\nЕл. поща: {payload.email}\n\n{payload.message}"
 
 
 def _identifier_hash(value: str) -> str:
