@@ -1,5 +1,15 @@
 # Private feedback delivery
 
+## Current implementation status — 28 December 2026
+
+The isolated pre-build branch adds a durable private inbox. The API stores each accepted submission in `feedback_submissions` with its name, reply email, optional phone, message, source, server timestamp, `PENDING` delivery status, attempt counters and future retry fields. Rate limiting is shared across API instances using HMAC-pseudonymized email and client-source identifiers; raw source IP is not stored in this table.
+
+Email delivery remains **disabled**. The app now says that a message was saved and that email delivery is off. HTTP 202 is returned only after the database commit; it does not claim that an email was sent. No delivery worker or automatic retry schedule is active. The inbox migration is `0011_feedback_submissions` and must be applied before deploying this backend version. No production migration or deployment has been performed.
+
+The fixed recipient remains `ivo77@duck.com`. A future decision to enable email must include a configured provider, a persistent worker with bounded retries/backoff, and explicit tests of acceptance, rejection and retry behaviour. Do not enable Brevo or SMTP as part of the current pre-build work.
+
+
+
 Selected route: Brevo transactional email over HTTPS443. Official API: https://developers.brevo.com/reference/sendtransacemail (POST https://api.brevo.com/v3/smtp/email,201with messageId). Free tier is listed at https://www.brevo.com/pricing/; provider limits/account activation still apply. No paid hosting change is needed. Yahoo SMTP465/587 cannot work on Render Free (https://render.com/docs/free.md); its optional adapter remains for a separately approved SMTP-capable environment.
 
 Owner must create the free Brevo account, verify the sender they own, and privately configure `FEEDBACK_BREVO_API_KEY` in the API service's Render Environment. Do not paste an API key, Yahoo app password or other credentials in chat, source, CI logs or APK configuration. `FEEDBACK_FROM` is the verified sender; the user-entered contact email is Reply-To, never From. Recipient is fixed server-side to ivo77@duck.com; request bodies cannot override it. Name/optional phone/email/message are sent only to the configured provider over verified HTTPS, as plain text, with no CAPTCHA or attachments. No feedback body/key is logged or saved in a public cache.
