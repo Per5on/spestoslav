@@ -20,7 +20,6 @@ import {
   FlatList,
   Image,
   Platform,
-  RefreshControl,
   ScrollView,
   View,
 } from "react-native";
@@ -799,10 +798,6 @@ function Main({ initialNotice, onErase }: {
           contentContainerStyle={s.body}
           ListHeaderComponent={bodyHeader}
           ListFooterComponent={screen === "basket" ? bodyFooter : null}
-          refreshControl={Platform.OS !== "web" && screen === "catalog"
-            ? <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh}
-                colors={[color("#19562a")]} tintColor={color("#19562a")} />
-            : undefined}
         />
       ) : (
         <ScrollView ref={contentRef} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
