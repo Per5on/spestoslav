@@ -16,9 +16,9 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
-  RefreshControl,
   ScrollView,
   View,
+  Image,
 } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -77,10 +77,9 @@ if (Platform.OS !== "web") {
 }
 
 const tabs = [
-  { id: "fuel", label: "fuel", icon: "car-outline" },
   { id: "groceries", label: "food", icon: "cart-outline" },
+  { id: "fuel", label: "fuel", icon: "car-outline" },
   { id: "technology", label: "technology", icon: "laptop-outline" },
-  { id: "basket", label: "list", icon: "list-outline" },
 ] as const;
 function AddButton({
   name,
@@ -405,15 +404,6 @@ function Main({ initialNotice, onErase }: {
     const filtered = group ? catalogue.products.filter(p => p.group_code === group) : catalogue.products;
     return prioritizePricedProducts(filtered, indicativePrices.products);
   }, [catalogue.products, group, appliedQuery, selectedProductId, searchIndex, indicativePrices.products]);
-  function refreshCatalogue() {
-    catalog.refresh();
-    setNotice("");
-    setQuery("");
-    setAppliedQuery("");
-    setSelectedProductId(undefined);
-    setSearchOpen(false);
-    setQuote(null);
-  }
   const groups = useMemo(() => [...new Set(
     catalogue.products.map(p => p.group_code).filter((code): code is string => Boolean(code)),
   )], [catalogue.products]);
@@ -585,7 +575,7 @@ function Main({ initialNotice, onErase }: {
   const bodyHeader = (
     <View style={{ gap: 11 }}>
       {screen === "catalog" ? (
-        <CatalogToolbar onRefresh={refreshCatalogue} fuel={category === "fuel" ? fuel : undefined}
+        <CatalogToolbar fuel={category === "fuel" ? fuel : undefined}
           onFuel={setFuel}>
           {category !== "fuel" && (
             <Input
@@ -792,10 +782,15 @@ function Main({ initialNotice, onErase }: {
     }}>
       <StatusBar style={headerInk === "#fff" ? "light" : "dark"} />
       <View testID="app-header" style={s.header} onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
+        <Image source={require("./assets/money-bag-logo.png")} accessibilityLabel="Спестовник" style={{ width: 42, height: 42 }} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <AutoFitLabel label="Спестовник" baseSize={19} style={[s.brand, { color: headerInk, width: "100%" }]} />
           <Text style={[s.tagline, palette !== 0 && { color: headerInk }]}>{t("tagline")}</Text>
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("list")} style={s.settingsButton} onPress={() => switchTab("basket")}>
+          <Ionicons name="cart-outline" size={25} color={headerInk} />
+          {basket.length > 0 && <View style={{ position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, borderRadius: 9, backgroundColor: "#ff8500", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#111", fontSize: 10, fontWeight: "700" }}>{basket.reduce((n, item) => n + item.quantity, 0)}</Text></View>}
+        </Pressable>
         <OverflowMenu iconColor={headerInk} top={insets.top + headerHeight} onSelect={(next) => {
           setScreen(next);
           setNotice("");
@@ -856,10 +851,6 @@ function Main({ initialNotice, onErase }: {
           contentContainerStyle={s.body}
           ListHeaderComponent={bodyHeader}
           ListFooterComponent={screen === "basket" ? bodyFooter : null}
-          refreshControl={Platform.OS !== "web" && screen === "catalog"
-            ? <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh}
-                colors={[color("#19562a")]} tintColor={color("#19562a")} />
-            : undefined}
         />
       ) : (
         <ScrollView ref={contentRef} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
