@@ -1,7 +1,7 @@
 # Общи условия и Политика за поверителност / Terms and Privacy Policy
 
 **Draft for operator review; not a declaration of completed GDPR compliance.**
-Version: 2026-11-17-draft.1. Developer: Ivaylo Yovchev. Contact: ivo77@duck.com. Scope: European Union (EU).
+Version: 2026-12-28-draft.2. Developer: Ivaylo Yovchev. Contact: ivo77@duck.com. Scope: European Union (EU).
 
 The Settings text and this Markdown have one source: mobile/src/legal/policies.json.
 Before public testing confirm controller/member-state/contact details, retention, processors/transfers, account deletion and actual email delivery. No CAPTCHA. Sample photographs are illustrative and not exact product matches.
