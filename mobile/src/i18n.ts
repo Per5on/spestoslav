@@ -3,9 +3,7 @@ import { workflowMessages } from "./workflows/messages";
 export const languages = [
   { code: "bg", name: "Български" },
   { code: "en", name: "English" },
-  { code: "de", name: "Deutsch" },
   { code: "es", name: "Español" },
-  { code: "fr", name: "Français" },
   { code: "ru", name: "Русский" },
 ] as const;
 export type Language = (typeof languages)[number]["code"];
@@ -122,7 +120,7 @@ const en: Dictionary = {
   settings: "Settings",
   scan: "Scan",
   login: "Sign in",
-  receipts: "Receipts",
+  receipts: "Invoices",
   font: "Font size",
   language: "Language",
   back: "Back",
@@ -323,7 +321,7 @@ const es: Dictionary = {
   settings: "Ajustes",
   scan: "Escanear",
   login: "Iniciar sesión",
-  receipts: "Recibos",
+  receipts: "Facturas",
   font: "Tamaño de letra",
   language: "Idioma",
   back: "Volver",
@@ -523,7 +521,7 @@ const ru: Dictionary = {
   settings: "Настройки",
   scan: "Сканировать",
   login: "Вход",
-  receipts: "Кассовые чеки",
+  receipts: "Счета-фактуры",
   font: "Размер шрифта",
   language: "Язык",
   back: "Назад",
