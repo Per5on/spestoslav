@@ -193,6 +193,7 @@ export function groupFuelResults(
     branchCount: number;
     stations: { store: Store; price: number | undefined }[];
   };
+  if (!productId) return [];
   const results = new Map<string, FuelResult>();
   for (const store of stores) {
     const price = productId ? branchPrices.get(store.id)?.get(productId) : undefined;
