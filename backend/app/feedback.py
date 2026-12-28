@@ -12,7 +12,7 @@ from email.message import EmailMessage
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -79,6 +79,17 @@ def _identifier_hash(value: str) -> str:
         or "local-feedback-rate-limit"
     ).encode()
     return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()
+
+
+def _lock_rate_limit_identities(db: Session, identifiers: tuple[str, ...]) -> None:
+    """Serialize matching email/source limits across API instances on PostgreSQL."""
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    for identifier in sorted(set(identifiers)):
+        lock_id = int(identifier[:16], 16)
+        if lock_id >= 2**63:
+            lock_id -= 2**64
+        db.execute(text("SELECT pg_advisory_xact_lock(:lock_id)"), {"lock_id": lock_id})
 
 
 def deliver(payload: Feedback):
@@ -151,6 +162,7 @@ def send(payload: Feedback, request: Request, response: Response, db: Session = 
     email_hash = _identifier_hash(payload.email.strip().lower())
     source_address = request.client.host if request.client else "unknown"
     source_hash = _identifier_hash(source_address)
+    _lock_rate_limit_identities(db, (email_hash, source_hash))
     recent = db.scalar(
         select(func.count())
         .select_from(FeedbackSubmission)
