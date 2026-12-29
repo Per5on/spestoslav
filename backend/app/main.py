@@ -176,6 +176,10 @@ def search_localities(
                 func.coalesce(func.nullif(other_locality.name_bg, ""), other_locality.name)
             ) == locality_display
         )
+        # Explicit correlation is important because this scalar query is nested
+        # inside the alternative-fuel EXISTS; otherwise SQLite may count against
+        # an independent locality table instead of the candidate outer locality.
+        .correlate(Locality)
         .scalar_subquery() == 1
     )
     # instr() avoids SQLite LIKE's Unicode/collation edge cases for
