@@ -567,6 +567,7 @@ function Main({ initialNotice, onErase }: {
   const bodyHeader = (
     <View style={{ gap: 11 }}>
       {screen === "catalog" ? (
+        <>
         <CatalogToolbar fuel={category === "fuel" ? fuel : undefined}
           onFuel={setFuel}>
           {category !== "fuel" && (
@@ -606,6 +607,7 @@ function Main({ initialNotice, onErase }: {
             </Text>
           </View>
         )}
+        </>
       ) : (
         <View style={s.headingRow}>
             <Pressable
