@@ -120,6 +120,14 @@ async def check_cold_offline_fallback(browser):
     context = await browser.new_context(viewport={"width": 390, "height": 844})
     page = await context.new_page()
     try:
+        # Keep this fallback test deterministic as the bundled reference ages.
+        reference = json.loads(
+            (Path(__file__).resolve().parents[1] / "src/catalog/fuelReference.json").read_text()
+        )
+        reference_time = datetime.fromisoformat(reference["observed_at"]) + timedelta(days=1)
+        await page.add_init_script(
+            f"Date.now = () => {int(reference_time.timestamp() * 1000)}"
+        )
         await page.route(API + "/api/v1/**", lambda route: route.abort())
         await page.goto(WEB, wait_until="domcontentloaded")
         tab = page.get_by_role("tab", name="Горива", exact=True)
