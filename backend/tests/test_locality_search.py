@@ -50,14 +50,14 @@ def setup_function():
             )
         )
 
-        db.add(Category(code="groceries", name_bg="Храни", name_en="Groceries"))
+        db.add(Category(code="FOOD", name_bg="Храни", name_en="Groceries"))
         db.flush()
-        db.add(Retailer(code="TEST", name="Test Market", category_code="groceries"))
+        db.add(Retailer(code="TEST", name="Test Market", category_code="FOOD"))
         product_id, branch_id = uuid.uuid4(), uuid.uuid4()
         db.add(
             Product(
                 id=product_id,
-                category_code="groceries",
+                category_code="FOOD",
                 barcode="3800000000003",
                 name="Test product",
                 normalized_name="test product",
@@ -234,7 +234,7 @@ def test_current_prices_and_promotions():
     prices = client.get("/api/v1/prices/current").json()
     assert len(prices) == 1
     locality = client.get("/api/v1/localities", params={"q": "София"}).json()[0]["id"]
-    for category, expected in (("groceries", prices), ("fuel", [])):
+    for category, expected in (("FOOD", prices), ("fuel", [])):
         response = client.get("/api/v1/prices/current", params={
             "locality_id": locality, "category_code": category,
         })
@@ -258,7 +258,7 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     page = first.json()
     branch = page["branches"][0]
     assert branch["retailer_name"] == "Test Market"
-    assert branch["category_code"] == "groceries"
+    assert branch["category_code"] == "FOOD"
     assert branch["locality_name"] == "София"
     assert branch["address"] == "Main street 1"
     assert page["next_offset"] == 1
