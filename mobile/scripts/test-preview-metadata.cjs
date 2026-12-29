@@ -57,7 +57,7 @@ try {
     const output = path.join(scratch, testCase.abi);
     const env = { ...process.env, PREVIEW_ABI: testCase.abi, GITHUB_ENV: output, GITHUB_OUTPUT: output };
     execFileSync(process.execPath, [path.join(__dirname, "read-preview.cjs")], { env });
-    const lines = fs.readFileSync(output, "utf8").trim().split("\\n");
+    const lines = fs.readFileSync(output, "utf8").trim().split("\n");
     assert(lines.includes(testCase.expectedAbis));
     const artifactAbi = testCase.abi === "universal" ? "" : "-" + testCase.abi;
     assert(lines.includes("PREVIEW_ARTIFACT=Spestovnik-" + source.version + "-build" + source.build + artifactAbi));
