@@ -17,8 +17,6 @@ export type AlternativeFuelStation = {
   connector_details: Array<Record<string, unknown>>;
   access_details?: string | null;
   source_url?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
   match_scope: "locality" | "settlement" | "municipality";
   matched_locality: string;
   municipality?: string | null;
