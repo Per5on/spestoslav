@@ -423,8 +423,14 @@ def stores_for_locality(
     rows = db.execute(
         select(StoreBranch, Retailer.name, Retailer.category_code, Locality.name_bg, Locality.name)
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
+        .join(Category, Category.code == Retailer.category_code)
         .join(Locality, Locality.id == StoreBranch.locality_id)
-        .where(StoreBranch.active.is_(True), Retailer.active.is_(True))
+        .where(
+            StoreBranch.active.is_(True),
+            Retailer.active.is_(True),
+            Category.active.is_(True),
+            Category.code.in_(("groceries", "technology", "fuel")),
+        )
         .where(
             StoreBranch.locality_id == locality_id
             if locality_id
