@@ -19,7 +19,7 @@ def upgrade():
     if context.is_offline_mode():
         op.execute("""
             CREATE TABLE IF NOT EXISTS alternative_fuel_stations (
-                id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                id uuid NOT NULL DEFAULT gen_random_uuid(),
                 station_type varchar NOT NULL,
                 operator_name varchar,
                 venue_name varchar,
