@@ -6,7 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
-from app.main import app
+from app.main import app, _station_matches_by_locality
 from app.models import AlternativeFuelStation, Locality, Category, Product, Retailer, StoreBranch
 from app.marketplace import CurrentPrice, ProductBarcode, Promotion
 from datetime import datetime, timedelta, timezone
@@ -502,3 +502,26 @@ def test_alternative_fuel_endpoint_marks_ev_municipality_scope_and_keeps_address
     station = response.json()[0]
     assert station["match_scope"] == "municipality"
     assert station["address"] == "улица Без значение 123, EV Municipality"
+
+
+
+def test_station_locality_matches_are_cached_and_invalidated_after_station_changes():
+    with TestingSessionLocal() as db:
+        first = _station_matches_by_locality(db)
+        second = _station_matches_by_locality(db)
+        assert second is first
+
+        locality = db.scalar(select(Locality))
+        station = AlternativeFuelStation(
+            station_type="CNG",
+            source_name="TEST",
+            dedup_key="cached-station",
+            raw_data={"city": "Sofija"},
+        )
+        db.add(station)
+        db.flush()
+
+        refreshed = _station_matches_by_locality(db)
+        assert refreshed is not first
+        assert station.id in refreshed[locality.id]
+        assert refreshed[locality.id][station.id] == "settlement"
