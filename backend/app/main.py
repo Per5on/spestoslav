@@ -144,7 +144,7 @@ def search_localities(
             StoreBranch.active.is_(True),
             Retailer.active.is_(True),
             Category.active.is_(True),
-            Category.code.in_(("groceries", "technology", "fuel")),
+            Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
     # Station rows are not all assigned locality_id yet. Use conservative
@@ -181,8 +181,8 @@ def search_localities(
     ev_address_match = or_(
         station_address == locality_display,
         station_address.startswith(locality_display + " "),
-        station_address.contains(", " + locality_display + " ", autoescape=True),
-        station_address.contains(" " + locality_display + " ", autoescape=True),
+        station_address.contains(", " + locality_display + " "),
+        station_address.contains(" " + locality_display + " "),
         station_address.endswith(" " + locality_display),
     )
     cng_city_match = or_(
