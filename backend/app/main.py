@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, exists
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
@@ -15,6 +15,7 @@ from .grocery import GroceryGroup, GroceryIdentity
 from .technology import TechnologyIdentity
 from .barcodes import gtin_aliases
 from .models import (
+    AlternativeFuelStation,
     Category,
     Locality,
     Product,
@@ -68,6 +69,7 @@ def readiness(db: Session = Depends(get_db)):
             select(Category).limit(1),
             select(Locality.id, Locality.name_bg, Locality.name_latin).limit(1),
             select(StoreBranch).limit(1),
+            select(AlternativeFuelStation.id).limit(1),
             select(BranchHoursSchedule).limit(1),
             select(BranchWeeklyHours).limit(1),
             select(BranchHoursException).limit(1),
@@ -130,6 +132,28 @@ def search_localities(
     prefix = or_(*(name.startswith(value, autoescape=True) for name, value in matches))
     display_name = func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name))
 
+    # A locality is selectable only when it has a live branch in a supported
+    # category, or an alternative-fuel station explicitly assigned to it.
+    branch_vendor = exists(
+        select(1)
+        .select_from(StoreBranch)
+        .join(Retailer, Retailer.code == StoreBranch.retailer_code)
+        .join(Category, Category.code == Retailer.category_code)
+        .where(
+            StoreBranch.locality_id == Locality.id,
+            StoreBranch.active.is_(True),
+            Retailer.active.is_(True),
+            Category.active.is_(True),
+            Category.code.in_(("groceries", "technology", "fuel")),
+        )
+    )
+    alternative_fuel = exists(
+        select(1).where(
+            AlternativeFuelStation.locality_id == Locality.id,
+            AlternativeFuelStation.station_type.in_(("CNG", "EV")),
+        )
+    )
+
     localities = db.scalars(
         select(Locality)
         .options(
@@ -144,6 +168,7 @@ def search_localities(
             )
         )
         .where(Locality.on_map.is_(True))
+        .where(or_(branch_vendor, alternative_fuel))
         .where(contains)
         .order_by(
             prefix.desc(),
