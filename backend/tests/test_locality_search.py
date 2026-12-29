@@ -468,11 +468,11 @@ def test_alternative_fuel_endpoint_accepts_common_cng_latin_variant():
     with TestingSessionLocal.begin() as db:
         locality_id = db.scalar(select(Locality.id))
         db.add(AlternativeFuelStation(
-            station_type="CNG", locality_id=None, source_name="TEST",
+            station_type="CNG", locality_id=None, source_name="TEST", operator_name="CNG Sofia test",
             dedup_key="cng-api-sofia-variant", connector_details=[],
             raw_data={"city": "Sofia"},
         ))
     response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
     assert response.status_code == 200
-    station = next(row for row in response.json() if row["dedup_key"] == "cng-api-sofia-variant")
+    station = next(row for row in response.json() if row["operator_name"] == "CNG Sofia test")
     assert station["match_scope"] == "settlement"
