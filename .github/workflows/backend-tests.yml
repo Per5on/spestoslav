@@ -2,7 +2,7 @@ name: Backend tests
 
 on:
   push:
-    branches: [main, preview/024-alpha5, p3-a-remediation]
+    branches: [main, preview/024-alpha5, p3-a-remediation, spestoslav-fresh]
     paths: [backend/**, scripts/**, data/**, .github/workflows/backend-tests.yml]
   pull_request:
 
