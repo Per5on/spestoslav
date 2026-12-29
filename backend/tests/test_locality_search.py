@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
-from app.models import Locality, Category, Product, Retailer, StoreBranch
+from app.models import AlternativeFuelStation, Locality, Category, Product, Retailer, StoreBranch
 from app.marketplace import CurrentPrice, ProductBarcode, Promotion
 from datetime import datetime, timedelta, timezone
 
@@ -50,14 +50,14 @@ def setup_function():
             )
         )
 
-        db.add(Category(code="FOOD", name_bg="Храни", name_en="Food"))
+        db.add(Category(code="groceries", name_bg="Храни", name_en="Groceries"))
         db.flush()
-        db.add(Retailer(code="TEST", name="Test Market", category_code="FOOD"))
+        db.add(Retailer(code="TEST", name="Test Market", category_code="groceries"))
         product_id, branch_id = uuid.uuid4(), uuid.uuid4()
         db.add(
             Product(
                 id=product_id,
-                category_code="FOOD",
+                category_code="groceries",
                 barcode="3800000000003",
                 name="Test product",
                 normalized_name="test product",
@@ -149,6 +149,10 @@ def test_two_character_prefix_ranks_before_contains_matches():
                     on_map=True,
                 )
             )
+            db.flush()
+            db.add(StoreBranch(retailer_code="TEST", locality_id=db.scalar(
+                select(Locality.id).where(Locality.source_id == f"contains-{index}")
+            ), address=f"Test address {index}"))
         db.commit()
     for query in ("Со", "So"):
         response = client.get("/api/v1/localities", params={"q": query})
@@ -176,6 +180,15 @@ def test_prefix_and_contains_groups_are_each_alphabetical():
                     on_map=True,
                 )
             )
+        db.flush()
+        for latin, _, _ in (
+            ("Visoko", "Високо", "CITY"),
+            ("Sozopol", "Созопол", "CITY"),
+            ("Asovo", "Асово", "VILLAGE"),
+            ("Sovata", "Совата", "VILLAGE"),
+        ):
+            locality_id = db.scalar(select(Locality.id).where(Locality.source_id == latin))
+            db.add(StoreBranch(retailer_code="TEST", locality_id=locality_id, address=f"{latin} address"))
         db.commit()
 
     for query in ("Со", "SO"):
@@ -221,7 +234,7 @@ def test_current_prices_and_promotions():
     prices = client.get("/api/v1/prices/current").json()
     assert len(prices) == 1
     locality = client.get("/api/v1/localities", params={"q": "София"}).json()[0]["id"]
-    for category, expected in (("FOOD", prices), ("fuel", [])):
+    for category, expected in (("groceries", prices), ("fuel", [])):
         response = client.get("/api/v1/prices/current", params={
             "locality_id": locality, "category_code": category,
         })
@@ -257,3 +270,38 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
         "branches": [], "next_offset": None,
     }
     assert client.get("/api/v1/merchant-directory", params={"limit": 201}).status_code == 422
+
+
+def test_search_hides_localities_without_supported_active_vendors():
+    with TestingSessionLocal.begin() as db:
+        db.add(Locality(
+            source="TEST", source_id="empty-sofia", name="Sofia Empty",
+            name_bg="София Празна", name_latin="Sofia Prazna",
+            type="CITY", on_map=True,
+        ))
+        inactive_category = Category(code="inactive", name_bg="Неактивна", name_en="Inactive", active=False)
+        db.add(inactive_category)
+        db.flush()
+        db.add(Retailer(code="INACTIVE", name="Inactive Market", category_code="inactive"))
+        empty_id = db.scalar(select(Locality.id).where(Locality.source_id == "empty-sofia"))
+        db.add(StoreBranch(retailer_code="INACTIVE", locality_id=empty_id, address="Inactive vendor"))
+
+    response = client.get("/api/v1/localities", params={"q": "София"})
+    assert response.status_code == 200
+    assert [row["name_bg"] for row in response.json()] == ["София"]
+
+
+def test_locality_with_assigned_ev_station_is_searchable():
+    with TestingSessionLocal.begin() as db:
+        locality_id = db.scalar(select(Locality.id))
+        db.add(AlternativeFuelStation(
+            station_type="EV",
+            locality_id=locality_id,
+            source_name="TEST",
+            dedup_key="ev-test",
+            connector_details=[],
+            raw_data={},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "София"})
+    assert response.status_code == 200
+    assert response.json()[0]["name_bg"] == "София"
