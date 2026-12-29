@@ -220,7 +220,7 @@ class AlternativeFuelStation(Base):
     )
     source_name: Mapped[str] = mapped_column(String, nullable=False)
     dedup_key: Mapped[str] = mapped_column(String, nullable=False)
-    connector_details: Mapped[dict] = mapped_column(JSON, nullable=False, default=list)
+    connector_details: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     raw_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
 
 
