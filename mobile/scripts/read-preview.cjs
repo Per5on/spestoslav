@@ -4,7 +4,7 @@ const { androidVariant } = require("./preview-label.cjs");
 const preview = require("../preview.json");
 if (!Number.isSafeInteger(preview.build) || preview.build < 1)
   throw new Error("Invalid Android build number");
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(preview.version))
+if (!/^\d+\.\d+\.\d+$/.test(preview.version))
   throw new Error("Invalid app version");
 const abi = process.env.PREVIEW_ABI ?? "universal";
 if (!["universal", "arm64-v8a", "armeabi-v7a"].includes(abi))
@@ -18,8 +18,8 @@ const abis = variant === "hybrid"
 const artifact = "Spestovnik-" + preview.version + "-build" + preview.build
   + (abi === "universal" ? "" : "-" + abi);
 for (const [variable, value] of [
-  ["GITHUB_ENV", "PREVIEW_BUILD=" + preview.build + "\\nPREVIEW_ARTIFACT=" + artifact + "\\n"],
-  ["GITHUB_OUTPUT", "abis=" + JSON.stringify(abis) + "\\n"],
+  ["GITHUB_ENV", "PREVIEW_BUILD=" + preview.build + "\nPREVIEW_ARTIFACT=" + artifact + "\n"],
+  ["GITHUB_OUTPUT", "abis=" + JSON.stringify(abis) + "\n"],
 ]) {
   if (process.env[variable]) fs.appendFileSync(process.env[variable], value);
 }
