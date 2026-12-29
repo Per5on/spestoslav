@@ -6,6 +6,24 @@ import { fuelOfferKey, fuelIds } from "./fuelReference";
 import type { OnlinePrice, Price, Product, Retailer, Store } from "./model";
 import { flattenCategoryPrices, type CategoryOfferRow, type CategoryPricesResponse } from "./categoryPrices";
 
+export type AlternativeFuelStation = {
+  id: string;
+  station_type: "CNG" | "EV";
+  operator_name?: string | null;
+  venue_name?: string | null;
+  location_description?: string | null;
+  address?: string | null;
+  power_kw?: number | null;
+  connector_details: Array<Record<string, unknown>>;
+  access_details?: string | null;
+  source_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  match_scope: "locality" | "settlement" | "municipality";
+  matched_locality: string;
+  municipality?: string | null;
+};
+
 const categories = ["groceries", "technology", "fuel"] as const;
 export type Category = typeof categories[number];
 
@@ -265,6 +283,15 @@ export const fuelChainsResource = catalogResource<Retailer>("retailers", async (
   return result.retailers;
 }, rows => rows.filter(row => row?.category_code === "fuel" &&
   typeof row.code === "string" && typeof row.name === "string"), 7 * day);
+
+export async function loadAlternativeFuelStations(
+  localityId: string, signal: AbortSignal,
+): Promise<AlternativeFuelStation[]> {
+  return api<AlternativeFuelStation[]>(
+    `/api/v1/alternative-fuel-stations?locality_id=${encodeURIComponent(localityId)}`,
+    { signal },
+  );
+}
 
 async function refreshCategory(
   category: Category, localityId: string | undefined, signal: AbortSignal, force: boolean,
