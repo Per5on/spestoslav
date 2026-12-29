@@ -1,12 +1,14 @@
 from datetime import datetime, timedelta, timezone
 import re
+from threading import Lock
+from time import monotonic
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, exists
+from sqlalchemy import func, or_, select, exists, event
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, aliased, load_only
 
@@ -131,6 +133,61 @@ def _station_match_scope(
         return "municipality"
     return None
 
+
+# Station-to-locality matching is relatively expensive but changes infrequently.
+# Cache the result per database engine; ORM writes invalidate it immediately,
+# while the bounded lifetime also picks up changes made by external import jobs.
+_STATION_MATCH_CACHE_TTL = 300
+_station_match_cache: dict[int, tuple[float, dict[UUID, dict[UUID, str]]]] = {}
+_station_match_cache_lock = Lock()
+
+
+def _invalidate_station_match_cache(_session, _flush_context) -> None:
+    changed_models = (Locality, AlternativeFuelStation)
+    if any(
+        isinstance(row, changed_models)
+        for collection in (_session.new, _session.dirty, _session.deleted)
+        for row in collection
+    ):
+        with _station_match_cache_lock:
+            _station_match_cache.clear()
+
+
+event.listen(Session, "after_flush", _invalidate_station_match_cache)
+
+
+def _station_matches_by_locality(db: Session) -> dict[UUID, dict[UUID, str]]:
+    """Return cached station matches, rebuilding only after source data changes."""
+    cache_key = id(db.get_bind())
+    now = monotonic()
+    cached = _station_match_cache.get(cache_key)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+
+    with _station_match_cache_lock:
+        cached = _station_match_cache.get(cache_key)
+        now = monotonic()
+        if cached is not None and cached[0] > now:
+            return cached[1]
+
+        localities = db.scalars(select(Locality)).all()
+        stations = db.scalars(select(AlternativeFuelStation)).all()
+        matches: dict[UUID, dict[UUID, str]] = {}
+        for locality in localities:
+            locality_matches = {}
+            for station in stations:
+                scope = _station_match_scope(station, locality)
+                if scope is not None:
+                    locality_matches[station.id] = scope
+            if locality_matches:
+                matches[locality.id] = locality_matches
+
+        _station_match_cache[cache_key] = (
+            monotonic() + _STATION_MATCH_CACHE_TTL,
+            matches,
+        )
+        return matches
+
 @app.get(
     "/api/v1/alternative-fuel-stations",
     response_model=list[AlternativeFuelStationResponse],
@@ -140,17 +197,22 @@ def alternative_fuel_stations(locality_id: UUID, db: Session = Depends(get_db)):
     if locality is None:
         raise HTTPException(404, "Locality not found")
 
-    stations = db.scalars(select(AlternativeFuelStation).order_by(
-        AlternativeFuelStation.station_type,
-        AlternativeFuelStation.operator_name,
-        AlternativeFuelStation.address,
-        AlternativeFuelStation.id,
-    )).all()
+    station_matches = _station_matches_by_locality(db).get(locality.id, {})
+    if not station_matches:
+        return []
+    stations = db.scalars(
+        select(AlternativeFuelStation)
+        .where(AlternativeFuelStation.id.in_(station_matches))
+        .order_by(
+            AlternativeFuelStation.station_type,
+            AlternativeFuelStation.operator_name,
+            AlternativeFuelStation.address,
+            AlternativeFuelStation.id,
+        )
+    ).all()
     result = []
     for station in stations:
-        scope = _station_match_scope(station, locality)
-        if scope is None:
-            continue
+        scope = station_matches[station.id]
         result.append(AlternativeFuelStationResponse(
             id=str(station.id),
             station_type=station.station_type,
@@ -260,19 +322,11 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
-    # Use the same source-to-locality matcher as the station endpoint.
-    # Duplicate settlement names are retained; municipality and region remain
-    # part of each locality result so users can distinguish them.
-    all_localities = db.scalars(select(Locality)).all()
-    stations = db.scalars(select(AlternativeFuelStation)).all()
-    station_locality_ids = {
-        locality.id
-        for locality in all_localities
-        if any(_station_match_scope(station, locality) is not None for station in stations)
-    }
-    station_locality_ids.update(
-        station.locality_id for station in stations if station.locality_id is not None
-    )
+    # Reuse the precomputed station matches. Search itself remains a DB query
+    # constrained by the text and the already-computed eligible locality IDs.
+    # Duplicate names retain their municipality and region context.
+    station_matches = _station_matches_by_locality(db)
+    station_locality_ids = set(station_matches)
     alternative_fuel = Locality.id.in_(station_locality_ids)
 
     localities = db.scalars(
