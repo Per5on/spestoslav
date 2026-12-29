@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import re
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -90,44 +91,47 @@ def _locality_aliases(locality: Locality) -> set[str]:
     return aliases
 
 
+def _address_place_names(address: str | None) -> set[str]:
+    # Only comma-delimited locality components are considered. Street names
+    # and house numbers are deliberately ignored.
+    values = set()
+    for part in (address or "").split(","):
+        value = _normalise_place(re.sub(r"\\s+\\d{4}$", "", part.strip()))
+        if value:
+            values.add(value)
+    return values
+
+
 def _station_match_scope(
     station: AlternativeFuelStation,
     locality: Locality,
-    settlement_aliases: dict[str, set[UUID]],
-    municipality_regions: dict[str, set[str]],
 ) -> str | None:
     if station.locality_id == locality.id:
         return "locality"
 
-    target_aliases = _locality_aliases(locality)
     raw_data = station.raw_data if isinstance(station.raw_data, dict) else {}
-    source_city = _normalise_place(raw_data.get("city"))
-    source_settlement = _normalise_place(raw_data.get("settlement"))
-    source_municipality = _normalise_place(raw_data.get("municipality"))
-    address = _normalise_place(station.address)
-    text_to_match = " ".join(value for value in (address, source_city, source_settlement, source_municipality) if value)
+    source_settlements = {
+        _normalise_place(raw_data.get(key))
+        for key in ("city", "town", "village", "settlement")
+        if raw_data.get(key)
+    }
+    source_municipalities = {
+        _normalise_place(raw_data.get("municipality"))
+    } - {""}
+    address_places = _address_place_names(station.address)
 
-    if station.station_type == "CNG":
-        for alias in target_aliases:
-            if (source_city == alias or source_settlement == alias) and settlement_aliases.get(alias) == {locality.id}:
-                return "settlement"
-    elif station.station_type == "EV":
-        for alias in target_aliases:
-            if alias in address and settlement_aliases.get(alias) == {locality.id}:
-                return "settlement"
-            if (source_city == alias or source_settlement == alias) and settlement_aliases.get(alias) == {locality.id}:
-                return "settlement"
+    settlement_aliases = _locality_aliases(locality)
+    # Keep common Sofia/Sofija spelling variants, but do not reject duplicated
+    # settlement names: each locality remains selectable with its full admin data.
+    if source_settlements.intersection(settlement_aliases) or address_places.intersection(settlement_aliases):
+        return "settlement"
 
     municipality = _normalise_place(locality.municipality)
-    if not municipality or len(municipality_regions.get(municipality, set())) != 1:
-        return None
-    if station.station_type == "CNG":
-        if source_city == municipality or source_municipality == municipality:
-            return "municipality"
-    elif station.station_type == "EV" and municipality in text_to_match:
+    if municipality and (
+        municipality in source_municipalities or municipality in address_places
+    ):
         return "municipality"
     return None
-
 
 @app.get(
     "/api/v1/alternative-fuel-stations",
@@ -156,7 +160,7 @@ def alternative_fuel_stations(locality_id: UUID, db: Session = Depends(get_db)):
     )).all()
     result = []
     for station in stations:
-        scope = _station_match_scope(station, locality, settlement_aliases, municipality_regions)
+        scope = _station_match_scope(station, locality)
         if scope is None:
             continue
         result.append(AlternativeFuelStationResponse(
@@ -170,8 +174,6 @@ def alternative_fuel_stations(locality_id: UUID, db: Session = Depends(get_db)):
             connector_details=[item for item in (station.connector_details or []) if isinstance(item, dict)],
             access_details=station.access_details,
             source_url=station.source_url,
-            latitude=station.latitude,
-            longitude=station.longitude,
             match_scope=scope,
             matched_locality=locality.name_bg or locality.name,
             municipality=locality.municipality,
@@ -270,99 +272,20 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
-    # Station rows are not all assigned locality_id yet. Match only at
-    # settlement or municipality level; street/building details are ignored.
-    station_city = func.lower(
-        func.coalesce(AlternativeFuelStation.raw_data["city"].as_string(), "")
+    # Use the same source-to-locality matcher as the station endpoint.
+    # Duplicate settlement names are retained; municipality and region remain
+    # part of each locality result so users can distinguish them.
+    all_localities = db.scalars(select(Locality)).all()
+    stations = db.scalars(select(AlternativeFuelStation)).all()
+    station_locality_ids = {
+        locality.id
+        for locality in all_localities
+        if any(_station_match_scope(station, locality) is not None for station in stations)
+    }
+    station_locality_ids.update(
+        station.locality_id for station in stations if station.locality_id is not None
     )
-    locality_display = func.lower(
-        func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
-    )
-    locality_latin = func.lower(func.coalesce(Locality.name_latin, Locality.name))
-    locality_name = func.lower(Locality.name)
-    municipality_name = func.lower(func.coalesce(Locality.municipality, ""))
-    other_locality = aliased(Locality)
-
-    # A source city that equals a settlement name is safe only when that
-    # settlement name identifies one locality in the national locality table.
-    unique_city = (
-        select(func.count(Locality.id))
-        .where(or_(
-            func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)) == station_city,
-            func.lower(func.coalesce(Locality.name_latin, "")) == station_city,
-            func.lower(Locality.name) == station_city,
-            func.lower(func.coalesce(Locality.name_latin, "")) == func.replace(station_city, "ia", "ija"),
-        ))
-        .scalar_subquery() == 1
-    )
-
-    # Municipality names can cover multiple settlements. Accept them only
-    # when the municipality name identifies one region; all its localities
-    # then become eligible at municipality scope.
-    unique_municipality = (
-        select(func.count(func.distinct(func.coalesce(other_locality.region, ""))))
-        .where(func.lower(func.coalesce(other_locality.municipality, "")) == station_city)
-        .scalar_subquery() == 1
-    )
-
-    station_address = func.lower(func.coalesce(AlternativeFuelStation.address, ""))
-    unique_display_name = (
-        select(func.count(other_locality.id))
-        .where(
-            func.lower(
-                func.coalesce(func.nullif(other_locality.name_bg, ""), other_locality.name)
-            ) == locality_display
-        )
-        .correlate(Locality)
-        .scalar_subquery() == 1
-    )
-    # Address matching deliberately tests locality/municipality names only;
-    # road, street, building and house-number tokens are not used.
-    ev_settlement_match = (
-        (func.instr(station_address, locality_display) > 0)
-        | (func.instr(station_address, locality_latin) > 0)
-        | (func.instr(station_address, locality_name) > 0)
-    )
-    ev_municipality_match = (
-        (municipality_name != "")
-        & (func.instr(station_address, municipality_name) > 0)
-        & (
-            select(func.count(func.distinct(func.coalesce(other_locality.region, ""))))
-            .where(
-                func.lower(func.coalesce(other_locality.municipality, "")) == municipality_name
-            )
-            .correlate(Locality)
-            .scalar_subquery() == 1
-        )
-    )
-    cng_settlement_match = or_(
-        station_city == locality_display,
-        station_city == locality_latin,
-        station_city == locality_name,
-        func.replace(station_city, "ia", "ija") == locality_latin,
-    )
-    cng_municipality_match = (
-        (municipality_name != "")
-        & (station_city == municipality_name)
-        & unique_municipality
-    )
-    alternative_fuel = exists(
-        select(1).where(
-            or_(
-                AlternativeFuelStation.locality_id == Locality.id,
-                (AlternativeFuelStation.station_type == "CNG")
-                & (
-                    (unique_city & cng_settlement_match)
-                    | cng_municipality_match
-                ),
-                (AlternativeFuelStation.station_type == "EV")
-                & (
-                    (unique_display_name & ev_settlement_match)
-                    | ev_municipality_match
-                ),
-            )
-        )
-    )
+    alternative_fuel = Locality.id.in_(station_locality_ids)
 
     localities = db.scalars(
         select(Locality)
