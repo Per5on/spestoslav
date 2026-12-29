@@ -1,0 +1,138 @@
+name: Android preview APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_build:
+        description: "Explicitly approve building the Android preview APK"
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-preview-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_build == true
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW_ABI: arm64-v8a
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+
+      - name: Read preview metadata and artifact name
+        working-directory: mobile
+        run: node scripts/read-preview.cjs
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Generate Android project
+        working-directory: mobile
+        env:
+          SPESTOVNIK_DRY_ANDROID_ABI: arm64-v8a
+          SPESTOVNIK_DRY_ANDROID_SHRINK: "1"
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Fix Android Gradle package paths
+        working-directory: mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle")
+          lines = path.read_text().splitlines()
+          replacements = {
+              "    entryFile =": '    entryFile = file("$projectRoot/node_modules/expo/AppEntry.js")',
+              "    reactNativeDir =": '    reactNativeDir = file("$projectRoot/node_modules/react-native")',
+              "    hermesCommand =": '    hermesCommand = "$projectRoot/node_modules/react-native/sdks/hermesc/%OS-BIN%/hermesc"',
+              "    codegenDir =": '    codegenDir = file("$projectRoot/node_modules/@react-native/codegen")',
+              "    cliFile =": '    cliFile = file("$projectRoot/node_modules/expo/bin/cli")',
+          }
+          found = set()
+          updated = []
+          for line in lines:
+              key = next((key for key in replacements if line.startswith(key)), None)
+              if key:
+                  if key in found:
+                      raise SystemExit(f"Duplicate Gradle setting: {key}")
+                  found.add(key)
+                  updated.append(replacements[key])
+              else:
+                  updated.append(line)
+          missing = set(replacements) - found
+          if missing:
+              raise SystemExit(f"Missing generated Gradle settings: {sorted(missing)}")
+          path.write_text("\n".join(updated) + "\n")
+          print("Patched all five Android Gradle paths.")
+          PY
+
+      - name: Assemble release APK
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt of 3"
+            if ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed; retrying in ${delay}s (likely transient dependency rate limit)."
+              sleep "$delay"
+            fi
+          done
+          exit 1
+
+      - name: Verify APK contains only ARM64 native libraries
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          mapfile -t abis < <(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && NF >= 3 { print $2 }' | sort -u)
+          printf 'APK native ABIs: %s\\n' "${abis[*]}"
+          test "${#abis[@]}" -eq 1
+          test "${abis[0]}" = "arm64-v8a"
+          cp "$apk" "../${PREVIEW_ARTIFACT}.apk"
+          sha256sum "../${PREVIEW_ARTIFACT}.apk" > "../${PREVIEW_ARTIFACT}.apk.sha256"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PREVIEW_ARTIFACT }}
+          path: |
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk
+            mobile/${{ env.PREVIEW_ARTIFACT }}.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
