@@ -367,7 +367,7 @@ def test_unassigned_cng_station_matches_unique_municipality_scope():
         db.add(AlternativeFuelStation(
             station_type="CNG", locality_id=None, source_name="TEST",
             dedup_key="cng-municipality-test", connector_details=[],
-            raw_data={"city": "CNG Municipality"},
+            raw_data={"municipality": "CNG Municipality"},
         ))
     response = client.get("/api/v1/localities", params={"q": "Градче"})
     assert response.status_code == 200
@@ -393,7 +393,7 @@ def test_unassigned_ev_station_matches_municipality_not_street_details():
     assert response.status_code == 200
     assert [row["name_bg"] for row in response.json()] == ["ЕВ Градче"]
 
-def test_unassigned_station_does_not_match_ambiguous_locality_name():
+def test_duplicate_settlement_names_remain_searchable_with_full_admin_context():
     with TestingSessionLocal.begin() as db:
         for suffix in ("one", "two"):
             db.add(Locality(
@@ -409,7 +409,8 @@ def test_unassigned_station_does_not_match_ambiguous_locality_name():
         ))
     response = client.get("/api/v1/localities", params={"q": "Бяла"})
     assert response.status_code == 200
-    assert response.json() == []
+    assert {row["municipality"] for row in response.json()} == {"Municipality one", "Municipality two"}
+    assert {row["region"] for row in response.json()} == {None}
 
 
 
@@ -429,6 +430,7 @@ def test_alternative_fuel_endpoint_returns_station_address_and_settlement_scope(
     assert station["match_scope"] == "settlement"
     assert station["address"] == "бул. Централен 12, София 1000"
     assert station["connector_details"] == [{"type": "CCS"}]
+    assert "latitude" not in station and "longitude" not in station
 
 
 def test_alternative_fuel_endpoint_marks_cng_municipality_scope():
