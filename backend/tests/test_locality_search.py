@@ -316,7 +316,7 @@ def test_locality_with_assigned_ev_station_is_searchable():
     assert response.json()[0]["name_bg"] == "София"
 
 
-def test_unassigned_cng_station_matches_unique_source_city():
+def test_unassigned_cng_station_matches_source_city():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -335,7 +335,7 @@ def test_unassigned_cng_station_matches_unique_source_city():
     assert [row["name_bg"] for row in response.json()] == ["Кенджитаун"]
 
 
-def test_unassigned_ev_station_matches_unique_address_locality():
+def test_unassigned_ev_station_matches_address_settlement():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -355,7 +355,7 @@ def test_unassigned_ev_station_matches_unique_address_locality():
 
 
 
-def test_unassigned_cng_station_matches_unique_municipality_scope():
+def test_unassigned_cng_station_matches_municipality_scope():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -374,7 +374,7 @@ def test_unassigned_cng_station_matches_unique_municipality_scope():
     assert [row["name_bg"] for row in response.json()] == ["Градче"]
 
 
-def test_unassigned_ev_station_matches_municipality_not_street_details():
+def test_unassigned_ev_station_matches_municipality():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
