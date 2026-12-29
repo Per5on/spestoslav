@@ -3,7 +3,7 @@ const preview = require("./preview.json");
 const { androidVariant } = require("./scripts/preview-label.cjs");
 if (!Number.isSafeInteger(preview.build) || preview.build < 1)
   throw new Error("Invalid Android build number");
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(preview.version))
+if (!/^\d+\.\d+\.\d+$/.test(preview.version))
   throw new Error("App version must use MAJOR.MINOR.PATCH");
 const selectedAndroidVariant = androidVariant(preview);
 // Local dry builds can vary one packaging setting at a time.
