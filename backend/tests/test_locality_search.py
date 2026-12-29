@@ -410,3 +410,55 @@ def test_unassigned_station_does_not_match_ambiguous_locality_name():
     response = client.get("/api/v1/localities", params={"q": "Бяла"})
     assert response.status_code == 200
     assert response.json() == []
+
+
+
+def test_alternative_fuel_endpoint_returns_station_address_and_settlement_scope():
+    with TestingSessionLocal.begin() as db:
+        locality_id = db.scalar(select(Locality.id))
+        db.add(AlternativeFuelStation(
+            station_type="EV", locality_id=None,
+            address="бул. Централен 12, София 1000",
+            operator_name="Test Charge", venue_name="Central charger",
+            source_name="TEST", dedup_key="ev-api-settlement",
+            connector_details=[{"type": "CCS"}], raw_data={},
+        ))
+    response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
+    assert response.status_code == 200
+    station = next(row for row in response.json() if row["operator_name"] == "Test Charge")
+    assert station["match_scope"] == "settlement"
+    assert station["address"] == "бул. Централен 12, София 1000"
+    assert station["connector_details"] == [{"type": "CCS"}]
+
+
+def test_alternative_fuel_endpoint_marks_cng_municipality_scope():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="api-cng-town",
+            name="Cngtown", name_bg="Кенджитаун", name_latin="Cngtown",
+            type="TOWN", municipality="CNG Municipality", region="Test Region",
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="CNG", locality_id=None, source_name="TEST",
+            dedup_key="cng-api-municipality", connector_details=[],
+            raw_data={"city": "CNG Municipality"},
+        ))
+    response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
+    assert response.status_code == 200
+    assert response.json()[0]["match_scope"] == "municipality"
+    assert response.json()[0]["municipality"] == "CNG Municipality"
+
+
+def test_alternative_fuel_endpoint_returns_empty_for_unmatched_locality():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="api-empty",
+            name="Emptytown", name_bg="Празноград", type="TOWN",
+            municipality="Empty Municipality", region="Test Region",
+        ))
+    response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
+    assert response.status_code == 200
+    assert response.json() == []
