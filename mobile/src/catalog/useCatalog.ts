@@ -5,7 +5,7 @@ import type { MessageKey } from "../i18n";
 import type { Product, Store, Price, OnlinePrice, Retailer } from "./model";
 import type { CategoryOfferRow } from "./categoryPrices";
 import {
-  categoryPricesResource, fuelChainsResource, loadCatalogProducts, onlineResource, pricesResource, storesResource, warmOtherCatalogs, type Category,
+  categoryPricesResource, fuelChainsResource, loadAlternativeFuelStations, loadCatalogProducts, onlineResource, pricesResource, storesResource, warmOtherCatalogs, type AlternativeFuelStation, type Category,
 } from "./catalogData";
 import { publishedPriceWindow } from "./priceSchedule";
 import { sampleProducts } from "./samples";
