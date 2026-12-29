@@ -3,6 +3,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from sqlalchemy import (
     Boolean,
+    JSON,
     CheckConstraint,
     CHAR,
     Date,
@@ -204,6 +205,23 @@ class StoreBranch(Base):
         CheckConstraint("longitude IS NULL OR (longitude >= -180 AND longitude <= 180)", name="store_branches_longitude_check"),
         CheckConstraint("locality_type IN ('CITY', 'TOWN', 'VILLAGE', 'OTHER')", name="store_branches_locality_type_check"),
     )
+
+
+class AlternativeFuelStation(Base):
+    """CNG and EV locations imported from external station directories."""
+
+    __tablename__ = "alternative_fuel_stations"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    station_type: Mapped[str] = mapped_column(String, nullable=False)
+    locality_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("inhabited_localities.id", ondelete="SET NULL")
+    )
+    source_name: Mapped[str] = mapped_column(String, nullable=False)
+    dedup_key: Mapped[str] = mapped_column(String, nullable=False)
+    connector_details: Mapped[dict] = mapped_column(JSON, nullable=False, default=list)
+    raw_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
 
 
 class BranchHoursSchedule(Base):
