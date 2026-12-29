@@ -96,7 +96,7 @@ def _address_place_names(address: str | None) -> set[str]:
     # and house numbers are deliberately ignored.
     values = set()
     for part in (address or "").split(","):
-        value = _normalise_place(re.sub(r"\\s+\\d{4}$", "", part.strip()))
+        value = _normalise_place(re.sub(r"\s+\d{4}$", "", part.strip()))
         if value:
             values.add(value)
     return values
