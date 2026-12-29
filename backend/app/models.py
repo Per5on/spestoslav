@@ -15,12 +15,13 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     String,
+    Text,
     Time,
     UniqueConstraint,
     text,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base
 
@@ -212,16 +213,62 @@ class AlternativeFuelStation(Base):
 
     __tablename__ = "alternative_fuel_stations"
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
     )
     station_type: Mapped[str] = mapped_column(String, nullable=False)
+    operator_name: Mapped[str | None] = mapped_column(String)
+    venue_name: Mapped[str | None] = mapped_column(String)
+    location_description: Mapped[str | None] = mapped_column(String)
+    address: Mapped[str | None] = mapped_column(String)
     locality_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("inhabited_localities.id", ondelete="SET NULL")
     )
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    power_kw: Mapped[Decimal | None] = mapped_column(Numeric)
+    connector_details: Mapped[list] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False,
+        default=list, server_default=text("'[]'"),
+    )
+    access_details: Mapped[str | None] = mapped_column(Text)
     source_name: Mapped[str] = mapped_column(String, nullable=False)
+    source_record_id: Mapped[str | None] = mapped_column(String)
+    source_url: Mapped[str | None] = mapped_column(Text)
     dedup_key: Mapped[str] = mapped_column(String, nullable=False)
-    connector_details: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
-    raw_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    raw_data: Mapped[dict] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False,
+        default=dict, server_default=text("'{}'"),
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "station_type IN ('EV', 'CNG')",
+            name="alternative_fuel_stations_station_type_check",
+        ),
+        CheckConstraint(
+            "latitude IS NULL OR (latitude >= -90 AND latitude <= 90)",
+            name="alternative_fuel_stations_latitude_check",
+        ),
+        CheckConstraint(
+            "longitude IS NULL OR (longitude >= -180 AND longitude <= 180)",
+            name="alternative_fuel_stations_longitude_check",
+        ),
+        Index(
+            "uq_alt_fuel_station_source", "source_name", "source_record_id",
+            unique=True,
+        ),
+        Index(
+            "uq_alt_fuel_station_dedup", "station_type", "dedup_key",
+            unique=True,
+        ),
+        Index("ix_alt_fuel_station_locality_type", "locality_id", "station_type"),
+        Index("ix_alt_fuel_station_operator", "operator_name"),
+        Index("ix_alt_fuel_station_coords", "latitude", "longitude"),
+    )
 
 
 class BranchHoursSchedule(Base):
