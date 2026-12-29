@@ -147,10 +147,59 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel")),
         )
     )
+    # Station rows are not all assigned locality_id yet. Use conservative
+    # name-based fallback matching: CNG source city must identify one locality;
+    # EV address must contain the full locality name and that name must be unique.
+    station_city = func.lower(
+        func.coalesce(AlternativeFuelStation.raw_data["city"].as_string(), "")
+    )
+    locality_display = func.lower(
+        func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
+    )
+    locality_latin = func.lower(func.coalesce(Locality.name_latin, Locality.name))
+    unique_city = (
+        select(func.count(Locality.id))
+        .where(or_(
+            func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)) == station_city,
+            func.lower(func.coalesce(Locality.name_latin, "")) == station_city,
+            func.lower(Locality.name) == station_city,
+            func.lower(func.coalesce(Locality.name_latin, "")) == func.replace(station_city, "ia", "ija"),
+        ))
+        .scalar_subquery() == 1
+    )
+    station_address = func.lower(func.coalesce(AlternativeFuelStation.address, ""))
+    unique_display_name = (
+        select(func.count(Locality.id))
+        .where(
+            func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name))
+            == locality_display
+        )
+        .scalar_subquery() == 1
+    )
+    ev_address_match = or_(
+        station_address == locality_display,
+        station_address.startswith(locality_display + " "),
+        station_address.contains(", " + locality_display + " ", autoescape=True),
+        station_address.contains(" " + locality_display + " ", autoescape=True),
+        station_address.endswith(" " + locality_display),
+    )
+    cng_city_match = or_(
+        station_city == locality_display,
+        station_city == locality_latin,
+        station_city == func.lower(Locality.name),
+        func.replace(station_city, "ia", "ija") == locality_latin,
+    )
     alternative_fuel = exists(
         select(1).where(
-            AlternativeFuelStation.locality_id == Locality.id,
-            AlternativeFuelStation.station_type.in_(("CNG", "EV")),
+            or_(
+                AlternativeFuelStation.locality_id == Locality.id,
+                (AlternativeFuelStation.station_type == "CNG")
+                & unique_city
+                & cng_city_match,
+                (AlternativeFuelStation.station_type == "EV")
+                & unique_display_name
+                & ev_address_match,
+            )
         )
     )
 
