@@ -85,6 +85,8 @@ def _locality_aliases(locality: Locality) -> set[str]:
         _normalise_place(locality.name_latin),
     }
     aliases.discard("")
+    # Preserve the common Sofia/Sofija transliteration accepted by locality search.
+    aliases.update(alias.replace("ija", "ia") for alias in tuple(aliases) if "ija" in alias)
     return aliases
 
 
