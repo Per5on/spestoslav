@@ -56,6 +56,127 @@ class LocalityResponse(BaseModel):
     region: str | None = None
 
 
+class AlternativeFuelStationResponse(BaseModel):
+    id: str
+    station_type: str
+    operator_name: str | None = None
+    venue_name: str | None = None
+    location_description: str | None = None
+    address: str | None = None
+    power_kw: float | None = None
+    connector_details: list[dict] = Field(default_factory=list)
+    access_details: str | None = None
+    source_url: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    match_scope: str
+    matched_locality: str
+    municipality: str | None = None
+
+
+def _normalise_place(value: str | None) -> str:
+    return " ".join((value or "").casefold().split())
+
+
+def _locality_aliases(locality: Locality) -> set[str]:
+    aliases = {
+        _normalise_place(locality.name),
+        _normalise_place(locality.name_bg),
+        _normalise_place(locality.name_latin),
+    }
+    aliases.discard("")
+    return aliases
+
+
+def _station_match_scope(
+    station: AlternativeFuelStation,
+    locality: Locality,
+    settlement_aliases: dict[str, set[UUID]],
+    municipality_regions: dict[str, set[str]],
+) -> str | None:
+    if station.locality_id == locality.id:
+        return "locality"
+
+    target_aliases = _locality_aliases(locality)
+    raw_data = station.raw_data if isinstance(station.raw_data, dict) else {}
+    source_city = _normalise_place(raw_data.get("city"))
+    source_settlement = _normalise_place(raw_data.get("settlement"))
+    source_municipality = _normalise_place(raw_data.get("municipality"))
+    address = _normalise_place(station.address)
+    text_to_match = " ".join(value for value in (address, source_city, source_settlement, source_municipality) if value)
+
+    if station.station_type == "CNG":
+        for alias in target_aliases:
+            if (source_city == alias or source_settlement == alias) and settlement_aliases.get(alias) == {locality.id}:
+                return "settlement"
+    elif station.station_type == "EV":
+        for alias in target_aliases:
+            if alias in address and settlement_aliases.get(alias) == {locality.id}:
+                return "settlement"
+            if (source_city == alias or source_settlement == alias) and settlement_aliases.get(alias) == {locality.id}:
+                return "settlement"
+
+    municipality = _normalise_place(locality.municipality)
+    if not municipality or len(municipality_regions.get(municipality, set())) != 1:
+        return None
+    if station.station_type == "CNG":
+        if source_city == municipality or source_municipality == municipality:
+            return "municipality"
+    elif station.station_type == "EV" and municipality in text_to_match:
+        return "municipality"
+    return None
+
+
+@app.get(
+    "/api/v1/alternative-fuel-stations",
+    response_model=list[AlternativeFuelStationResponse],
+)
+def alternative_fuel_stations(locality_id: UUID, db: Session = Depends(get_db)):
+    locality = db.get(Locality, locality_id)
+    if locality is None:
+        raise HTTPException(404, "Locality not found")
+
+    localities = db.scalars(select(Locality)).all()
+    settlement_aliases: dict[str, set[UUID]] = {}
+    municipality_regions: dict[str, set[str]] = {}
+    for row in localities:
+        for alias in _locality_aliases(row):
+            settlement_aliases.setdefault(alias, set()).add(row.id)
+        municipality = _normalise_place(row.municipality)
+        if municipality:
+            municipality_regions.setdefault(municipality, set()).add(_normalise_place(row.region))
+
+    stations = db.scalars(select(AlternativeFuelStation).order_by(
+        AlternativeFuelStation.station_type,
+        AlternativeFuelStation.operator_name,
+        AlternativeFuelStation.address,
+        AlternativeFuelStation.id,
+    )).all()
+    result = []
+    for station in stations:
+        scope = _station_match_scope(station, locality, settlement_aliases, municipality_regions)
+        if scope is None:
+            continue
+        result.append(AlternativeFuelStationResponse(
+            id=str(station.id),
+            station_type=station.station_type,
+            operator_name=station.operator_name,
+            venue_name=station.venue_name,
+            location_description=station.location_description,
+            address=station.address,
+            power_kw=float(station.power_kw) if station.power_kw is not None else None,
+            connector_details=[item for item in (station.connector_details or []) if isinstance(item, dict)],
+            access_details=station.access_details,
+            source_url=station.source_url,
+            latitude=station.latitude,
+            longitude=station.longitude,
+            match_scope=scope,
+            matched_locality=locality.name_bg or locality.name,
+            municipality=locality.municipality,
+        ))
+    return result
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "spestoslav-api"}
