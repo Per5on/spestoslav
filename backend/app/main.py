@@ -147,9 +147,8 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
-    # Station rows are not all assigned locality_id yet. Use conservative
-    # name-based fallback matching: CNG source city must identify one locality;
-    # EV address must contain the full locality name and that name must be unique.
+    # Station rows are not all assigned locality_id yet. Match only at
+    # settlement or municipality level; street/building details are ignored.
     station_city = func.lower(
         func.coalesce(AlternativeFuelStation.raw_data["city"].as_string(), "")
     )
@@ -157,6 +156,12 @@ def search_localities(
         func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
     )
     locality_latin = func.lower(func.coalesce(Locality.name_latin, Locality.name))
+    locality_name = func.lower(Locality.name)
+    municipality_name = func.lower(func.coalesce(Locality.municipality, ""))
+    other_locality = aliased(Locality)
+
+    # A source city that equals a settlement name is safe only when that
+    # settlement name identifies one locality in the national locality table.
     unique_city = (
         select(func.count(Locality.id))
         .where(or_(
@@ -167,8 +172,17 @@ def search_localities(
         ))
         .scalar_subquery() == 1
     )
+
+    # Municipality names can cover multiple settlements. Accept them only
+    # when the municipality name identifies one region; all its localities
+    # then become eligible at municipality scope.
+    unique_municipality = (
+        select(func.count(func.distinct(func.coalesce(other_locality.region, ""))))
+        .where(func.lower(func.coalesce(other_locality.municipality, "")) == station_city)
+        .scalar_subquery() == 1
+    )
+
     station_address = func.lower(func.coalesce(AlternativeFuelStation.address, ""))
-    other_locality = aliased(Locality)
     unique_display_name = (
         select(func.count(other_locality.id))
         .where(
@@ -176,32 +190,53 @@ def search_localities(
                 func.coalesce(func.nullif(other_locality.name_bg, ""), other_locality.name)
             ) == locality_display
         )
-        # Explicit correlation is important because this scalar query is nested
-        # inside the alternative-fuel EXISTS; otherwise SQLite may count against
-        # an independent locality table instead of the candidate outer locality.
         .correlate(Locality)
         .scalar_subquery() == 1
     )
-    # instr() avoids SQLite LIKE's Unicode/collation edge cases for
-    # Bulgarian locality names while still requiring a full unique locality
-    # name in the station address.
-    ev_address_match = func.instr(station_address, locality_display) > 0
-    cng_city_match = or_(
+    # Address matching deliberately tests locality/municipality names only;
+    # road, street, building and house-number tokens are not used.
+    ev_settlement_match = (
+        (func.instr(station_address, locality_display) > 0)
+        | (func.instr(station_address, locality_latin) > 0)
+        | (func.instr(station_address, locality_name) > 0)
+    )
+    ev_municipality_match = (
+        (municipality_name != "")
+        & (func.instr(station_address, municipality_name) > 0)
+        & (
+            select(func.count(func.distinct(func.coalesce(other_locality.region, ""))))
+            .where(
+                func.lower(func.coalesce(other_locality.municipality, "")) == municipality_name
+            )
+            .correlate(Locality)
+            .scalar_subquery() == 1
+        )
+    )
+    cng_settlement_match = or_(
         station_city == locality_display,
         station_city == locality_latin,
-        station_city == func.lower(Locality.name),
+        station_city == locality_name,
         func.replace(station_city, "ia", "ija") == locality_latin,
+    )
+    cng_municipality_match = (
+        (municipality_name != "")
+        & (station_city == municipality_name)
+        & unique_municipality
     )
     alternative_fuel = exists(
         select(1).where(
             or_(
                 AlternativeFuelStation.locality_id == Locality.id,
                 (AlternativeFuelStation.station_type == "CNG")
-                & unique_city
-                & cng_city_match,
+                & (
+                    (unique_city & cng_settlement_match)
+                    | cng_municipality_match
+                ),
                 (AlternativeFuelStation.station_type == "EV")
-                & unique_display_name
-                & ev_address_match,
+                & (
+                    (unique_display_name & ev_settlement_match)
+                    | ev_municipality_match
+                ),
             )
         )
     )
