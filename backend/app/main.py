@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, exists, event
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, aliased, load_only
+from sqlalchemy.orm import Session, load_only
 
 from .db import get_db
 from .request_limits import client_address, limit_locality_search, request_limits
