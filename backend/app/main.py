@@ -142,16 +142,6 @@ def alternative_fuel_stations(locality_id: UUID, db: Session = Depends(get_db)):
     if locality is None:
         raise HTTPException(404, "Locality not found")
 
-    localities = db.scalars(select(Locality)).all()
-    settlement_aliases: dict[str, set[UUID]] = {}
-    municipality_regions: dict[str, set[str]] = {}
-    for row in localities:
-        for alias in _locality_aliases(row):
-            settlement_aliases.setdefault(alias, set()).add(row.id)
-        municipality = _normalise_place(row.municipality)
-        if municipality:
-            municipality_regions.setdefault(municipality, set()).add(_normalise_place(row.region))
-
     stations = db.scalars(select(AlternativeFuelStation).order_by(
         AlternativeFuelStation.station_type,
         AlternativeFuelStation.operator_name,
