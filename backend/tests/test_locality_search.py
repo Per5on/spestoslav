@@ -305,3 +305,60 @@ def test_locality_with_assigned_ev_station_is_searchable():
     response = client.get("/api/v1/localities", params={"q": "София"})
     assert response.status_code == 200
     assert response.json()[0]["name_bg"] == "София"
+
+
+def test_unassigned_cng_station_matches_unique_source_city():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="cng-town",
+            name="Cngtown", name_bg="Кенджитаун", name_latin="Cngtown",
+            type="CITY", on_map=True,
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="CNG", locality_id=None, source_name="TEST",
+            dedup_key="cng-city-test", connector_details=[],
+            raw_data={"city": "Cngtown"},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "Кенджитаун"})
+    assert response.status_code == 200
+    assert [row["name_bg"] for row in response.json()] == ["Кенджитаун"]
+
+
+def test_unassigned_ev_station_matches_unique_address_locality():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="ev-town",
+            name="Evgrad", name_bg="Евград", name_latin="Evgrad",
+            type="CITY", on_map=True,
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="EV", locality_id=None, address="ул. Централна, Евград 5000",
+            source_name="TEST", dedup_key="ev-address-test",
+            connector_details=[], raw_data={},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "Евград"})
+    assert response.status_code == 200
+    assert [row["name_bg"] for row in response.json()] == ["Евград"]
+
+
+def test_unassigned_station_does_not_match_ambiguous_locality_name():
+    with TestingSessionLocal.begin() as db:
+        for suffix in ("one", "two"):
+            db.add(Locality(
+                source="TEST", source_id=f"ambiguous-{suffix}",
+                name="Byala", name_bg="Бяла", name_latin="Byala",
+                municipality=f"Municipality {suffix}", type="TOWN", on_map=True,
+            ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="CNG", locality_id=None, source_name="TEST",
+            dedup_key="ambiguous-cng", connector_details=[],
+            raw_data={"city": "Byala"},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "Бяла"})
+    assert response.status_code == 200
+    assert response.json() == []
