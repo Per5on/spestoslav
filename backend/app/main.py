@@ -178,13 +178,10 @@ def search_localities(
         )
         .scalar_subquery() == 1
     )
-    ev_address_match = or_(
-        station_address == locality_display,
-        station_address.like(locality_display + " %"),
-        station_address.like("%, " + locality_display + " %"),
-        station_address.like("% " + locality_display + " %"),
-        station_address.like("% " + locality_display),
-    )
+    # instr() avoids SQLite LIKE's Unicode/collation edge cases for
+    # Bulgarian locality names while still requiring a full unique locality
+    # name in the station address.
+    ev_address_match = func.instr(station_address, locality_display) > 0
     cng_city_match = or_(
         station_city == locality_display,
         station_city == locality_latin,
