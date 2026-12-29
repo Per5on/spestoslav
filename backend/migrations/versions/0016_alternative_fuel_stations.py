@@ -17,7 +17,21 @@ depends_on = None
 
 def upgrade():
     bind = op.get_bind()
-    if sa.inspect(bind).has_table("alternative_fuel_stations"):
+    inspector = sa.inspect(bind)
+    if inspector.has_table("alternative_fuel_stations"):
+        foreign_keys = inspector.get_foreign_keys("alternative_fuel_stations")
+        if not any(
+            key.get("name") == "alternative_fuel_stations_locality_id_fkey"
+            for key in foreign_keys
+        ):
+            op.create_foreign_key(
+                "alternative_fuel_stations_locality_id_fkey",
+                "alternative_fuel_stations",
+                "inhabited_localities",
+                ["locality_id"],
+                ["id"],
+                ondelete="SET NULL",
+            )
         return
 
     op.create_table(
@@ -87,6 +101,17 @@ def upgrade():
 
 
 def downgrade():
-    # The station directory is imported source data and can predate this
-    # migration. Keep it intact on downgrade rather than risking data loss.
-    pass
+    # Preserve the imported directory, but release its dependency on the
+    # fresh-lineage locality table so earlier revisions can be downgraded.
+    inspector = sa.inspect(op.get_bind())
+    if inspector.has_table("alternative_fuel_stations"):
+        foreign_keys = inspector.get_foreign_keys("alternative_fuel_stations")
+        if any(
+            key.get("name") == "alternative_fuel_stations_locality_id_fkey"
+            for key in foreign_keys
+        ):
+            op.drop_constraint(
+                "alternative_fuel_stations_locality_id_fkey",
+                "alternative_fuel_stations",
+                type_="foreignkey",
+            )
