@@ -297,6 +297,7 @@ def test_search_hides_localities_without_supported_active_vendors():
     stores = client.get("/api/v1/stores", params={"locality_id": response.json()[0]["id"]})
     assert stores.status_code == 200
     assert [row["address"] for row in stores.json()] == ["Main street 1"]
+    assert client.get("/api/v1/localities", params={"q": "Празна"}).json() == []
 
 
 def test_locality_with_assigned_ev_station_is_searchable():
@@ -352,6 +353,45 @@ def test_unassigned_ev_station_matches_unique_address_locality():
     assert response.status_code == 200
     assert [row["name_bg"] for row in response.json()] == ["Евград"]
 
+
+
+def test_unassigned_cng_station_matches_unique_municipality_scope():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="cng-municipality-town",
+            name="Cngmunicipalitytown", name_bg="Градче", name_latin="Cngmunicipalitytown",
+            type="TOWN", municipality="CNG Municipality", region="Test Region",
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="CNG", locality_id=None, source_name="TEST",
+            dedup_key="cng-municipality-test", connector_details=[],
+            raw_data={"city": "CNG Municipality"},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "Градче"})
+    assert response.status_code == 200
+    assert [row["name_bg"] for row in response.json()] == ["Градче"]
+
+
+def test_unassigned_ev_station_matches_municipality_not_street_details():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="ev-municipality-town",
+            name="EVMunicipalityTown", name_bg="ЕВ Градче", name_latin="EVMunicipalityTown",
+            type="VILLAGE", municipality="EV Municipality", region="Test Region",
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="EV", locality_id=None,
+            address="улица Без значение 123, EV Municipality",
+            source_name="TEST", dedup_key="ev-municipality-test",
+            connector_details=[], raw_data={},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "ЕВ Градче"})
+    assert response.status_code == 200
+    assert [row["name_bg"] for row in response.json()] == ["ЕВ Градче"]
 
 def test_unassigned_station_does_not_match_ambiguous_locality_name():
     with TestingSessionLocal.begin() as db:
