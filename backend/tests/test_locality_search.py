@@ -285,10 +285,18 @@ def test_search_hides_localities_without_supported_active_vendors():
         db.add(Retailer(code="INACTIVE", name="Inactive Market", category_code="inactive"))
         empty_id = db.scalar(select(Locality.id).where(Locality.source_id == "empty-sofia"))
         db.add(StoreBranch(retailer_code="INACTIVE", locality_id=empty_id, address="Inactive vendor"))
+        sofia_id = db.scalar(select(Locality.id).where(Locality.source_id == "sofia-test"))
+        db.add(StoreBranch(
+            retailer_code="INACTIVE", locality_id=sofia_id,
+            address="Inactive category in active locality",
+        ))
 
     response = client.get("/api/v1/localities", params={"q": "София"})
     assert response.status_code == 200
     assert [row["name_bg"] for row in response.json()] == ["София"]
+    stores = client.get("/api/v1/stores", params={"locality_id": response.json()[0]["id"]})
+    assert stores.status_code == 200
+    assert [row["address"] for row in stores.json()] == ["Main street 1"]
 
 
 def test_locality_with_assigned_ev_station_is_searchable():
