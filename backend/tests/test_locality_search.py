@@ -258,7 +258,7 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     page = first.json()
     branch = page["branches"][0]
     assert branch["retailer_name"] == "Test Market"
-    assert branch["category_code"] == "FOOD"
+    assert branch["category_code"] == "groceries"
     assert branch["locality_name"] == "София"
     assert branch["address"] == "Main street 1"
     assert page["next_offset"] == 1
