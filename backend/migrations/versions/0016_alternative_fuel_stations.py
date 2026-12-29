@@ -5,7 +5,7 @@ externally imported dataset. Preserve it when it exists; create the same
 schema for fresh installs. Downgrade intentionally retains the directory
 and its imported records.
 """
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
@@ -16,6 +16,54 @@ depends_on = None
 
 
 def upgrade():
+    if context.is_offline_mode():
+        op.execute("""
+            CREATE TABLE IF NOT EXISTS alternative_fuel_stations (
+                id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                station_type varchar NOT NULL,
+                operator_name varchar,
+                venue_name varchar,
+                location_description varchar,
+                address varchar,
+                locality_id uuid,
+                latitude double precision,
+                longitude double precision,
+                power_kw numeric,
+                connector_details jsonb NOT NULL DEFAULT '[]'::jsonb,
+                access_details text,
+                source_name varchar NOT NULL,
+                source_record_id varchar,
+                source_url text,
+                dedup_key varchar NOT NULL,
+                source_updated_at timestamptz,
+                imported_at timestamptz NOT NULL DEFAULT now(),
+                raw_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+                CONSTRAINT alternative_fuel_stations_pkey PRIMARY KEY (id),
+                CONSTRAINT alternative_fuel_stations_station_type_check CHECK (station_type IN ('EV', 'CNG')),
+                CONSTRAINT alternative_fuel_stations_latitude_check CHECK (latitude IS NULL OR (latitude >= -90 AND latitude <= 90)),
+                CONSTRAINT alternative_fuel_stations_longitude_check CHECK (longitude IS NULL OR (longitude >= -180 AND longitude <= 180))
+            )
+        """)
+        op.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_alt_fuel_station_source ON alternative_fuel_stations (source_name, source_record_id)")
+        op.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_alt_fuel_station_dedup ON alternative_fuel_stations (station_type, dedup_key)")
+        op.execute("CREATE INDEX IF NOT EXISTS ix_alt_fuel_station_locality_type ON alternative_fuel_stations (locality_id, station_type)")
+        op.execute("CREATE INDEX IF NOT EXISTS ix_alt_fuel_station_operator ON alternative_fuel_stations (operator_name)")
+        op.execute("CREATE INDEX IF NOT EXISTS ix_alt_fuel_station_coords ON alternative_fuel_stations (latitude, longitude)")
+        op.execute("""
+            DO $ BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'alternative_fuel_stations_locality_id_fkey'
+                ) THEN
+                    ALTER TABLE alternative_fuel_stations
+                    ADD CONSTRAINT alternative_fuel_stations_locality_id_fkey
+                    FOREIGN KEY (locality_id) REFERENCES inhabited_localities(id)
+                    ON DELETE SET NULL;
+                END IF;
+            END $;
+        """)
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     if inspector.has_table("alternative_fuel_stations"):
@@ -103,6 +151,12 @@ def upgrade():
 def downgrade():
     # Preserve the imported directory, but release its dependency on the
     # fresh-lineage locality table so earlier revisions can be downgraded.
+    if context.is_offline_mode():
+        op.execute(
+            "ALTER TABLE alternative_fuel_stations "
+            "DROP CONSTRAINT IF EXISTS alternative_fuel_stations_locality_id_fkey"
+        )
+        return
     inspector = sa.inspect(op.get_bind())
     if inspector.has_table("alternative_fuel_stations"):
         foreign_keys = inspector.get_foreign_keys("alternative_fuel_stations")
