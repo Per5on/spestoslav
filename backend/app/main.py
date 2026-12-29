@@ -68,8 +68,6 @@ class AlternativeFuelStationResponse(BaseModel):
     connector_details: list[dict] = Field(default_factory=list)
     access_details: str | None = None
     source_url: str | None = None
-    latitude: float | None = None
-    longitude: float | None = None
     match_scope: str
     matched_locality: str
     municipality: str | None = None
