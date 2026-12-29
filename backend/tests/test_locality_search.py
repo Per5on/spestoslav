@@ -399,7 +399,7 @@ def test_duplicate_settlement_names_remain_searchable_with_full_admin_context():
             db.add(Locality(
                 source="TEST", source_id=f"ambiguous-{suffix}",
                 name="Byala", name_bg="Бяла", name_latin="Byala",
-                municipality=f"Municipality {suffix}", type="TOWN", on_map=True,
+                municipality=f"Municipality {suffix}", region=f"Region {suffix}", type="TOWN", on_map=True,
             ))
         db.flush()
         db.add(AlternativeFuelStation(
@@ -409,8 +409,9 @@ def test_duplicate_settlement_names_remain_searchable_with_full_admin_context():
         ))
     response = client.get("/api/v1/localities", params={"q": "Бяла"})
     assert response.status_code == 200
-    assert {row["municipality"] for row in response.json()} == {"Municipality one", "Municipality two"}
-    assert {row["region"] for row in response.json()} == {None}
+    assert {(row["municipality"], row["region"]) for row in response.json()} == {
+        ("Municipality one", "Region one"), ("Municipality two", "Region two"),
+    }
 
 
 
@@ -445,7 +446,7 @@ def test_alternative_fuel_endpoint_marks_cng_municipality_scope():
         db.add(AlternativeFuelStation(
             station_type="CNG", locality_id=None, source_name="TEST",
             dedup_key="cng-api-municipality", connector_details=[],
-            raw_data={"city": "CNG Municipality"},
+            raw_data={"municipality": "CNG Municipality"},
         ))
     response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
     assert response.status_code == 200
