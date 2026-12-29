@@ -17,9 +17,11 @@ const noPrices: Price[] = [];
 const noOnline: OnlinePrice[] = [];
 const noRetailers: Retailer[] = [];
 const noCategoryRows: CategoryOfferRow[] = [];
+const noAlternativeFuelStations: AlternativeFuelStation[] = [];
 type Products = { rows: Product[]; cached: boolean };
 type LocalData = {
   localityId: string; stores?: Store[]; prices?: Price[]; online?: OnlinePrice[]; categoryPrices?: CategoryOfferRow[];
+  alternativeFuelStations?: AlternativeFuelStation[];
 };
 
 export function useCatalog(
@@ -38,6 +40,7 @@ export function useCatalog(
   const [finished, setFinished] = useState("");
   const [error, setError] = useState<MessageKey | "">("");
   const [storeError, setStoreError] = useState<MessageKey | "">("");
+  const [alternativeFuelError, setAlternativeFuelError] = useState(false);
   const [chainError, setChainError] = useState(false);
   const manual = useRef<{ category: Category; localityId?: string; revision: number }>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,6 +84,7 @@ export function useCatalog(
     setRefreshing(force);
     setError("");
     setStoreError("");
+    setAlternativeFuelError(false);
     setOnlineError(false);
     setChainError(false);
 
@@ -89,7 +93,7 @@ export function useCatalog(
         previous[category]?.rows === rows && previous[category]?.cached === cached
           ? previous : { ...previous, [category]: { rows, cached } });
     };
-    function show<K extends "stores" | "prices" | "online" | "categoryPrices">(field: K, rows: LocalData[K]) {
+    function show<K extends "stores" | "prices" | "online" | "categoryPrices" | "alternativeFuelStations">(field: K, rows: LocalData[K]) {
       if (!localityId || signal.aborted) return;
       setLocals(previous => {
         const current = previous[category]?.localityId === localityId ? previous[category] : undefined;
@@ -113,6 +117,11 @@ export function useCatalog(
       const scope = { category, localityId: id };
       const fuelPrices = includePrices && category === "fuel";
       const storesRead = storesResource.load(scope, signal, force, rows => show("stores", rows));
+      const stationRead = category === "fuel"
+        ? loadAlternativeFuelStations(id, signal)
+            .then(rows => show("alternativeFuelStations", rows))
+            .catch(() => { if (!signal.aborted) setAlternativeFuelError(true); })
+        : Promise.resolve();
       const readPrices = () => pricesResource.load(scope, signal, force, rows => show("prices", rows))
         .then(rows => show("prices", rows));
       // Indicative category prices never block the screen or raise an error: cached rows stay shown.
@@ -125,6 +134,7 @@ export function useCatalog(
         includePrices && category !== "technology" ? readPrices() : Promise.resolve(),
         fuelPrices ? onlineResource.load(scope, signal, force, rows => show("online", rows))
           .then(rows => show("online", rows)) : Promise.resolve(),
+        stationRead,
       ]);
       await categoryRead;
       if (signal.aborted) return;
@@ -194,6 +204,8 @@ export function useCatalog(
     prices: data?.prices ?? noPrices,
     categoryPrices: data?.categoryPrices ?? noCategoryRows,
     online: (category === "fuel" && localityId ? data?.online : published[category]) ?? noOnline,
+    alternativeFuelStations: data?.alternativeFuelStations ?? noAlternativeFuelStations,
+    alternativeFuelError,
     onlineError,
     storeLoading: Boolean(localityId) && (category === "fuel" || !includePrices) && !loaded &&
       (!data?.stores || (category === "fuel" && includePrices && (!data.prices || !data.online)) ||
