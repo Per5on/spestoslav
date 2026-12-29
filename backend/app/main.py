@@ -180,10 +180,10 @@ def search_localities(
     )
     ev_address_match = or_(
         station_address == locality_display,
-        station_address.startswith(locality_display + " "),
-        station_address.contains(", " + locality_display + " "),
-        station_address.contains(" " + locality_display + " "),
-        station_address.endswith(" " + locality_display),
+        station_address.like(locality_display + " %"),
+        station_address.like("%, " + locality_display + " %"),
+        station_address.like("% " + locality_display + " %"),
+        station_address.like("% " + locality_display),
     )
     cng_city_match = or_(
         station_city == locality_display,
@@ -429,7 +429,7 @@ def stores_for_locality(
             StoreBranch.active.is_(True),
             Retailer.active.is_(True),
             Category.active.is_(True),
-            Category.code.in_(("groceries", "technology", "fuel")),
+            Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
         .where(
             StoreBranch.locality_id == locality_id
