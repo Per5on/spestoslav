@@ -84,6 +84,20 @@ def seed(app, sessions, root):
                     source="SIMULATION",
                 )
             )
+        # The fuel locality-switching browser test needs a second eligible
+        # locality, but deliberately no fuel price rows there.
+        plovdiv = db.scalar(select(Locality).where(Locality.name_bg == "Пловдив"))
+        fuel_retailer = next(row for row in priorities if row["category_code"] == "fuel")
+        db.add(
+            StoreBranch(
+                id=uuid.uuid5(uuid.NAMESPACE_URL, "simulation-branch-plovdiv-" + fuel_retailer["retailer_code"]),
+                retailer_code=fuel_retailer["retailer_code"],
+                locality_id=plovdiv.id,
+                branch_name="Симулация · " + fuel_retailer["retailer_name"],
+                address="Примерен обект · Пловдив",
+                source="SIMULATION",
+            )
+        )
         db.flush()
         for name, asset in [("SIM Мляко 1 L", "milk"), ("SIM Олио 1 L", "oil")]:
             product = db.scalar(select(Product).where(Product.name == name))
