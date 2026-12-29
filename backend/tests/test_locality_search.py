@@ -476,3 +476,26 @@ def test_alternative_fuel_endpoint_accepts_common_cng_latin_variant():
     assert response.status_code == 200
     station = next(row for row in response.json() if row["operator_name"] == "CNG Sofia test")
     assert station["match_scope"] == "settlement"
+
+
+def test_alternative_fuel_endpoint_marks_ev_municipality_scope_and_keeps_address():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="api-ev-town",
+            name="EVMunicipalityTown", name_bg="ЕВ Градче",
+            name_latin="EVMunicipalityTown", type="VILLAGE",
+            municipality="EV Municipality", region="Test Region",
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="EV", locality_id=None,
+            address="улица Без значение 123, EV Municipality",
+            source_name="TEST", operator_name="EV Municipality charger",
+            dedup_key="ev-api-municipality", connector_details=[], raw_data={},
+        ))
+    response = client.get("/api/v1/alternative-fuel-stations", params={"locality_id": str(locality_id)})
+    assert response.status_code == 200
+    station = response.json()[0]
+    assert station["match_scope"] == "municipality"
+    assert station["address"] == "улица Без значение 123, EV Municipality"
