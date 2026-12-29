@@ -706,6 +706,46 @@ function Main({ initialNotice, onErase }: {
                 !catalog.stores.length && (
                   <Text style={s.notice}>{t("noStores")}</Text>
                 )}
+              {catalog.alternativeFuelError && (
+                <Text style={s.notice}>{t("stationUnavailable")}</Text>
+              )}
+              {catalog.alternativeFuelStations.length > 0 && (
+                <View testID="alternative-fuel-stations" style={s.panel}>
+                  <Text accessibilityRole="header" style={s.heading}>{t("alternativeFuelStations")}</Text>
+                  {catalog.alternativeFuelStations.map(station => (
+                    <View key={station.id} style={{ gap: 4 }}>
+                      <Text style={s.productName}>
+                        {station.venue_name || station.operator_name ||
+                          (station.station_type === "CNG" ? t("cngStation") : t("evStation"))}
+                      </Text>
+                      {!!station.operator_name && !!station.venue_name && (
+                        <Text style={s.meta}>{station.operator_name}</Text>
+                      )}
+                      <Text style={s.meta}>
+                        {station.station_type === "CNG" ? t("cngStation") : t("evStation")}
+                        {" · "}
+                        {station.match_scope === "municipality"
+                          ? t("municipalityMatch")
+                          : station.match_scope === "settlement"
+                            ? t("settlementMatch")
+                            : t("localityMatch")}
+                        {" · "}
+                        {station.match_scope === "municipality"
+                          ? station.municipality || locality?.municipality || station.matched_locality
+                          : station.matched_locality}
+                      </Text>
+                      {!!station.address && <Text style={s.meta}>{station.address}</Text>}
+                      {!!station.location_description && station.location_description !== station.address && (
+                        <Text style={s.meta}>{station.location_description}</Text>
+                      )}
+                      {station.power_kw != null && (
+                        <Text style={s.meta}>{station.power_kw} kW</Text>
+                      )}
+                      {!!station.access_details && <Text style={s.meta}>{station.access_details}</Text>}
+                    </View>
+                  ))}
+                </View>
+              )}
             </>
           )}
         </>
