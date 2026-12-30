@@ -12,6 +12,7 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     now = datetime.now(timezone.utc)
     first = SimpleNamespace(id=first_id, branch_name=None, address="ул. Краков 2Б")
     second = SimpleNamespace(id=second_id, branch_name=None, address="ул. Магистрална 4")
+    third = SimpleNamespace(id=uuid4(), branch_name=None, address="ул. България 10")
     retailer_a = SimpleNamespace(code="kaufland", name="Kaufland", category_code="groceries")
     retailer_b = SimpleNamespace(code="technopolis", name="Technopolis", category_code="technology")
     locality = SimpleNamespace(id=locality_id, name_bg="Велико Търново", name="Veliko Tarnovo", name_latin=None, municipality="Велико Търново", region="Велико Търново")
@@ -44,6 +45,7 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
             return Rows([
                 (first, retailer_a, locality),
                 (second, retailer_b, locality),
+                (third, retailer_a, locality),
             ])
         def scalars(self, statement):
             self.calls += 1
@@ -54,8 +56,8 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
             }[self.calls])
 
     result = working_hours(locality_id, Database())
-    assert len(result["branches"]) == 2
-    verified, unpublished = result["branches"]
+    assert len(result["branches"]) == 3
+    verified, unpublished, same_chain = result["branches"]
     assert verified["status"] == "VERIFIED"
     assert verified["weekly"] == [{
         "weekday": 0, "is_closed": False,
@@ -66,6 +68,9 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     assert unpublished["status"] == "NOT_PUBLISHED"
     assert unpublished["weekly"] == []
     assert unpublished["source_url"] is None
+    assert same_chain["status"] == "VERIFIED"
+    assert same_chain["weekly"] == verified["weekly"]
+    assert same_chain["source_url"] == verified["source_url"]
 
 
 
