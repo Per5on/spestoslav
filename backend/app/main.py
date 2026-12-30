@@ -385,10 +385,11 @@ class StoreBranchResponse(BaseModel):
     retailer_code: str
     retailer_name: str
     category_code: str
-    locality_id: str
+    locality_id: str | None
     locality_name: str
     branch_name: str | None = None
     address: str
+    source_url: str | None = None
 
 
 class MerchantBranchResponse(StoreBranchResponse):
@@ -533,6 +534,20 @@ def barcode_reference(barcode: str, request: Request, read_reference=Depends(bar
         raise HTTPException(503, "Product reference source unavailable") from None
 
 
+def _branch_matches_locality(branch_locality: Locality):
+    aliases = _locality_aliases(branch_locality)
+    conditions = [StoreBranch.locality_id == branch_locality.id]
+    if aliases:
+        for column in (StoreBranch.settlement, StoreBranch.city):
+            conditions.append(func.lower(func.trim(column)).in_(aliases))
+    if branch_locality.municipality:
+        conditions.append(
+            func.lower(func.trim(StoreBranch.municipality))
+            == branch_locality.municipality.casefold()
+        )
+    return or_(*conditions)
+
+
 @app.get("/api/v1/stores", response_model=list[StoreBranchResponse])
 def stores_for_locality(
     locality_id: UUID | None = None,
@@ -544,11 +559,25 @@ def stores_for_locality(
 ):
     if locality_id is None and not region:
         raise HTTPException(422, "Provide a canonical locality_id or region")
+    locality = db.get(Locality, locality_id) if locality_id else None
+    if locality_id and locality is None:
+        raise HTTPException(404, "Locality not found")
+    locality_name = func.coalesce(
+        func.nullif(Locality.name_bg, ""),
+        func.nullif(Locality.name, ""),
+        StoreBranch.settlement,
+        StoreBranch.city,
+        StoreBranch.municipality,
+        StoreBranch.region,
+    )
     rows = db.execute(
-        select(StoreBranch, Retailer.name, Retailer.category_code, Locality.name_bg, Locality.name)
+        select(
+            StoreBranch, Retailer.name, Retailer.category_code,
+            locality_name, Retailer.website_url,
+        )
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Category, Category.code == Retailer.category_code)
-        .join(Locality, Locality.id == StoreBranch.locality_id)
+        .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(
             StoreBranch.active.is_(True),
             Retailer.active.is_(True),
@@ -556,9 +585,12 @@ def stores_for_locality(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
         .where(
-            StoreBranch.locality_id == locality_id
-            if locality_id
-            else Locality.region == region
+            _branch_matches_locality(locality)
+            if locality
+            else or_(
+                func.lower(func.trim(Locality.region)) == region.casefold(),
+                func.lower(func.trim(StoreBranch.region)) == region.casefold(),
+            )
         )
         .where(Retailer.category_code == category_code if category_code else True)
         .order_by(Retailer.name, StoreBranch.address, StoreBranch.id)
@@ -570,13 +602,14 @@ def stores_for_locality(
             id=str(branch.id),
             retailer_code=branch.retailer_code,
             retailer_name=retailer_name,
-            category_code=category_code,
-            locality_id=str(branch.locality_id),
-            locality_name=name_bg or locality_name,
+            category_code=retailer_category,
+            locality_id=str(branch.locality_id) if branch.locality_id else None,
+            locality_name=resolved_locality_name or branch.settlement or branch.city or branch.municipality or branch.region or "",
             branch_name=branch.branch_name,
             address=branch.address,
+            source_url=source_url,
         )
-        for branch, retailer_name, category_code, name_bg, locality_name in rows
+        for branch, retailer_name, retailer_category, resolved_locality_name, source_url in rows
     ]
 
 
@@ -586,12 +619,23 @@ def merchant_directory(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    locality_name = func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
+    locality_name = func.coalesce(
+        func.nullif(Locality.name_bg, ""),
+        func.nullif(Locality.name, ""),
+        StoreBranch.settlement,
+        StoreBranch.city,
+        StoreBranch.municipality,
+        StoreBranch.region,
+    )
     rows = db.execute(
-        select(StoreBranch, Retailer, locality_name, Locality.municipality, Locality.region)
+        select(
+            StoreBranch, Retailer, locality_name,
+            func.coalesce(Locality.municipality, StoreBranch.municipality),
+            func.coalesce(Locality.region, StoreBranch.region),
+        )
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Category, Category.code == Retailer.category_code)
-        .join(Locality, Locality.id == StoreBranch.locality_id)
+        .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True), Category.active.is_(True))
         .order_by(
             Retailer.category_code, locality_name, Locality.id,
@@ -607,12 +651,13 @@ def merchant_directory(
                 retailer_code=retailer.code,
                 retailer_name=retailer.name,
                 category_code=retailer.category_code,
-                locality_id=str(branch.locality_id),
-                locality_name=name,
-                municipality=municipality,
-                region=region,
+                locality_id=str(branch.locality_id) if branch.locality_id else None,
+                locality_name=name or branch.settlement or branch.city or branch.municipality or branch.region or "",
+                municipality=municipality or branch.municipality,
+                region=region or branch.region,
                 branch_name=branch.branch_name,
                 address=branch.address,
+                source_url=retailer.website_url,
             )
             for branch, retailer, name, municipality, region in rows[:limit]
         ],
@@ -625,17 +670,20 @@ def working_hours(
     locality_id: UUID,
     db: Session = Depends(get_db),
 ):
-    """Return branch-specific opening hours; never infer hours for an unlisted branch."""
+    """Return published hours for branches matched at settlement/municipality level."""
+    locality = db.get(Locality, locality_id)
+    if locality is None:
+        raise HTTPException(404, "Locality not found")
     branches = db.execute(
         select(StoreBranch, Retailer, Locality)
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Category, Category.code == Retailer.category_code)
-        .join(Locality, Locality.id == StoreBranch.locality_id)
+        .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(
             StoreBranch.active.is_(True),
             Retailer.active.is_(True),
             Category.active.is_(True),
-            StoreBranch.locality_id == locality_id,
+            _branch_matches_locality(locality),
         )
         .order_by(Retailer.category_code, Retailer.name, StoreBranch.address, StoreBranch.id)
     ).all()
@@ -694,7 +742,11 @@ def working_hours(
             "id": str(branch.id),
             "retailer_name": retailer.name,
             "category_code": retailer.category_code,
-            "locality_name": locality.name_bg or locality.name,
+            "locality_name": (
+                locality.name_bg or locality.name
+                if locality
+                else branch.settlement or branch.city or branch.municipality or branch.region or ""
+            ),
             "branch_name": branch.branch_name,
             "address": branch.address,
             "status": status,
