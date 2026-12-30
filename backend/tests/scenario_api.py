@@ -100,6 +100,24 @@ with fixtures.TestingSessionLocal.begin() as db:
         )
     )
     product = db.scalar(select(Product).where(Product.barcode == "4006381333931"))
+    # Synthetic products must satisfy the same catalogue identity join as
+    # source-backed grocery products. Keep their provenance explicitly local-only.
+    simulation_products = [
+        (product, "dairy-eggs", "SIM-MILK-1L", "SIM Мляко 1 L"),
+        (oil, "pantry", "SIM-OIL-1L", "SIM Олио 1 L"),
+        (bread, "bakery-breakfast", "SIM-BREAD-500G", "SIM Хляб 500 g"),
+        (rice, "pantry", "SIM-RICE-1KG", "SIM Ориз 1 kg"),
+    ]
+    for item, group_code, source_code, source_category in simulation_products:
+        db.add(GroceryIdentity(
+            product_id=item.id,
+            group_code=group_code,
+            source="LOCAL_SIMULATION",
+            source_product_code=source_code,
+            source_category=source_category,
+            source_url="https://example.invalid/local-simulation-fixture",
+            observed_at=datetime.now(timezone.utc),
+        ))
     for code, name, milk_price, oil_price in [
         ("SIM_B", "Симулация B", "1.10", "4"),
         ("SIM_C", "Симулация C", ".50", None),
