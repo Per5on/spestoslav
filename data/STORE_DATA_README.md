@@ -3,7 +3,7 @@
 - `store_branches_seed.csv`: branch records, address, locality, optional coordinates and source.
 - `retailer_source_registry.csv`: retailer coverage across all four app categories and store-locator research status.
 
-Only branches explicitly listed by official retailer sources are included. Blank coordinates/postal codes mean they were not provided by the source; never invent them. Locality matching uses the existing `inhabited_localities` catalogue. Keep source URL and checked date for each branch. Deactivate closed branches rather than silently deleting them.
+Include branches from official retailer sources, plus explicitly owner-approved third-party directory listings marked with their provenance. Blank coordinates/postal codes mean they were not provided by the source; never invent them. Locality matching uses the existing `inhabited_localities` catalogue. Keep source URL and checked date for each branch. Deactivate closed branches rather than silently deleting them.
 
 The current branch seed contains 1597 source-backed records across 26 represented retailers; it is not a complete national inventory. The retailer registry covers the current catalogue; empty locator URLs are research tasks.
 
