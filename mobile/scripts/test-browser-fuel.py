@@ -198,7 +198,7 @@ async def main(output):
         "source": petrol_price["source"],
     }
     output.mkdir(parents=True)
-    (output / "runtime-trace.json").write_text(json.dumps(runtime_trace, indent=2) + "\\n")
+    (output / "runtime-trace.json").write_text(json.dumps(runtime_trace, indent=2) + "\n")
     print("Fuel runtime trace: " + json.dumps(runtime_trace), flush=True)
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=["--no-sandbox"])
