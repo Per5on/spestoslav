@@ -157,9 +157,49 @@ async def check_cold_offline_fallback(browser):
 
 
 async def main(output):
-    with urlopen(API + "/api/v1/localities?q=Sofija", timeout=5) as response:
+    with urlopen(API + "/api/v1/localities?q=Sofija", timeout=10) as response:
         sofia = json.load(response)[0]
+    with urlopen(
+        API + "/api/v1/fuel-snapshot?locality_id=" + sofia["id"], timeout=10
+    ) as response:
+        snapshot = json.load(response)
+
+    petrol = next(
+        (product for product in snapshot["products"] if product.get("fuel_type") == "petrol"),
+        None,
+    )
+    assert petrol is not None, "Fuel snapshot has no petrol product"
+    petrol_price = next(
+        (
+            price for price in snapshot["prices"]
+            if price["product_id"] == petrol["id"]
+            and abs(float(price["price_eur"]) - 1.45) < 0.0001
+        ),
+        None,
+    )
+    assert petrol_price is not None, (
+        "Fuel snapshot does not contain the expected synthetic 1.45 €/L petrol price"
+    )
+    branch = next(
+        (store for store in snapshot["stores"] if store["id"] == petrol_price["branch_id"]),
+        None,
+    )
+    assert branch is not None, "Fuel price references a branch absent from the snapshot"
+    runtime_trace = {
+        "locality": sofia.get("name_bg") or sofia["name"],
+        "locality_id": sofia["id"],
+        "request": "/api/v1/fuel-snapshot",
+        "http_status": 200,
+        "product": petrol["name"],
+        "product_id": petrol["id"],
+        "price_eur_per_litre": petrol_price["price_eur"],
+        "branch": branch["retailer_name"],
+        "branch_id": branch["id"],
+        "source": petrol_price["source"],
+    }
     output.mkdir(parents=True)
+    (output / "runtime-trace.json").write_text(json.dumps(runtime_trace, indent=2) + "\\n")
+    print("Fuel runtime trace: " + json.dumps(runtime_trace), flush=True)
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(args=["--no-sandbox"])
         await check_online_and_empty_states(browser, sofia)
