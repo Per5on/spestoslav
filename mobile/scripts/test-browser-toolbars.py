@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
         if fuel:
             expect(toolbar.get_by_role("button")).to_have_count(0)
             radios = toolbar.get_by_role("radio")
-            expect(radios).to_have_count(5)
+            expect(radios).to_have_count(7)
             boxes = [radio.bounding_box() for radio in radios.all()]
             row_positions = {round(box["y"]) for box in boxes}
             expected_rows = 1 if page.viewport_size["width"] > 340 else 2
