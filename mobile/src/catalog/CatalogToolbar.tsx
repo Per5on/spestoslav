@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { AutoFitLabel, Pressable, useUI } from "../ui";
 
-const fuelChoices = ["petrol", "petrol98", "diesel", "dieselPlus", "lpg"] as const;
+const fuelChoices = ["petrol", "petrol98", "diesel", "dieselPlus", "lpg", "cng", "ev"] as const;
 export type FuelChoice = (typeof fuelChoices)[number];
 
 export function CatalogToolbar({ children, fuel, onFuel }: {
@@ -22,7 +22,7 @@ export function CatalogToolbar({ children, fuel, onFuel }: {
               accessibilityState={{ checked: selected }} aria-checked={selected}
               onPress={() => onFuel(value)}
               style={[s.button, { flex: 1, minWidth: 44, paddingHorizontal: 3 }, selected && s.primary]}>
-              <AutoFitLabel label={t(value)} baseSize={13} allowWrap
+              <AutoFitLabel label={t(value === "cng" ? "cngStation" : value === "ev" ? "evStation" : value)} baseSize={13} allowWrap
                 style={{ width: "100%", color: selected ? "#111" : "#19562a", textAlign: "center", fontWeight: "600" }} />
             </Pressable>
           );
