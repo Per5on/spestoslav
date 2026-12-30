@@ -915,3 +915,15 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Updated `docs/FRESH.md` to point to archived historical handoffs. Verified that the old top-level paths are gone, the archive files exist, and the root changelog remains.
 - No source code, database, service, workflow or APK was changed. Branch checkpoint after the archive move and guide-link update: `0131314c0d0b07b9947f0c6a1ab3c059179b72d8`.
 
+
+## 30 December 2026 — Build 27 implementation and repository reconciliation
+
+- Created 24 `Archive/<original-branch>` refs at the current original commit SHAs and verified the pairs. No open PR head/base points at the 24 candidates. Original refs remain because the available GitHub connector exposes branch creation and read operations but no branch-ref deletion; no destructive workaround was attempted.
+- Opened PR #53 from `build27/implementation` to `spestoslav-fresh`. The branch removes the duplicate locality vendor panel from Храни/Техника, adds CNG/EV choices backed by the existing locality-scoped station list, exposes feedback in the three-dot menu, applies the secondary basket accent and adds a 30-day opening-hours cache with category labels.
+- Added 27 BENITA branch seed rows using the official locator, checked 2026-12-30. Excluded BENITA 17 (officially marked under repair) and held out BENITA 22, 25 and 37 because their published locality names do not resolve unambiguously to the canonical locality table. The seed data passed a read-only structural check: 27 rows, no duplicate keys, no canonical locality mismatches, official HTTPS source URL. No Neon data was inserted.
+- Neon read-only checks confirmed BENITA is already an active fuel retailer with zero branches in the dev DB; no SNG retailer or branch records were found. SNG remains excluded pending owner decision.
+- Working-hours coverage in the dev DB for Велико Търново is incomplete: fuel 10 branches / 0 schedules; groceries 17 branches / 3 schedules (2 verified); technology 5 branches / 4 verified. The UI shows unpublished schedules honestly. Existing monthly source-review workflow remains manual; cached hours are held for 30 days, expired exceptions are hidden and cached schedules are marked stale after the review window.
+- Feedback form/API already exists; the new menu entry makes it reachable. Provider email delivery remains conditional on backend provider/sender configuration and a controlled receipt test. No secret values were accessed or changed.
+- Build metadata remains 0.6.0 / build 26. No DB writes, production deployment, merge or APK build was performed.
+- CI on the first implementation attempt found a TypeScript selector accessibility-label error; the labels were explicitly mapped and corrected. Latest exact-head CI remains pending and must pass before acceptance.
+
