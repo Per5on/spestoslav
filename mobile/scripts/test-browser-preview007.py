@@ -35,7 +35,9 @@ with sync_playwright() as p:
  page.reload()
  expect(page.get_by_test_id('thumbnail-loaded-demo-milk')).to_be_visible()
  proof['thumbnails_visible_with_legacy_opt_out']=True
- expect(page.get_by_role("img", name=re.compile("Символично изображение$")).first).to_be_visible(timeout=15000)
+ # Demo milk uses its product name as the accessible image label; symbolic
+ # labels are reserved for generated representative artwork.
+ expect(page.get_by_role("img", name="прясно мляко", exact=True)).to_be_visible(timeout=15000)
  page.get_by_role('tab',name='Техника',exact=True).click()
  expect(page.get_by_test_id("catalog-footer").get_by_text("Снимките са илюстративни.",exact=True)).to_be_visible()
  toolbar=page.get_by_test_id('catalog-toolbar')
