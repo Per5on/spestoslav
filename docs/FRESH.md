@@ -3,7 +3,7 @@
 **Living project reference.** Updated: 30 December 2026  
 **Repository:** `Per5on/spestoslav`  
 **Active development branch:** `spestoslav-fresh`  
-**Current branch checkpoint:** `2288018862d2921462f5133d90a55974c0a1af2c`  
+**Implementation baseline before this documentation update:** `2288018862d2921462f5133d90a55974c0a1af2c` (the subsequent commits in this documentation update are documentation-only).  
 **Project status:** ACTIVE
 
 This document is the primary continuation reference for the Fresh development line. It records the project direction, the major stages of development, the operating process, the current handoff and the checks required to accept each build. Update it after each completed build and whenever a significant owner decision changes the plan.
