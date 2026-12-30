@@ -84,7 +84,7 @@ def main():
     payload, checked_at, effective_from = load_batch(args.batch)
     database_url = os.getenv("DATABASE_URL", "")
     if not database_url:
-        raise SystemExit("DATABASE_URL is required for read-only branch matching")
+        raise SystemExit("DATABASE_URL is required for read-only retailer matching")
     if args.apply and os.getenv("WORKING_HOURS_IMPORT_APPROVED") != "YES":
         raise SystemExit("Set WORKING_HOURS_IMPORT_APPROVED=YES to authorize writes")
     from sqlalchemy import create_engine
@@ -100,7 +100,7 @@ def main():
                 branch_count = db.scalar(select(func.count()).select_from(StoreBranch).where(StoreBranch.retailer_code == retailer.code, StoreBranch.active.is_(True)))
                 matched.append((record, retailer))
                 print(f"MATCH {retailer.name} | chain-wide | {branch_count} active branches")
-            print(f"Matched {len(matched)} of {len(payload['records'])} records.")
+            print(f"Matched {len(matched)} of {len(payload['records'])} retailer schedules.")
             if not args.apply:
                 print("DRY RUN — no database rows changed.")
                 return
