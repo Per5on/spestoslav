@@ -14,7 +14,11 @@ args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
 errors=[];proof={}
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844});page.on('pageerror',lambda e:errors.append(str(e)))
- page.route('**/api/v1/working-hours**',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps({'branches':[{'id':'hours-test-1','retailer_name':'Kaufland','category_code':'groceries','locality_name':'София','branch_name':'Kaufland София','address':'бул. Витоша 1','status':'VERIFIED','checked_at':'2026-12-20T17:15:00+00:00','source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html','weekly':[{'weekday':day,'is_closed':False,'opens_at':'07:00','closes_at':'21:30'} for day in range(7)],'exceptions':[{'date':'2026-12-24','label':'Бъдни вечер','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'},{'date':'2027-01-01','label':'Нова година','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'}]}]})))
+ working_hours_requests=[]
+ def working_hours_response(route):
+  working_hours_requests.append(route.request.url)
+  route.fulfill(status=200,content_type='application/json',body=json.dumps({'branches':[{'id':'hours-test-1','retailer_name':'Kaufland','category_code':'groceries','locality_name':'София','branch_name':'Kaufland София','address':'бул. Витоша 1','status':'VERIFIED','checked_at':'2026-12-20T17:15:00+00:00','source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html','weekly':[{'weekday':day,'is_closed':False,'opens_at':'07:00','closes_at':'21:30'} for day in range(7)],'exceptions':[{'date':'2026-12-24','label':'Бъдни вечер','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'},{'date':'2027-01-01','label':'Нова година','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'}]}]}))
+ page.route('**/api/v1/working-hours**',working_hours_response)
  page.goto(args.base_url,wait_until='domcontentloaded')
  assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
  expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
@@ -49,6 +53,13 @@ with sync_playwright() as p:
  expect(hours.get_by_text('Нова година',exact=False)).to_be_visible()
  expect(hours.get_by_text('Бъдни вечер',exact=False)).to_have_count(0)
  proof['working_hours_screen_shows_weekly_hours_exceptions_and_source']=True
+ page.wait_for_timeout(200)
+ page.get_by_role('button',name='Назад',exact=True).click()
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Работно време',exact=True).click()
+ expect(page.get_by_test_id('working-hours-branch')).to_have_count(1)
+ assert len(working_hours_requests)==1,working_hours_requests
+ proof['working_hours_reference_is_cached_for_monthly_review']=True
  page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
  page.get_by_role('menuitem',name='Обратна връзка',exact=True).click()
