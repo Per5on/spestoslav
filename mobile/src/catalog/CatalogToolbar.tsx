@@ -23,7 +23,7 @@ export function CatalogToolbar({ children, fuel, onFuel }: {
         {fuelChoices.map(value => {
           const selected = fuel === value;
           return (
-            <Pressable key={value} accessibilityRole="radio" accessibilityLabel={t(value)}
+            <Pressable key={value} accessibilityRole="radio" accessibilityLabel={t(fuelLabels[value])}
               accessibilityState={{ checked: selected }} aria-checked={selected}
               onPress={() => onFuel(value)}
               style={[s.button, { flex: 1, minWidth: 44, paddingHorizontal: 3 }, selected && s.primary]}>
