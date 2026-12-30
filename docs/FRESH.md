@@ -238,7 +238,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 ## 7. Current handoff — Build 27 implementation and release gates
 
-**Current baseline:** Fresh branch head `fcfe24b677f3040fd18e30f916c8cc9e01c44d52` (documentation-only commits after the `2288018` implementation baseline).  
+**Current Fresh base:** `spestoslav-fresh` at PR base `fcfe24b677f3040fd18e30f916c8cc9e01c44d52`. **Build 27 candidate head:** `build27/implementation` at `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`.  
 **Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
 **Next build target:** `0.6.0`, build `27`, ARM64-only.
 
@@ -252,7 +252,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - Updated `/api/v1/stores`, `/api/v1/merchant-directory` and `/api/v1/working-hours` to retain text-located branches through settlement/municipality fallback matching when `locality_id` is absent. API response locality IDs are nullable and the retailer source link is exposed.
 - Работно време now uses retailer-level (chain-wide) schedules, not branch-level schedule rows. Migration 0017 creates retailer schedule, weekly-hours and exception tables, and copies the latest verified schedule per chain from the prior branch-level source record. The API applies that chain schedule to every matching branch. Six chains have a published seven-day weekly schedule; Lidl remains NOT_PUBLISHED for standard weekly hours, with only sourced holiday exceptions. Monthly stale marking remains active.
 - Feedback UI/API is reachable through the menu, but live email delivery still depends on the configured Brevo sender/recipient and a controlled receipt test.
-- Earlier implementation CI passed at code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde`: backend SQLAlchemy 2.0 and 2.1 each reported 233 passed, 1 skipped, 1 warning; mobile typecheck, npm tests, Expo dependency/JS bundle checks, and the complete browser suite passed. The newer locality-fallback and data/documentation changes are under CI on the current PR head; do not treat the earlier run as final verification.
+- Earlier implementation CI passed at code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde`, but it is superseded by the exact-head failures recorded below. On current head `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`, backend run `52750743903` failed on three feedback tests still asserting the former fixed recipient `ivo77@duck.com` (232 passed, 3 failed, 1 skipped under SQLAlchemy 2.1; the 2.0 matrix job was cancelled by fail-fast after the 2.1 failure). Mobile run `52750743899` passed strict TypeScript, npm tests, Expo dependency validation and Android JS bundle export, but browser verification failed in three suites: preview007 still expects the former recipient; fuel browser test timed out waiting for the expected `1.45 €/L` result; workflow browser test could not find the exact `Добави SIM Мляко 1 L` button after 120 seconds. Other browser suites passed, including feedback menu access, working-hours cache, settings/navigation and location error recovery. These are open regression gates; investigate fixture/API/data setup and update stale recipient assertions, then rerun the full exact-head matrix.
 - Repository branch archival: all 24 original refs were deleted by the owner after a local SHA comparison confirmed every original/archive pair matched. GitHub now retains all 24 `Archive/<old-name>` refs and none of the 24 original names. The exact pairs and SHAs are recorded in [docs/archive/BRANCH_ARCHIVE_MANIFEST.md](archive/BRANCH_ARCHIVE_MANIFEST.md).
 
 ### Owner-requested Build 27 scope
@@ -289,7 +289,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
-**Current release dependency:** complete the controlled live feedback inbox test and pass CI on the latest exact PR head. Development Neon has been updated; production DB, deployment, merge and APK remain untouched.
+**Current acceptance blockers:** fix the three stale feedback-recipient assertions in backend/browser tests; investigate the fuel browser fixture/result and missing grocery workflow button; rerun the complete CI matrix on the resulting exact PR head. The live Brevo inbox test is explicitly deferred to a later stage at the owner's instruction. Keep `FEEDBACK_DELIVERY_ENABLED=false`; do not hold Build 27 code/CI review open on the email test. Development Neon has been updated; no production DB write, Build 27 production deployment, merge or APK build has occurred.
 
 ---
 
@@ -310,3 +310,13 @@ When documents disagree, apply this order: the owner's latest explicit instructi
 
 
 **Feedback recipient update (30 December 2026):** The owner confirmed `ivyovchev@gmail.com` as the verified Brevo sender and fixed feedback recipient. Production Render `FEEDBACK_RECIPIENT` was updated; deployment `dep-dcqfjnnb9u1s73ckf1q0` is in progress. The Build 27 code default and setup/activity documentation now use the same recipient. Delivery remains disabled pending the controlled test; no message has been sent.
+
+
+### 30 December 2026 — Build 27 exact-head review and deferred feedback test
+
+- Reviewed PR #53 at exact head `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`. PR remains open and unmerged.
+- Backend run [52750743903](https://github.com/Per5on/spestoslav/actions/runs/52750743903): SQLAlchemy 2.1 test job failed with 3 stale recipient assertions in `tests/test_feedback.py` (expected former `ivo77@duck.com`, implementation correctly uses owner-confirmed `ivyovchev@gmail.com`); 232 passed, 3 failed, 1 skipped. SQLAlchemy 2.0 completed compile, Ruff and inventory validation, then its pytest job was cancelled by matrix fail-fast; it is not a pass.
+- Mobile run [52750743899](https://github.com/Per5on/spestoslav/actions/runs/52750743899): strict TypeScript, npm tests, Expo dependency validation and Android JS bundle passed. Browser verification failed in preview007 (stale recipient assertion), fuel (10-second wait for expected `1.45 €/L` result), and workflows (120-second wait for exact `Добави SIM Мляко 1 L` button). Other browser suites passed, including direct feedback menu access, working-hours cache, settings/navigation and location recovery.
+- Next code/CI work: correct the stale test expectations to the owner-confirmed fixed recipient; trace the fuel fixture/API response and grocery product/button fixture rather than merely extending timeouts; rerun the full matrix on the new exact head.
+- Owner explicitly deferred the one synthetic live Brevo inbox test to a later stage. Record it as deferred, not failed or completed. Production `FEEDBACK_DELIVERY_ENABLED=false`; no test email was sent. It is not a Build 27 code/CI acceptance blocker for this stage.
+- Build 27 remains candidate build metadata `0.6.0 / 27`; no APK was built, PR merged, production deployment made, or production database changed.
