@@ -73,7 +73,7 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
       if (cached) {
         const age = Date.now() - cached.savedAt;
         setBranches(age >= HOURS_CACHE_MAX_AGE_MS
-          ? cached.branches.map(branch => ({ ...branch, status: "STALE" }))
+          ? cached.branches.map(branch => ({ ...branch, status: "STALE" as const }))
           : cached.branches);
         setLoading(false);
         if (!force && age < HOURS_CACHE_MAX_AGE_MS) return;
@@ -137,7 +137,9 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
           <Text style={s.productName}>
             {[branch.retailer_name, branch.branch_name].filter(Boolean).join(" · ")}
           </Text>
-          <Text style={s.meta}>{branch.locality_name} · {branch.address}</Text>
+          <Text style={s.meta}>
+            {t(branch.category_code === "groceries" ? "food" : branch.category_code === "technology" ? "technology" : "fuel")} · {branch.locality_name} · {branch.address}
+          </Text>
           <Text style={s.notice}>{statusLabel(branch.status)}</Text>
           {branch.checked_at && (
             <Text style={s.meta}>
