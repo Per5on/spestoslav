@@ -238,9 +238,20 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 ## 7. Current handoff — Build 27 planning
 
-**Current baseline:** Fresh branch commit `2288018862d2921462f5133d90a55974c0a1af2c`.  
+**Current baseline:** Fresh branch head `fcfe24b677f3040fd18e30f916c8cc9e01c44d52` (documentation-only commits after the `2288018` implementation baseline).  
 **Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
 **Next build target:** `0.6.0`, build `27`, ARM64-only.
+
+### Current implementation checkpoint — 30 December 2026
+
+- PR [#53](https://github.com/Per5on/spestoslav/pull/53) is open from `build27/implementation` to `spestoslav-fresh`; it is not merged.
+- Implemented in the PR branch: removed the redundant Храни/Техника locality vendor panel; added CNG/EV fuel selector modes backed by existing locality-scoped station records; exposed feedback in the three-dot menu; changed the basket icon to the secondary accent; added a 30-day local cache and category labels to Работно време.
+- Added 27 source-backed BENITA branch rows to `data/store_branches_seed.csv` and registered the official locator. These are seed-file changes only; no Neon data has been written. The official directory marks BENITA 17 under repair; ambiguous BENITA 22, 25 and 37 are held out pending canonical locality resolution.
+- SNG remains excluded pending a clear owner decision.
+- Current dev DB coverage for Велико Търново: 10 fuel branches / 0 schedules; 17 grocery branches / 3 schedules (2 verified); 5 technology branches / 4 verified schedules. The screen lists branches without inventing unpublished hours. Monthly source review remains manual; cached display is refreshed at most monthly unless the user forces retry.
+- Feedback UI/API is reachable through the menu, but live email delivery still depends on backend provider/sender configuration and a controlled receipt test.
+- CI is still a gate. The first mobile run caught a selector accessibility-label typing issue; that issue was corrected. Do not mark the PR or Build 27 complete until the latest exact-head mobile and backend checks pass.
+- Repository branch archival: 24 `Archive/<old-name>` refs were created and SHA-verified. Original 24 refs remain because the available GitHub connector cannot delete branch refs; remove those originals only after re-verifying matching archive SHAs and no open-PR references.
 
 ### Owner-requested Build 27 scope
 
