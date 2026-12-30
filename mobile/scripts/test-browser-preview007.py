@@ -187,7 +187,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Изпрати',exact=True).click()
  expect(page.get_by_text('Съобщението е прието от пощенския сървър.',exact=True)).to_be_visible()
  evidence=page.request.get(args.api_url+'/__simulation/feedback').json()
- assert evidence['is_simulation'] and evidence['messages'][-1]['recipient']=='ivo77@duck.com'
+ assert evidence['is_simulation'] and evidence['messages'][-1]['recipient']=='ivyovchev@gmail.com'
  proof['mock_feedback_fixed_recipient_optional_phone_and_no_captcha']=True
  result=page.request.post(args.api_url+'/__simulation/feedback-mode',data={'mode':'failure'});assert result.ok
  page.get_by_label('Текст на запитването',exact=True).fill('Проверка на отказ при изпращане през примерния доставчик.')
