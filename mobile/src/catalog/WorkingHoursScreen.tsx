@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Linking, View } from "react-native";
 import { api } from "../api";
 import { Button } from "../Action";
@@ -33,6 +34,10 @@ type Branch = {
 };
 type Response = { branches: Branch[] };
 
+const HOURS_CACHE_PREFIX = "spestovnik-working-hours-v1:";
+const HOURS_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+type HoursCache = { savedAt: number; branches: Branch[] };
+
 const weekdays = [
   "workingHoursMonday", "workingHoursTuesday", "workingHoursWednesday",
   "workingHoursThursday", "workingHoursFriday", "workingHoursSaturday",
@@ -44,20 +49,54 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const load = useCallback(() => {
-    if (!localityId) return;
+  const load = useCallback((force = false) => {
+    if (!localityId) {
+      setBranches([]);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
-    setLoading(true);
     setFailed(false);
-    api<Response>(`/api/v1/working-hours?locality_id=${encodeURIComponent(localityId)}`, {
-      signal: controller.signal,
-    }).then(result => {
-      if (!controller.signal.aborted) setBranches(result.branches);
-    }).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
+    void (async () => {
+      let cached: HoursCache | undefined;
+      try {
+        const raw = await AsyncStorage.getItem(HOURS_CACHE_PREFIX + localityId);
+        if (raw) {
+          const candidate = JSON.parse(raw) as HoursCache;
+          if (Number.isFinite(candidate.savedAt) && candidate.savedAt <= Date.now() &&
+              Array.isArray(candidate.branches)) cached = candidate;
+        }
+      } catch {
+        // A cache read failure must not block the source-backed API read.
+      }
+      if (controller.signal.aborted) return;
+      if (cached) {
+        const age = Date.now() - cached.savedAt;
+        setBranches(age >= HOURS_CACHE_MAX_AGE_MS
+          ? cached.branches.map(branch => ({ ...branch, status: "STALE" }))
+          : cached.branches);
+        setLoading(false);
+        if (!force && age < HOURS_CACHE_MAX_AGE_MS) return;
+      } else {
+        setLoading(true);
+      }
+      try {
+        const result = await api<Response>(
+          `/api/v1/working-hours?locality_id=${encodeURIComponent(localityId)}`,
+          { signal: controller.signal },
+        );
+        if (!controller.signal.aborted) {
+          setBranches(result.branches);
+          void AsyncStorage.setItem(HOURS_CACHE_PREFIX + localityId, JSON.stringify({
+            savedAt: Date.now(), branches: result.branches,
+          })).catch(() => undefined);
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
     return () => controller.abort();
   }, [localityId]);
 
@@ -80,13 +119,16 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
     void Linking.openURL(url).catch(() => undefined);
   };
 
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
   return (
     <View testID="working-hours-screen" style={{ gap: 11 }}>
       {!localityId && <Text style={s.notice}>{t("workingHoursChooseLocation")}</Text>}
       {localityId && loading && <ActivityIndicator accessibilityRole="progressbar" />}
       {failed && <>
-        <Text style={s.notice}>{t("storesError")}</Text>
-        <Button label={t("retry")} onPress={load} />
+        <Text style={s.notice}>{t("workingHoursUnavailable")}</Text>
+        <Button label={t("retry")} onPress={() => { load(true); }} />
       </>}
       {localityId && !loading && !failed && branches.length === 0 &&
         <Text style={s.notice}>{t("noStores")}</Text>}
@@ -112,7 +154,7 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
               ))}
             </View>
           )}
-          {branch.exceptions.map(exception => (
+          {branch.exceptions.filter(exception => exception.date >= today).map(exception => (
             <View key={exception.date} style={{ gap: 2 }}>
               <Text style={s.meta}>
                 {new Date(`${exception.date}T12:00:00`).toLocaleDateString(language)} · {exception.label}
