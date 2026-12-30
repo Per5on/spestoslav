@@ -354,3 +354,19 @@ workflows are disabled on that branch. Main/production schedules remain unchange
 until the branch is reviewed and merged. The importer’s backend validation tests pass
 in both supported SQLAlchemy matrix jobs. Mobile browser CI is still checking the
 fuel test correction. No price batch has been written to production.
+
+
+## 2026-12-30 — Fresh guide and ongoing build process
+
+The owner requested one durable document recording development from the beginning,
+planning, process, changelog/handoff and production steps, so every build can be
+completed and verified against a repeatable reference. Created
+[docs/FRESH.md](FRESH.md) as the primary living project guide and Build 27 handoff.
+The existing [CHANGELOG.md](../CHANGELOG.md) remains separate and continues to track
+user-visible changes by build. Updated README and AGENTS so future continuation starts
+from Fresh rather than stale historical handoff instructions.
+
+The guide records the current Fresh branch, Build 26 baseline and Build 27 target,
+the owner-approved Build 27 scope, verification sequence, production safeguards and
+open SNG decision. No code, database, production service, scheduled workflow or APK
+was changed as part of this documentation task.
