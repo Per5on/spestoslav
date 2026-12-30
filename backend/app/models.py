@@ -324,6 +324,56 @@ class BranchHoursException(Base):
     )
 
 
+class RetailerHoursSchedule(Base):
+    __tablename__ = "retailer_hours_schedules"
+    retailer_code: Mapped[str] = mapped_column(
+        ForeignKey("catalog_retailers.code", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VERIFIED", server_default=text("'VERIFIED'"))
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_from: Mapped[date | None] = mapped_column(Date)
+    parser_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        CheckConstraint("status IN ('VERIFIED', 'STALE', 'UNAVAILABLE', 'NOT_PUBLISHED')", name="retailer_hours_schedules_status_check"),
+    )
+
+
+class RetailerWeeklyHours(Base):
+    __tablename__ = "retailer_weekly_hours"
+    retailer_code: Mapped[str] = mapped_column(
+        ForeignKey("retailer_hours_schedules.retailer_code", ondelete="CASCADE"), primary_key=True
+    )
+    weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    opens_at: Mapped[time | None] = mapped_column(Time)
+    closes_at: Mapped[time | None] = mapped_column(Time)
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="retailer_weekly_hours_weekday_check"),
+        CheckConstraint("(is_closed AND opens_at IS NULL AND closes_at IS NULL) OR (NOT is_closed AND opens_at IS NOT NULL AND closes_at IS NOT NULL)", name="retailer_weekly_hours_check"),
+    )
+
+
+class RetailerHoursException(Base):
+    __tablename__ = "retailer_hours_exceptions"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    retailer_code: Mapped[str] = mapped_column(
+        ForeignKey("retailer_hours_schedules.retailer_code", ondelete="CASCADE"), nullable=False
+    )
+    exception_date: Mapped[date] = mapped_column(Date, nullable=False)
+    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    opens_at: Mapped[time | None] = mapped_column(Time)
+    closes_at: Mapped[time | None] = mapped_column(Time)
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    __table_args__ = (
+        CheckConstraint("(is_closed AND opens_at IS NULL AND closes_at IS NULL) OR (NOT is_closed AND opens_at IS NOT NULL AND closes_at IS NOT NULL)", name="retailer_hours_exceptions_check"),
+        UniqueConstraint("retailer_code", "exception_date", name="uq_retailer_hours_exception_date"),
+        Index("ix_retailer_hours_exceptions_date", "exception_date"),
+    )
+
+
 class PriceObservation(Base):
     __tablename__ = "price_observations"
     id: Mapped[uuid.UUID] = mapped_column(
