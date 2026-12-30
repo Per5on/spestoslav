@@ -947,3 +947,13 @@ Keep the source, observation date, applicable location, product model or pack, c
 - The owner clarified that Работно време schedules are chain-wide, not branch-specific. The existing database records were captured from individual branch pages; do not propagate them network-wide until the official chain-wide webpage/schema is identified and implemented. This remains an implementation gate.
 - Feedback recommendation remains Brevo transactional email over HTTPS. Keep provider disabled until the owner creates/verifies a sender, privately configures `FEEDBACK_BREVO_API_KEY` and `FEEDBACK_FROM` in Render, then a synthetic live inbox receipt is checked. Never request secrets in chat.
 - No production Neon changes, merge, production deployment, price publication or APK build was performed.
+
+
+## 30 December 2026 — Chain-wide working-hours implementation
+
+- Owner clarified that opening schedules are global per retailer chain, not branch-specific. Replaced the active API read path with retailer-level schedule, weekly-hours and exception models; each locality result now reuses the same chain schedule for every matching branch.
+- Added migration 0017 after migration 0016. It creates retailer-level schedule tables and migrates the latest checked branch-level schedule per retailer, including weekly rows and exceptions. Legacy branch-level tables are retained for rollback/history and are no longer the active API source.
+- Applied the equivalent additive migration to development Neon (`late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`) and advanced its Alembic version to `0017_retailer_working_hours`. Verification found seven retailer schedules: six verified seven-day weekly schedules and Lidl marked NOT_PUBLISHED for standard weekly hours, with only its published holiday exceptions.
+- Converted the manual hours batch to explicitly declare CHAIN_WIDE scope and retailer identity. Updated the importer to match retailers and write retailer-level weekly schedules and exceptions, not one branch at a time.
+- Added/updated regression tests for shared chain schedules, monthly stale marking, text-location fallback and the retailer-level migration contract. Latest CI still needs to pass on the final PR head.
+- No production database or production deployment was changed.
