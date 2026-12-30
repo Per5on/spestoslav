@@ -964,3 +964,10 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Owner verified all 24 original/archive ref pairs had identical SHAs, then deleted all 24 original remote branches in one push.
 - Follow-up live GitHub branch-list verification confirmed all 24 Archive refs remain and none of the 24 original names remain. The 21 retained branches, including main, spestoslav-fresh, p3-a-remediation and build27/implementation, remained present.
 - Updated the branch archive manifest and Fresh handoff to record the final state. No local branch deletion was requested.
+
+
+## 30 December 2026 — Brevo fixed recipient confirmed
+
+- Owner confirmed `ivyovchev@gmail.com` is the verified Brevo sender address and the intended fixed recipient for feedback.
+- Updated the production Render service's `FEEDBACK_RECIPIENT` to `ivyovchev@gmail.com`; Render started deployment `dep-dcqfjnnb9u1s73ckf1q0` from configured branch `main`.
+- Updated the Build 27 backend default recipient and feedback setup documentation to match. Delivery remains disabled; this configuration change did not send an email. Await deployment completion before the approved synthetic live test and actual inbox receipt check.
