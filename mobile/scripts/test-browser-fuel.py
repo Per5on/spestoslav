@@ -89,7 +89,7 @@ async def check_online_and_empty_states(browser, locality):
         response = await route.fetch()
         payload = await response.json()
         payload["prices"] = []
-        product = next(row for row in payload["products"] if row["fuel_type"] == "petrol")
+        product = next(row for row in payload["products"] if row["fuel_type"] == "lpg")
         store = payload["stores"][0]
         payload["online"] = [{
             "product_id": product["id"],
@@ -104,7 +104,7 @@ async def check_online_and_empty_states(browser, locality):
         await page.route(API + "/api/v1/fuel-snapshot?*", online_only)
         await page.goto(WEB, wait_until="domcontentloaded")
         await page.get_by_role("tab", name="Горива", exact=True).click()
-        await expect(page.get_by_text("1.87 €/L", exact=True)).to_be_visible()
+        await expect(page.get_by_text("0.87 €/L", exact=True)).to_be_visible()
         await expect(page.get_by_text("1 клон", exact=True)).to_be_visible()
         await expect(page.get_by_text(NOTICE, exact=True)).to_have_count(0)
         await page.get_by_role("radio", name="Дизел", exact=True).click()
