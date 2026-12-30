@@ -8,7 +8,7 @@ import sys
 import unicodedata
 from datetime import date, datetime, time
 from pathlib import Path
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.db import normalize_database_url  # noqa: E402
 from app.models import (  # noqa: E402
-    BranchHoursSchedule, BranchWeeklyHours, BranchHoursException,
-    Locality, Retailer, StoreBranch,
+    RetailerHoursSchedule, RetailerWeeklyHours, RetailerHoursException,
+    Retailer, StoreBranch,
 )
 
 
@@ -62,21 +62,13 @@ def load_batch(path: Path):
     return payload, checked_at, effective_from
 
 
-def match_branch(db: Session, record: dict):
-    rows = db.execute(
-        select(StoreBranch, Retailer, Locality)
-        .join(Retailer, Retailer.code == StoreBranch.retailer_code)
-        .join(Locality, Locality.id == StoreBranch.locality_id)
-        .where(
-            StoreBranch.active.is_(True),
+def match_retailer(db: Session, record: dict):
+    return db.scalars(
+        select(Retailer).where(
             Retailer.active.is_(True),
-            Retailer.name == record["retailer_name"],
-            Locality.name_bg == record["locality_name"],
+            Retailer.name == record['retailer_name'],
         )
     ).all()
-    address = normalize(record["address"])
-    return [(branch, retailer, locality) for branch, retailer, locality in rows
-            if normalize(branch.address) == address]
 
 
 def main():
@@ -96,23 +88,21 @@ def main():
     try:
         with Session(engine) as db:
             for record in payload["records"]:
-                candidates = match_branch(db, record)
+                candidates = match_retailer(db, record)
                 if len(candidates) != 1:
-                    raise SystemExit(
-                        f"{record['retailer_name']} / {record['address']}: "
-                        f"expected one active branch match, found {len(candidates)}"
-                    )
-                branch, retailer, locality = candidates[0]
-                matched.append((record, branch))
-                print(f"MATCH {retailer.name} | {locality.name_bg} | {branch.address}")
+                    raise SystemExit(f"{record['retailer_name']}: expected one active retailer match, found {len(candidates)}")
+                retailer = candidates[0]
+                branch_count = db.scalar(select(func.count()).select_from(StoreBranch).where(StoreBranch.retailer_code == retailer.code, StoreBranch.active.is_(True)))
+                matched.append((record, retailer))
+                print(f"MATCH {retailer.name} | chain-wide | {branch_count} active branches")
             print(f"Matched {len(matched)} of {len(payload['records'])} records.")
             if not args.apply:
                 print("DRY RUN — no database rows changed.")
                 return
-            for record, branch in matched:
-                schedule = db.get(BranchHoursSchedule, branch.id)
+            for record, retailer in matched:
+                schedule = db.get(RetailerHoursSchedule, retailer.code)
                 if schedule is None:
-                    schedule = BranchHoursSchedule(branch_id=branch.id)
+                    schedule = RetailerHoursSchedule(retailer_code=retailer.code)
                     db.add(schedule)
                 schedule.status = record.get("status", "VERIFIED")
                 schedule.source_url = record["source_url"]
@@ -120,28 +110,14 @@ def main():
                 schedule.effective_from = effective_from
                 schedule.parser_id = record["parser_id"]
                 db.flush()
-                db.query(BranchWeeklyHours).filter_by(branch_id=branch.id).delete()
-                db.query(BranchHoursException).filter_by(branch_id=branch.id).delete()
+                db.query(RetailerWeeklyHours).filter_by(retailer_code=retailer.code).delete()
+                db.query(RetailerHoursException).filter_by(retailer_code=retailer.code).delete()
                 for row in record.get("weekly", []):
-                    db.add(BranchWeeklyHours(
-                        branch_id=branch.id,
-                        weekday=row["weekday"],
-                        is_closed=bool(row.get("is_closed", False)),
-                        opens_at=time.fromisoformat(row["opens_at"]) if row.get("opens_at") else None,
-                        closes_at=time.fromisoformat(row["closes_at"]) if row.get("closes_at") else None,
-                    ))
+                    db.add(RetailerWeeklyHours(retailer_code=retailer.code, weekday=row["weekday"], is_closed=bool(row.get("is_closed", False)), opens_at=time.fromisoformat(row["opens_at"]) if row.get("opens_at") else None, closes_at=time.fromisoformat(row["closes_at"]) if row.get("closes_at") else None))
                 for exception in record.get("exceptions", []):
-                    db.add(BranchHoursException(
-                        branch_id=branch.id,
-                        exception_date=date.fromisoformat(exception["date"]),
-                        label=exception["label"],
-                        is_closed=bool(exception.get("is_closed", False)),
-                        opens_at=time.fromisoformat(exception["opens_at"]) if exception.get("opens_at") else None,
-                        closes_at=time.fromisoformat(exception["closes_at"]) if exception.get("closes_at") else None,
-                        source_url=exception.get("source_url", record["source_url"]),
-                    ))
+                    db.add(RetailerHoursException(retailer_code=retailer.code, exception_date=date.fromisoformat(exception["date"]), label=exception["label"], is_closed=bool(exception.get("is_closed", False)), opens_at=time.fromisoformat(exception["opens_at"]) if exception.get("opens_at") else None, closes_at=time.fromisoformat(exception["closes_at"]) if exception.get("closes_at") else None, source_url=exception.get("source_url", record["source_url"])))
             db.commit()
-            print("APPLIED — verified branch schedules saved.")
+            print("APPLIED — chain-wide retailer schedules saved.")
     finally:
         engine.dispose()
 
