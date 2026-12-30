@@ -34,7 +34,7 @@ with sync_playwright() as p:
  page.get_by_label('Търси населено място…',exact=True).fill('Sofia');page.get_by_text('София',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click(timeout=60000)
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
- assert labels==['Сканирай','Касови бележки','Работно време','Вход','Настройки','За приложението'],labels
+ assert labels==['Сканирай','Касови бележки','Работно време','Обратна връзка','Вход','Настройки','За приложението'],labels
  page.screenshot(path=str(args.output_dir/'preview005-issue8-menu-bg.png'))
  page.get_by_role('menuitem',name='Работно време',exact=True).click()
  hours=page.get_by_test_id('working-hours-branch')
@@ -48,6 +48,14 @@ with sync_playwright() as p:
  expect(hours.get_by_text('Официален източник',exact=True)).to_be_visible()
  expect(hours.get_by_text('Бъдни вечер',exact=False)).to_be_visible()
  proof['working_hours_screen_shows_weekly_hours_exceptions_and_source']=True
+ page.get_by_role('button',name='Назад',exact=True).click()
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Обратна връзка',exact=True).click()
+ feedback_screen=page.get_by_test_id('feedback-screen')
+ expect(feedback_screen).to_be_visible()
+ expect(feedback_screen.get_by_label('Вашето име',exact=True)).to_be_visible()
+ expect(feedback_screen.get_by_label('Ел. поща за връзка',exact=True)).to_be_visible()
+ proof['feedback_is_directly_reachable_from_three_dot_menu']=True
  page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
  page.get_by_role('menuitem',name='За приложението',exact=True).click()
@@ -95,7 +103,7 @@ with sync_playwright() as p:
  font_choice.click();page.get_by_role('radio').nth(2).click();page.get_by_role('button',name='Назад',exact=True).click();expect(page.get_by_role('button',name='Език',exact=True)).to_be_visible();proof['nested_settings_and_back_navigation']=True
  page.get_by_role('button',name='Език',exact=True).click();page.get_by_role('radio',name='English',exact=True).click();page.get_by_role('button',name='Open menu',exact=True).click()
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
- assert labels==['Scan','Receipts','Opening hours','Sign in','Settings','About'],labels
+ assert labels==['Scan','Receipts','Opening hours','Feedback','Sign in','Settings','About'],labels
  page.get_by_role('menuitem',name='About',exact=True).click();expect(page.get_by_role('menu')).not_to_be_visible();expect(page.get_by_text('About',exact=True)).to_be_visible();expect(page.get_by_text('© 2026 Vimp. All rights reserved.',exact=True)).to_be_visible();page.screenshot(path=str(args.output_dir/'preview005-issue8-about-en.png'))
  page.get_by_role('button',name='Feedback',exact=True).click();page.get_by_role('button',name='Back',exact=True).click();expect(page.get_by_test_id('about-screen')).to_be_visible()
  page.reload();page.get_by_role('button',name='Open menu',exact=True).wait_for(timeout=20000);page.get_by_role('button',name='Open menu',exact=True).click();page.get_by_role('menuitem',name='Settings',exact=True).click();page.get_by_role('button',name='Font size',exact=True).click();expect(page.get_by_role('radio').nth(2)).to_have_attribute('aria-checked','true');proof['english_and_preferences_persist']=True
