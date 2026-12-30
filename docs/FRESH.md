@@ -1,0 +1,295 @@
+# Fresh — project guide, delivery process and handoff
+
+**Living project reference.** Updated: 30 December 2026  
+**Repository:** `Per5on/spestoslav`  
+**Active development branch:** `spestoslav-fresh`  
+**Current branch checkpoint:** `2288018862d2921462f5133d90a55974c0a1af2c`  
+**Project status:** ACTIVE
+
+This document is the primary continuation reference for the Fresh development line. It records the project direction, the major stages of development, the operating process, the current handoff and the checks required to accept each build. Update it after each completed build and whenever a significant owner decision changes the plan.
+
+The detailed release-by-release change record remains in [CHANGELOG.md](../CHANGELOG.md). Do not duplicate the full changelog here.
+
+---
+
+## 1. How to use this guide
+
+At the start of every continuation:
+
+1. Read this document first.
+2. Check the active branch, latest commit, open pull requests and exact-commit CI results.
+3. Read the newest relevant entry in [ACTIVITY_LOG.md](ACTIVITY_LOG.md) and [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md) for detailed evidence and owner decisions.
+4. Read the relevant technical specification or subsystem handoff only when the task needs it.
+5. Confirm the current build metadata and the previous accepted build before changing version or packaging settings.
+
+At the end of a work session:
+
+1. Update the current checkpoint and open items in this document.
+2. Append verified work, test results, commit/PR links and blockers to [ACTIVITY_LOG.md](ACTIVITY_LOG.md).
+3. Record new owner instructions, approvals, corrections and decisions in [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md).
+4. Continue [CHANGELOG.md](../CHANGELOG.md) for user-visible changes, grouped by the relevant build/release.
+5. State who owns the next action and whether the owner needs to do anything.
+
+A handoff is a record, not an unattended process. Do not imply that work, monitoring, a deployment or a build will continue in the background.
+
+## 2. Project history — development from the beginning
+
+The project evolved through multiple UI prototypes and Android previews into a full-stack Bulgarian price-comparison application. The numbered preview and APK history is preserved; do not overwrite or renumber old artifacts.
+
+### Stage A — initial product and Android prototypes
+
+- Established the core purpose: compare prices and find relevant shops/stations for a selected Bulgarian locality.
+- Iterated on the Android interface, catalogue tabs, fuel selector, shopping list/basket, settings, language and theme options.
+- Introduced the initial retailer and station directory, locality selection and category-specific catalogues.
+- Tested repeated Android builds and fixed recurring emulator/native build issues. Kept historical previews and their evidence separate.
+- The owner progressively approved visual decisions and required previews before selected UI/build changes. Those decisions are recorded in [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md) and the historical activity log.
+
+### Stage B — catalogue, branches and locality-aware comparison
+
+- Expanded grocery, technology and fuel catalogue coverage and the physical branch/station directory.
+- Added locality-aware search and comparison, with merchant availability scoped to the selected locality.
+- Developed representative product thumbnails, catalogue groups, merchant presentation, basket comparison and the “Търговски обекти” directory.
+- Added data preparation/import tooling and validation to distinguish known catalogue identities, physical branches, current prices and illustrative assets.
+- Established the rule that unavailable local offers must not be fabricated and that demo/illustrative data must not be represented as real prices.
+
+### Stage C — backend and data platform
+
+- Consolidated the application around Expo/React Native + TypeScript, FastAPI and PostgreSQL on Neon, with services and scheduled workflows hosted through Render and GitHub Actions.
+- Added database models and migrations for catalogues, retailers, branches, localities, price observations, receipts, workflows and supporting metadata.
+- Built source-specific data preparation, import and publication paths, with checks for identity matching, locality coverage, currency, freshness and public API readback.
+- Added background receipt processing and other worker workflows.
+- Separated data concepts that must not be conflated: catalogue identity, retailer/branch availability, online offers, station prices, manual observations, demo content and receipt/OCR submissions.
+
+### Stage D — hardening, testing and release discipline
+
+- Added backend PostgreSQL test coverage and compatibility checks across SQLAlchemy versions.
+- Added strict mobile TypeScript checks, unit tests, Expo Android export and browser-based regression workflows.
+- Introduced repeatable inventory and data validation scripts, dependency/asset audits and release evidence.
+- Added exact-commit verification before build claims, artifact/checksum inspection and preservation of historical APKs.
+- Added operational safeguards: no shared-database test setup, no secret values in the app, no unapproved production publication, and no unapproved destructive data changes.
+
+### Stage E — Alpha.6 and the Fresh development line
+
+- Alpha.6 work consolidated the app into the current product direction and improved catalogue, receipt, refresh and working-hours functionality.
+- A separate remediation line was used to harden the backend and mobile app. The historical Alpha.6 documents remain useful for their test evidence and decisions, but their old branch names and next actions are not the current Fresh instructions.
+- The active work then moved to `spestoslav-fresh`, keeping `p3-a-remediation` as a reference baseline rather than the active development target.
+- The current Fresh branch includes the cleanup merged in PR #52. The latest known branch checkpoint is commit `2288018862d2921462f5133d90a55974c0a1af2c`.
+- Build 26 is the current app build checkpoint: app version `0.6.0`, Android versionCode/build number `26`, ARM64-only. The next planned build is Build 27: retain app version `0.6.0` and increment the build/versionCode to `27`.
+
+For exact historical implementation details, test runs, release evidence and owner decisions, use [CHANGELOG.md](../CHANGELOG.md), [ACTIVITY_LOG.md](ACTIVITY_LOG.md), [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) and the archived preview/handoff documents. This section is a navigation-level history, not a replacement for those records.
+
+---
+
+## 3. Product and engineering principles
+
+These principles apply unless the owner explicitly changes them:
+
+- **Locality first.** Search and compare against the selected locality. Do not introduce GPS, coordinates, radius search or inferred proximity.
+- **No invented data.** Do not invent branches, stations, prices, opening hours, availability, source provenance or successful test results.
+- **Keep data meanings separate.** A retailer directory entry is not a branch; a branch is not a current price; an online offer is not a station price; demo content is not a real offer.
+- **Preserve working features.** Avoid broad rewrites or compatibility removals when a focused change is sufficient.
+- **Use official/traceable sources.** Record source and verification date for imported factual data. Mark uncertain or historical entries rather than silently treating them as active.
+- **No destructive cleanup by assumption.** Back up first when approved; establish actual performance or correctness impact before removing records or code.
+- **Protect production.** Development and preview checks must use the intended environment. Never point destructive tests or migrations at a shared/production database.
+- **Secrets remain server-side.** Never put provider keys, database URLs or credentials in the mobile bundle, source control or chat.
+- **Evidence before claims.** Distinguish local tests, hosted CI, APK assembly, artifact inspection, API deployment, database changes, live-data acceptance and physical-device acceptance.
+- **Owner approval gates remain real.** A request to implement code is not blanket permission to mutate production data, deploy services, publish prices, merge a release or distribute an APK.
+
+## 4. Branches, environments and versioning
+
+### Git branches
+
+- Active development: `spestoslav-fresh`.
+- Reference baseline: `p3-a-remediation`; do not use it as the active target or modify it without an explicit instruction.
+- Prefer a focused feature branch and pull request targeting `spestoslav-fresh` for substantive changes.
+- Do not merge a PR or change production/default-branch state without the required owner approval.
+- Confirm the actual branch and commit before editing. Never assume a local checkout is current.
+
+### Databases and services
+
+- The Neon development database is named `spestoslav-fresh`; this is distinct from the Git branch of the same name.
+- Confirm the target project, branch and database before any database operation.
+- Keep development, preview and production data separate. Never infer a database target from a service name alone.
+- Read-only inspection and dry-run preparation are acceptable within the task. Database writes, migrations, imports, publication and production deployment require explicit authorization for the target environment.
+- Do not expose connection strings or secret values in logs, docs or chat.
+
+### App version convention
+
+- Keep the user-facing app version stable across consecutive maintenance builds unless there is a deliberate release-level version change.
+- Increment the integer build number and Android `versionCode` once per accepted build sequence.
+- Current known checkpoint: app version `0.6.0`, build/versionCode `26`.
+- Next planned checkpoint: app version `0.6.0`, build/versionCode `27`.
+- Keep package identity `bg.spestoslav.alpha` and ARM64-only variant unchanged unless explicitly approved.
+- Verify that `mobile/preview.json`, app configuration and artifact naming agree before packaging.
+
+---
+
+## 5. Standard development and build process
+
+Every build follows the same gated sequence. A task is not “done” merely because the code was committed.
+
+### Step 1 — plan and scope
+
+- Record the user request and acceptance criteria.
+- Identify affected mobile screens, backend routes, data/import paths, database tables, workflows, dependencies and external services.
+- Identify what must remain unchanged.
+- Separate code-only work from data changes, deployment, publication and packaging.
+- List unknowns and ask only for decisions that materially affect implementation.
+
+### Step 2 — inspect before changing
+
+- Read the relevant implementation and tests.
+- Trace end-to-end communication: UI → client/API → backend → database/source → response/UI.
+- Check existing contracts, schema, migrations, caching and error handling.
+- Check dependency versions and all direct/indirect references before removing or upgrading anything.
+- Establish a baseline for performance or behavior when a measurable improvement is claimed.
+
+### Step 3 — implement narrowly
+
+- Work on the active Fresh development line.
+- Preserve locality scoping and existing product/station semantics.
+- Add or update tests alongside the code.
+- For data imports, provide provenance, validation, duplicate handling, inactive/closed status handling and a dry-run where appropriate.
+- Do not silently change database content as a side effect of a UI or code change.
+
+### Step 4 — review and regression
+
+Before committing or opening a PR:
+
+- Review the full diff, not only the edited lines.
+- Check imports, dependencies, assets, route names, schema compatibility and mobile/backend contracts.
+- Run relevant backend tests, including database-backed tests where available.
+- Run mobile typecheck, unit tests, Expo dependency validation and Android JS export.
+- Run browser regression for affected user flows.
+- Run inventory/data validators for data-related changes.
+- Check SQLAlchemy compatibility jobs and PostgreSQL CI for backend/schema changes.
+- Inspect test skips and warnings; record why skipped tests are not applicable or what remains unverified.
+- Compare behavior against the baseline. Do not claim a performance improvement without measured evidence.
+
+### Step 5 — PR and hosted verification
+
+- Open a PR into `spestoslav-fresh` for substantive work.
+- Wait for checks on the exact PR head commit.
+- Investigate and fix failures; do not weaken assertions merely to make CI green.
+- Record PR number, commit SHA, workflow run links and results.
+- Do not merge until the required approval is present.
+
+### Step 6 — data and deployment gates
+
+Before any data or service change:
+
+- Confirm exact target environment and scope.
+- Review migration/import SQL and expected row counts.
+- Prepare a backup/recovery path before destructive or difficult-to-reverse changes.
+- Run dry-run and validation first.
+- Obtain explicit approval before applying writes, migrations, imports, price publication or production deployment.
+- After an approved change, read back the exact affected records through the intended database/API and record evidence.
+- Confirm service health and API behavior after deployment. A successful deployment alone does not prove correct live data.
+
+### Step 7 — APK build and artifact verification
+
+- Build only after code review and exact-commit regression checks pass.
+- Use the GitHub Actions Android APK workflow; do not require a local Android SDK/Gradle installation.
+- Select the intended branch and confirm the build input.
+- Verify workflow success, APK artifact existence, app version, Android versionCode, package ID and ARM64-only native libraries.
+- Download/check the SHA-256 artifact and verify it against the APK.
+- Preserve previous artifacts. Do not overwrite or relabel historical builds.
+- A workflow started is not a build success. A successful APK build is not physical-device acceptance.
+- Physical-device installation/upgrade and functional checks must be reported separately.
+
+### Step 8 — close the build and hand off
+
+Only mark a build complete when its agreed acceptance criteria and applicable checks are satisfied.
+
+Record:
+- build number, app version, package and ABI;
+- source branch and exact commit;
+- PR and workflow run links;
+- tests and their results, including skips/warnings;
+- APK artifact and SHA-256;
+- database/API/deployment changes, if any;
+- device acceptance status;
+- known limitations and deferred work;
+- owner approvals and the next action.
+
+Then update this guide, append evidence to the activity log and update the changelog. Keep any incomplete item visibly open.
+
+---
+
+## 6. Production and operational release checklist
+
+Production is a separate stage from a development build. Before a production release:
+
+1. Confirm the owner-approved scope and target services/databases.
+2. Review migrations, rollback/recovery and data compatibility.
+3. Confirm required secrets and service configuration without printing secret values.
+4. Verify scheduled workflows and worker responsibilities; do not enable or restore collectors/publication jobs without approval.
+5. Deploy the approved commit and record the deployment identifier.
+6. Verify readiness/health, critical API routes, authentication boundaries and error behavior.
+7. Verify locality-scoped catalogue and price responses against known expected records.
+8. Verify price provenance, currency, timestamp, freshness and expiry behavior.
+9. Verify feedback delivery separately; a working form/API does not prove email delivery.
+10. Verify the app against the deployed API and confirm compatibility.
+11. Record production readback, monitoring window, unresolved risks and rollback decision.
+
+Do not describe an internal preview APK as a production release or Play Store release unless that distribution actually occurred.
+
+---
+
+## 7. Current handoff — Build 27 planning
+
+**Current baseline:** Fresh branch commit `2288018862d2921462f5133d90a55974c0a1af2c`.  
+**Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
+**Next build target:** `0.6.0`, build `27`, ARM64-only.
+
+### Owner-requested Build 27 scope
+
+1. **Храни / Техника:** remove the “Магазини” heading and vendor list beneath the product search bar. Keep vendor discovery in “Търговски обекти”; do not remove or regress that directory.
+2. **Горива:** expose EV and Метан as selectable alternatives. Use the existing locality-scoped alternative-fuel station data; do not fabricate fuel prices or turn charging/CNG stations into priced fuel products.
+3. **Fuel network data:** add verified Benita station data. Use official directory information, exclude locations explicitly marked under repair/closed, and check existing retailer/branch records before proposing inserts. SNG data remains unresolved pending the owner's decision about including locations that are still listed as SNG only by third-party sources. Do not assume the former network is currently active.
+4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
+5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
+6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
+
+### Clarifications and constraints already recorded
+
+- Работно време remains in the three-dot menu. Do not move it to the main navigation.
+- Do not delete “empty” records merely because they appear empty. First establish whether they affect performance or correctness; preserve/backup data before any approved removal.
+- Current search code was identified as loading 344 localities and 194 alternative-fuel stations and comparing them in Python per search request. Any optimization must be measured and regression-tested; do not change locality matching behavior without a demonstrated need.
+- Benita has an official station directory. Treat station status carefully and exclude entries explicitly identified as under repair.
+- SNG's current official web presence does not provide a current retail-station directory; some third-party listings may be stale. The owner was asked whether to include currently listed SNG-labelled sites rather than assuming the entire former network is active. **Await the owner's answer before adding SNG stations.**
+- The working-hours data previously inspected was not a complete national chain schedule. Do not present locality-limited or unpublished hours as a verified nationwide list.
+- Feedback UI/API components already exist in the codebase; the remaining work includes making the flow reachable and checking the configured delivery path. Do not claim email delivery unless a controlled live test succeeds.
+
+### Build 27 acceptance checklist
+
+- [ ] Product vendor panel removed only from Храни and Техника; Търговски обекти remains functional.
+- [ ] EV and Метан options work in Горива and return the correct selected-locality stations.
+- [ ] Benita entries have verified names, addresses, status and source provenance; no duplicate or unapproved DB writes.
+- [ ] SNG scope decided by owner; no unverified historical locations activated.
+- [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
+- [ ] Basket icon uses the secondary theme color in both themes.
+- [ ] Feedback entry and form submission work; email delivery status is accurately reported.
+- [ ] Backend/mobile tests, browser regression, data validators and exact-commit CI pass.
+- [ ] Build metadata is `0.6.0` / `27`; package and ARM64 variant remain correct.
+- [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
+- [ ] Production changes, if any, have separate approval and readback evidence.
+
+**Current owner dependency:** answer the outstanding SNG inclusion question before SNG data is added. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
+
+---
+
+## 8. Source-of-truth documents
+
+| Document | Purpose |
+|---|---|
+| [CHANGELOG.md](../CHANGELOG.md) | User-visible changes grouped by release/build. Keep this separate and continue it. |
+| [ACTIVITY_LOG.md](ACTIVITY_LOG.md) | Chronological technical work, commits, CI, deployment, data and build evidence. |
+| [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md) | Owner requests, decisions, corrections and approvals. |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Historical project checkpoints; older “current” instructions may be superseded. |
+| [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md) | Historical Alpha.6 remediation evidence and backlog; not the Fresh branch's current handoff. |
+| [CODEX_HANDOFF.md](CODEX_HANDOFF.md) | Historical and detailed continuation notes; follow this Fresh guide for current branch/build instructions. |
+| [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) | Approved Alpha.6 visual direction unless a later owner decision supersedes it. |
+| [FEEDBACK_SETUP.md](FEEDBACK_SETUP.md) | Feedback provider configuration and delivery verification. |
+
+When documents disagree, apply this order: the owner's latest explicit instruction → this Fresh guide's current handoff → current branch code and exact-commit test evidence → historical documents. Record any resulting correction in the communication and activity logs.
