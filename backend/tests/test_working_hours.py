@@ -14,7 +14,7 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     second = SimpleNamespace(id=second_id, branch_name=None, address="ул. Магистрална 4")
     retailer_a = SimpleNamespace(code="kaufland", name="Kaufland", category_code="groceries")
     retailer_b = SimpleNamespace(code="technopolis", name="Technopolis", category_code="technology")
-    locality = SimpleNamespace(name_bg="Велико Търново", name="Veliko Tarnovo")
+    locality = SimpleNamespace(id=locality_id, name_bg="Велико Търново", name="Veliko Tarnovo", name_latin=None, municipality="Велико Търново", region="Велико Търново")
     schedule = SimpleNamespace(
         retailer_code="kaufland", status="VERIFIED", checked_at=now,
         source_url="https://official.example/branch",
@@ -83,7 +83,7 @@ def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypat
     branch_id, locality_id = uuid4(), uuid4()
     branch = SimpleNamespace(id=branch_id, branch_name=None, address="бул. Христо Смирненски 201")
     retailer = SimpleNamespace(code="benita", name="BENITA", category_code="fuel")
-    locality = SimpleNamespace(name_bg="Варна", name="Varna")
+    locality = SimpleNamespace(id=locality_id, name_bg="Варна", name="Varna", name_latin=None, municipality="Варна", region="Варна")
     schedule = SimpleNamespace(
         retailer_code="benita", status="VERIFIED",
         checked_at=fixed_now - timedelta(days=30),
