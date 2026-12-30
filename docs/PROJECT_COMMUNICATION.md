@@ -382,3 +382,8 @@ index, and updated the Fresh guide's links to historical handoffs. The root
 `CHANGELOG.md` remains the active separate changelog. Current Fresh, activity,
 communication and still-relevant technical reference documents remain outside the
 archive. No application or production changes were made.
+
+
+## 2026-12-30 — Owner decision: defer live feedback email test
+
+The owner instructed: “mark the test for later stage and continue with the report on build 27.” The single synthetic live Brevo inbox test is therefore deferred to a later stage. It has not been sent and is not to be represented as completed. Keep production `FEEDBACK_DELIVERY_ENABLED=false`. Continue Build 27 implementation review and CI remediation independently; do not make the live email test a blocker for this current review stage.
