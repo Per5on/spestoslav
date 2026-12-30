@@ -4,7 +4,7 @@ Checked 2026-12-30 against the live GitHub branch list and open pull requests.
 
 These are ref copies, not folder moves: each `Archive/<original>` branch points to the exact same commit as the original branch at verification time. All 24 pairs matched SHA and none of the original names was an open PR head or base.
 
-**Important:** the original branch refs have not been deleted. Delete them only after reviewing this manifest and rechecking the live SHA pairs. The connected GitHub controls used for this reconciliation can create and inspect refs but do not expose branch deletion.
+**Final status — 30 December 2026:** the owner rechecked all 24 original/archive SHA pairs locally and deleted all 24 original remote refs. A subsequent live GitHub branch-list check found all 24 Archive refs present and zero original names remaining. No retained active branch was included in the deletion list.
 
 | Original branch | Archive branch | Verified commit SHA | Open PR ref |
 |---|---|---|---|
@@ -33,4 +33,4 @@ These are ref copies, not folder moves: each `Archive/<original>` branch points 
 | `ops/neon-preview-data-transfer` | `Archive/ops/neon-preview-data-transfer` | `e76e336f0c10bc023c30e46c4231823c99a298cf` | No |
 | `register-android-apk-workflow` | `Archive/register-android-apk-workflow` | `21ff0e1bd2844d9ed26e7b5fe2851364ec414d70` | No |
 
-After re-verification, delete only the 24 original refs listed above. Do not delete `main`, `spestoslav-fresh`, `p3-a-remediation`, protected previews, or any branch referenced by an open PR.
+The original refs listed above have been deleted. Keep all 24 Archive refs. Do not delete `main`, `spestoslav-fresh`, `p3-a-remediation`, protected previews, or any branch referenced by an open PR.
