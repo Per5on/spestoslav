@@ -905,3 +905,13 @@ Keep the source, observation date, applicable location, product model or pack, c
 - No application code, database, service, workflow schedule, production data or APK was changed or built.
 - Next: continue Build 27 planning from `docs/FRESH.md`; await the owner's SNG inclusion decision before adding SNG locations. Maintain exact-commit regression and approval gates.
 
+
+
+## 30 December 2026 — historical documentation archived
+
+- Moved 32 superseded top-level documents into `docs/archive/`, preserving their contents and Git history. The archive now also contains the earlier preview records already stored under `docs/archive/previews/`.
+- Archived obsolete preview plans/handoffs, dated audits and reviews, historical status snapshots, old topology/feed setup notes and the earlier development changelog. The root `CHANGELOG.md` remains in place as the active release changelog.
+- Added `docs/archive/README.md` to explain that archived records are for history/audit and are not current instructions.
+- Updated `docs/FRESH.md` to point to archived historical handoffs. Verified that the old top-level paths are gone, the archive files exist, and the root changelog remains.
+- No source code, database, service, workflow or APK was changed. Branch checkpoint after the archive move and guide-link update: `0131314c0d0b07b9947f0c6a1ab3c059179b72d8`.
+
