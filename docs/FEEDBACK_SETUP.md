@@ -40,3 +40,15 @@ The public availability endpoint returned HTTP 200 with `{"available":false}` at
 ## 30 December 2026 — Owner deferral of live inbox test
 
 The owner has explicitly moved the single synthetic live Brevo inbox test to a later stage. Status: **DEFERRED — NOT SENT, NOT VERIFIED**. Keep production `FEEDBACK_DELIVERY_ENABLED=false`. The configured recipient remains `ivyovchev@gmail.com`. Do not enable delivery or send a test until the later-stage task is resumed and the controlled test can be submitted and actual inbox receipt checked. Provider configuration and UI/API test coverage do not constitute live delivery verification. This deferred email test is separate from the current Build 27 code/CI review.
+
+
+## Build 27 regression corrections — 2026-12-30
+
+- Updated the three backend fixed-recipient assertions and the `preview007` synthetic browser assertion to the owner-confirmed recipient `ivyovchev@gmail.com`. This is a mock/synthetic test only; no live email was sent.
+- Corrected `backend/tests/scenario_api.py`: synthetic grocery products (milk, oil, bread and rice) now receive explicit `LOCAL_SIMULATION` `GroceryIdentity` rows with their test group and source metadata, so they participate in the same catalogue identity join as other grocery products. This does not alter production catalogue data.
+- Exact code revision tested: `49b3cea4f0bd9437b244ffaf7e69d52e8f77ef6c` on `build27/implementation`.
+- Backend CI run `52758178263`: SQLAlchemy 2.0 — 235 passed, 1 skipped, 1 warning; SQLAlchemy 2.1 — 235 passed, 1 skipped, 1 warning. Compile, Ruff and inventory validation passed in both matrix jobs.
+- Mobile CI run `52758178330`: strict TypeScript, npm tests, Expo dependency validation and Android JavaScript bundle passed. Full browser regression was still running when this note was written; its outcome is not yet verified.
+- Fuel API source trace: `GET /api/v1/fuel-snapshot?locality_id=...` composes the locality's fuel products, branches, current prices and national offers in one response. The browser test requires the live fixture response to contain the expected product/price. Runtime response diagnosis remains pending until the browser run completes; no fuel application logic or timeout was changed.
+- The synthetic live Brevo inbox receipt test remains deferred by owner instruction. `FEEDBACK_DELIVERY_ENABLED=false`; no real message was sent.
+- No production database writes, production deployment, PR merge, APK build or price publication occurred.
