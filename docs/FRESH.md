@@ -236,7 +236,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 ---
 
-## 7. Current handoff — Build 27 planning
+## 7. Current handoff — Build 27 implementation and release gates
 
 **Current baseline:** Fresh branch head `fcfe24b677f3040fd18e30f916c8cc9e01c44d52` (documentation-only commits after the `2288018` implementation baseline).  
 **Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
@@ -246,10 +246,11 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 - PR [#53](https://github.com/Per5on/spestoslav/pull/53) is open from `build27/implementation` to `spestoslav-fresh`; it is not merged.
 - Implemented in the PR branch: removed the redundant Храни/Техника locality vendor panel; added CNG/EV fuel selector modes backed by existing locality-scoped station records; exposed feedback in the three-dot menu; changed the basket icon to the secondary accent; added a 30-day local cache and category labels to Работно време.
-- Added 27 source-backed BENITA branch rows to `data/store_branches_seed.csv` and registered the official locator. These are seed-file changes only; no Neon data has been written. The official directory marks BENITA 17 under repair; ambiguous BENITA 22, 25 and 37 are held out pending canonical locality resolution.
-- The BENITA 27-row branch seed is not yet imported into Neon. BENITA 14 also advertises CNG on the official directory; it is not yet represented in `alternative_fuel_stations`, so it will not appear in the CNG-only list until that separate record is approved and imported.
-- SNG remains excluded pending a clear owner decision.
-- Current dev DB coverage for Велико Търново: 10 fuel branches / 0 schedules; 17 grocery branches / 3 schedules (2 verified); 5 technology branches / 4 verified schedules. The screen lists branches without inventing unpublished hours. Monthly source review remains manual; cached display is refreshed at most monthly unless the user forces retry.
+- Added 30 BENITA official-directory branches (all currently listed entries except BENITA 17, which is marked under repair) and imported them into the development Neon branch. BENITA 22, 25 and 37 are retained even without definitive canonical locality links; their source settlement/municipality/region text remains available for Level A fallback matching. Nine BENITA rows currently have `locality_id = NULL`; no coordinates were inferred.
+- Added BENITA 14 as a CNG alternative-fuel station using its official branch page. The 30 BENITA branch rows and this station record are in development Neon only; production has not been changed.
+- Added three SNG listings (Варна, Добрич, Шумен) sourced from the IQ Card station directory. They are marked `THIRD_PARTY_DIRECTORY`, not official SNG confirmations; the source link is exposed through the retailer directory metadata.
+- Updated `/api/v1/stores`, `/api/v1/merchant-directory` and `/api/v1/working-hours` to retain text-located branches through settlement/municipality fallback matching when `locality_id` is absent. API response locality IDs are nullable and the retailer source link is exposed.
+- Работно време is being changed to chain-wide schedules, not branch-specific schedules. Existing branch-level records are not sufficient proof to propagate hours across a chain; use the official chain-wide schedule source/schema before applying a common schedule. Do not copy location-specific hours across the network without an official chain-wide source.
 - Feedback UI/API is reachable through the menu, but live email delivery still depends on backend provider/sender configuration and a controlled receipt test.
 - Exact-head CI passed at code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde`: backend SQLAlchemy 2.0 and 2.1 each report 233 passed, 1 skipped, 1 warning; mobile typecheck, npm tests, Expo dependency/JS bundle checks, and the complete browser suite passed. Browser evidence confirms direct feedback access, monthly hours caching, and the seven-option toolbar at standard/narrow widths in six languages.
 - Repository branch archival: 24 `Archive/<old-name>` refs were created and SHA-verified. The exact pairs and SHAs are recorded in [docs/archive/BRANCH_ARCHIVE_MANIFEST.md](archive/BRANCH_ARCHIVE_MANIFEST.md). Original 24 refs remain because the available GitHub connector cannot delete branch refs; remove those originals only after re-verifying matching archive SHAs and no open-PR references.
@@ -258,8 +259,8 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 1. **Храни / Техника:** remove the “Магазини” heading and vendor list beneath the product search bar. Keep vendor discovery in “Търговски обекти”; do not remove or regress that directory.
 2. **Горива:** expose EV and Метан as selectable alternatives. Use the existing locality-scoped alternative-fuel station data; do not fabricate fuel prices or turn charging/CNG stations into priced fuel products.
-3. **Fuel network data:** add verified Benita station data. Use official directory information, exclude locations explicitly marked under repair/closed, and check existing retailer/branch records before proposing inserts. SNG data remains unresolved pending the owner's decision about including locations that are still listed as SNG only by third-party sources. Do not assume the former network is currently active.
-4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
+3. **Fuel network data:** include all currently listed BENITA branches except BENITA 17 (officially marked under repair); preserve published location text even when canonical locality resolution is missing. Include SNG locations from the IQ Card directory with a visible source link and third-party provenance; do not describe them as official SNG confirmations.
+4. **Работно време:** keep the option in the existing three-dot menu. Schedules are chain-wide, not branch-specific. Follow the official chain webpage's schedule schema and apply the common schedule to every branch of that chain. Review monthly; do not invent hours or propagate a location-specific schedule as a chain-wide one without official support.
 5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
 6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
 
@@ -269,17 +270,18 @@ Do not describe an internal preview APK as a production release or Play Store re
 - Do not delete “empty” records merely because they appear empty. First establish whether they affect performance or correctness; preserve/backup data before any approved removal.
 - Current search code was identified as loading 344 localities and 194 alternative-fuel stations and comparing them in Python per search request. Any optimization must be measured and regression-tested; do not change locality matching behavior without a demonstrated need.
 - Benita has an official station directory. Treat station status carefully and exclude entries explicitly identified as under repair.
-- SNG's current official web presence does not provide a current retail-station directory; some third-party listings may be stale. The owner was asked whether to include currently listed SNG-labelled sites rather than assuming the entire former network is active. **Await the owner's answer before adding SNG stations.**
-- The working-hours data previously inspected was not a complete national chain schedule. Do not present locality-limited or unpublished hours as a verified nationwide list.
+- SNG's current official web presence does not provide a current retail-station directory. Three current directory entries (Варна, Добрич, Шумен) have been included from the IQ Card list with third-party provenance and a source link. Treat them as directory-listed, not operator-confirmed.
+- Existing Работно време rows were originally captured from individual branch pages. They must be reconciled against official chain-wide schedule pages before being propagated to all branches.
 - Feedback UI/API components already exist in the codebase; the remaining work includes making the flow reachable and checking the configured delivery path. Do not claim email delivery unless a controlled live test succeeds.
 
 ### Build 27 acceptance checklist
 
 - [ ] Product vendor panel removed only from Храни and Техника; Търговски обекти remains functional.
 - [ ] EV and Метан options work in Горива and return the correct selected-locality stations.
-- [ ] Benita entries have verified names, addresses, status and source provenance; no duplicate or unapproved DB writes.
-- [ ] SNG scope decided by owner; no unverified historical locations activated.
-- [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
+- [ ] BENITA has 30 currently listed branches in development Neon; BENITA 17 remains excluded, and 22/25/37 are retained with source text even if canonical locality links are missing.
+- [ ] SNG listings remain visibly third-party sourced and link to the IQ Card directory.
+- [ ] Level A locality and region matching returns branches whose canonical locality_id is missing.
+- [ ] Работно време is chain-wide, follows official chain schedule schemas, and displays a clear monthly review date.
 - [ ] Basket icon uses the secondary theme color in both themes.
 - [ ] Feedback entry and form submission work; email delivery status is accurately reported.
 - [ ] Backend/mobile tests, browser regression, data validators and exact-commit CI pass.
@@ -287,7 +289,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
-**Current owner dependency:** answer the outstanding SNG inclusion question before SNG data is added. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
+**Current release dependency:** finalize the chain-wide Работно време source/schema and complete end-to-end feedback email configuration/testing. Development Neon has been updated; production DB, deployment, merge and APK remain untouched.
 
 ---
 
