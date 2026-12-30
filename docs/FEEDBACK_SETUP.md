@@ -35,3 +35,8 @@ The public availability endpoint returned HTTP 200 with `{"available":false}` at
 - Owner confirmed that `ivyovchev@gmail.com` is the verified Brevo address and the intended fixed feedback recipient.
 - Updated `FEEDBACK_RECIPIENT` on production Render service `spestoslav-api` to `ivyovchev@gmail.com`; Render triggered deployment `dep-dcqfjnnb9u1s73ckf1q0` from the service's configured `main` branch. At the time of this note it was still building.
 - Updated the Build 27 implementation default recipient to the same address. Delivery remains disabled (`FEEDBACK_DELIVERY_ENABLED=false`); no email was sent by this configuration change. After deployment is live, run one explicitly approved synthetic submission and verify receipt in the target inbox. Provider acceptance alone is not delivery proof.
+
+
+## 30 December 2026 — Owner deferral of live inbox test
+
+The owner has explicitly moved the single synthetic live Brevo inbox test to a later stage. Status: **DEFERRED — NOT SENT, NOT VERIFIED**. Keep production `FEEDBACK_DELIVERY_ENABLED=false`. The configured recipient remains `ivyovchev@gmail.com`. Do not enable delivery or send a test until the later-stage task is resumed and the controlled test can be submitted and actual inbox receipt checked. Provider configuration and UI/API test coverage do not constitute live delivery verification. This deferred email test is separate from the current Build 27 code/CI review.
