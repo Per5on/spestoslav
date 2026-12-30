@@ -971,3 +971,13 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Owner confirmed `ivyovchev@gmail.com` is the verified Brevo sender address and the intended fixed recipient for feedback.
 - Updated the production Render service's `FEEDBACK_RECIPIENT` to `ivyovchev@gmail.com`; Render started deployment `dep-dcqfjnnb9u1s73ckf1q0` from configured branch `main`.
 - Updated the Build 27 backend default recipient and feedback setup documentation to match. Delivery remains disabled; this configuration change did not send an email. Await deployment completion before the approved synthetic live test and actual inbox receipt check.
+
+
+## 30 December 2026 — Build 27 exact-head CI review and feedback test deferred
+
+- Reviewed PR #53 at exact head `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`; PR remains open and unmerged.
+- Backend workflow [52750743903](https://github.com/Per5on/spestoslav/actions/runs/52750743903) failed under SQLAlchemy 2.1: 232 passed, 3 failed, 1 skipped, 1 warning. All three failures are stale assertions in `tests/test_feedback.py` expecting the old fixed recipient `ivo77@duck.com`; the implementation uses the owner-confirmed `ivyovchev@gmail.com`. SQLAlchemy 2.0 completed compileall, Ruff and inventory validation, but pytest was cancelled by matrix fail-fast after the 2.1 failure. Do not report the backend matrix as passed.
+- Mobile workflow [52750743899](https://github.com/Per5on/spestoslav/actions/runs/52750743899): strict TypeScript typecheck, npm tests, Expo dependency validation and Android JS bundle export passed. Browser verification failed in three suites: `preview007` asserts the former feedback recipient; fuel test timed out waiting for `1.45 €/L`; workflows test timed out after 120 seconds waiting for `Добави SIM Мляко 1 L`. The remaining browser suites passed, including direct feedback menu access, working-hours cache, settings/navigation and location failure recovery.
+- Remediation: update stale recipient assertions; investigate the fuel test fixture/data/API result and grocery workflow fixture/product button. Do not just increase timeouts. Rerun complete backend 2.0/2.1 and mobile/browser CI against the exact new PR head.
+- Owner instruction: defer the one synthetic live Brevo inbox test to a later stage. Marked deferred, not completed. Delivery remains disabled on production; no test email was sent. The email test is no longer a blocker for the current Build 27 code/CI review stage.
+- No PR merge, APK build, production deployment or production database write occurred.
