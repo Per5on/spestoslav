@@ -76,7 +76,7 @@ The project evolved through multiple UI prototypes and Android previews into a f
 - The current Fresh branch includes the cleanup merged in PR #52. The latest known branch checkpoint is commit `2288018862d2921462f5133d90a55974c0a1af2c`.
 - Build 26 is the current app build checkpoint: app version `0.6.0`, Android versionCode/build number `26`, ARM64-only. The next planned build is Build 27: retain app version `0.6.0` and increment the build/versionCode to `27`.
 
-For exact historical implementation details, test runs, release evidence and owner decisions, use [CHANGELOG.md](../CHANGELOG.md), [ACTIVITY_LOG.md](ACTIVITY_LOG.md), [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) and the archived preview/handoff documents. This section is a navigation-level history, not a replacement for those records.
+For exact historical implementation details, test runs, release evidence and owner decisions, use [CHANGELOG.md](../CHANGELOG.md), [ACTIVITY_LOG.md](ACTIVITY_LOG.md), [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md), [archived PROJECT_STATUS.md](archive/PROJECT_STATUS.md) and the archived preview/handoff documents. This section is a navigation-level history, not a replacement for those records.
 
 ---
 
@@ -287,8 +287,8 @@ Do not describe an internal preview APK as a production release or Play Store re
 | [ACTIVITY_LOG.md](ACTIVITY_LOG.md) | Chronological technical work, commits, CI, deployment, data and build evidence. |
 | [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md) | Owner requests, decisions, corrections and approvals. |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Historical project checkpoints; older “current” instructions may be superseded. |
-| [ALPHA_006_REMEDIATION_STATUS.md](ALPHA_006_REMEDIATION_STATUS.md) | Historical Alpha.6 remediation evidence and backlog; not the Fresh branch's current handoff. |
-| [CODEX_HANDOFF.md](CODEX_HANDOFF.md) | Historical and detailed continuation notes; follow this Fresh guide for current branch/build instructions. |
+| [archived ALPHA_006_REMEDIATION_STATUS.md](archive/ALPHA_006_REMEDIATION_STATUS.md) | Historical Alpha.6 remediation evidence and backlog; not the Fresh branch's current handoff. |
+| [archived CODEX_HANDOFF.md](archive/CODEX_HANDOFF.md) | Historical and detailed continuation notes; follow this Fresh guide for current branch/build instructions. |
 | [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) | Approved Alpha.6 visual direction unless a later owner decision supersedes it. |
 | [FEEDBACK_SETUP.md](FEEDBACK_SETUP.md) | Feedback provider configuration and delivery verification. |
 
