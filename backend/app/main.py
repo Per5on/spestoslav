@@ -173,8 +173,19 @@ def _station_matches_by_locality(db: Session) -> dict[UUID, dict[UUID, str]]:
         if cached is not None and cached[0] > now:
             return cached[1]
 
-        localities = db.scalars(select(Locality)).all()
         stations = db.scalars(select(AlternativeFuelStation)).all()
+        if not stations:
+            # The common case (including the isolated browser fixture) has no
+            # alternative-fuel directory rows. Avoid loading every locality
+            # just to build an empty station-match index.
+            matches: dict[UUID, dict[UUID, str]] = {}
+            _station_match_cache[cache_key] = (
+                monotonic() + _STATION_MATCH_CACHE_TTL,
+                matches,
+            )
+            return matches
+
+        localities = db.scalars(select(Locality)).all()
         matches: dict[UUID, dict[UUID, str]] = {}
         for locality in localities:
             locality_matches = {}
