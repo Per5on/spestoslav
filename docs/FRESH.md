@@ -251,7 +251,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - Added three SNG listings (Варна, Добрич, Шумен) sourced from the IQ Card station directory. They are marked `THIRD_PARTY_DIRECTORY`, not official SNG confirmations; the source link is exposed through the retailer directory metadata.
 - Updated `/api/v1/stores`, `/api/v1/merchant-directory` and `/api/v1/working-hours` to retain text-located branches through settlement/municipality fallback matching when `locality_id` is absent. API response locality IDs are nullable and the retailer source link is exposed.
 - Работно време now uses retailer-level (chain-wide) schedules, not branch-level schedule rows. Migration 0017 creates retailer schedule, weekly-hours and exception tables, and copies the latest verified schedule per chain from the prior branch-level source record. The API applies that chain schedule to every matching branch. Six chains have a published seven-day weekly schedule; Lidl remains NOT_PUBLISHED for standard weekly hours, with only sourced holiday exceptions. Monthly stale marking remains active.
-- Feedback UI/API is reachable through the menu, but live email delivery still depends on backend provider/sender configuration and a controlled receipt test.
+- Feedback UI/API is reachable through the menu, but live email delivery still depends on the configured Brevo sender/recipient and a controlled receipt test.
 - Earlier implementation CI passed at code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde`: backend SQLAlchemy 2.0 and 2.1 each reported 233 passed, 1 skipped, 1 warning; mobile typecheck, npm tests, Expo dependency/JS bundle checks, and the complete browser suite passed. The newer locality-fallback and data/documentation changes are under CI on the current PR head; do not treat the earlier run as final verification.
 - Repository branch archival: all 24 original refs were deleted by the owner after a local SHA comparison confirmed every original/archive pair matched. GitHub now retains all 24 `Archive/<old-name>` refs and none of the 24 original names. The exact pairs and SHAs are recorded in [docs/archive/BRANCH_ARCHIVE_MANIFEST.md](archive/BRANCH_ARCHIVE_MANIFEST.md).
 
@@ -289,7 +289,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
-**Current release dependency:** complete end-to-end feedback email configuration/testing and pass CI on the latest exact PR head. Development Neon has been updated; production DB, deployment, merge and APK remain untouched.
+**Current release dependency:** complete the controlled live feedback inbox test and pass CI on the latest exact PR head. Development Neon has been updated; production DB, deployment, merge and APK remain untouched.
 
 ---
 
@@ -307,3 +307,6 @@ Do not describe an internal preview APK as a production release or Play Store re
 | [FEEDBACK_SETUP.md](FEEDBACK_SETUP.md) | Feedback provider configuration and delivery verification. |
 
 When documents disagree, apply this order: the owner's latest explicit instruction → this Fresh guide's current handoff → current branch code and exact-commit test evidence → historical documents. Record any resulting correction in the communication and activity logs.
+
+
+**Feedback recipient update (30 December 2026):** The owner confirmed `ivyovchev@gmail.com` as the verified Brevo sender and fixed feedback recipient. Production Render `FEEDBACK_RECIPIENT` was updated; deployment `dep-dcqfjnnb9u1s73ckf1q0` is in progress. The Build 27 code default and setup/activity documentation now use the same recipient. Delivery remains disabled pending the controlled test; no message has been sent.
