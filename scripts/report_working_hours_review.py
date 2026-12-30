@@ -30,7 +30,7 @@ def main() -> int:
     records = payload["records"]
     weekly = sum(bool(record.get("weekly")) for record in records)
     exceptions = sum(len(record.get("exceptions", [])) for record in records)
-    stale = age_days > 45
+    stale = age_days >= 30
     status = "REVIEW REQUIRED" if stale else "WITHIN REVIEW WINDOW"
     lines = [
         "## Retailer working-hours source review",

@@ -94,7 +94,7 @@ def test_smtp_fixed_recipient_reply_to_tls_and_no_secret_in_response(monkeypatch
     monkeypatch.setattr(smtplib, "SMTP", SMTP)
     result = client.post("/api/v1/feedback", json=BODY)
     assert result.status_code == 202 and result.json() == {"status": "accepted"}
-    assert received["letter"]["To"] == "ivo77@duck.com"
+    assert received["letter"]["To"] == "ivyovchev@gmail.com"
     assert received["letter"]["Reply-To"] == BODY["email"]
     assert received["letter"]["From"] == "app@example.invalid"
     assert received["tls"] and received["login"]
@@ -147,7 +147,7 @@ def test_brevo_https_fixed_recipient_and_no_secret_in_response(monkeypatch):
     response = client.post("/api/v1/feedback", json=BODY)
     assert response.status_code == 202 and response.json() == {"status": "accepted"}
     assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
-    assert captured["json"]["to"] == [{"email": "ivo77@duck.com"}]
+    assert captured["json"]["to"] == [{"email": "ivyovchev@gmail.com"}]
     assert captured["json"]["replyTo"] == {"email": BODY["email"]}
     assert captured["json"]["sender"]["email"] == "verified@example.invalid"
     assert captured["headers"]["api-key"] == "synthetic-test-only-key"
@@ -169,7 +169,7 @@ def test_brevo_routes_replies_to_each_user_and_keeps_the_recipient(monkeypatch):
         assert client.post("/api/v1/feedback", json={**BODY, "email": reply_to}).status_code == 202
     assert [m["replyTo"]["email"] for m in messages] == ["first@example.invalid", "second@example.invalid"]
     assert all(m["sender"]["email"] == "verified@example.invalid" for m in messages)
-    assert all(m["to"] == [{"email": "ivo77@duck.com"}] for m in messages)
+    assert all(m["to"] == [{"email": "ivyovchev@gmail.com"}] for m in messages)
 
 
 @pytest.mark.parametrize(

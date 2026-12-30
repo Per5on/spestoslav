@@ -100,10 +100,11 @@ def test_alembic_histories_are_separately_selectable():
 
     heads = {revision.revision: revision for revision in script.get_revisions("heads")}
     assert set(heads) == {
-        "0016_alternative_fuel_stations",
+        "0017_retailer_working_hours",
         "1001_legacy_price_provenance",
     }
     assert script.get_revision("0016_alternative_fuel_stations").down_revision == "0015_fresh_schema_contract"
+    assert script.get_revision("0017_retailer_working_hours").down_revision == "0016_alternative_fuel_stations"
     assert script.get_revision("1001_legacy_price_provenance").down_revision == "1000_legacy_flyway_v6_baseline"
     assert set(script.get_revision("0001_initial").branch_labels) == {"fresh"}
     assert set(script.get_revision("1000_legacy_flyway_v6_baseline").branch_labels) == {"legacy"}

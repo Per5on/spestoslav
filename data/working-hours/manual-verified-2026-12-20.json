@@ -5,8 +5,6 @@
   "records": [
     {
       "retailer_name": "Kaufland",
-      "locality_name": "Велико Търново",
-      "address": "ул. Краков 2Б",
       "source_url": "https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -45,12 +43,12 @@
           "opens_at": "08:00",
           "closes_at": "21:30"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "kaufland"
     },
     {
       "retailer_name": "Зора",
-      "locality_name": "Велико Търново",
-      "address": "ул. Магистрална 40",
       "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -118,12 +116,12 @@
           "is_closed": true,
           "source_url": "https://zora.bg/page/magazini-zora?grad=veliko-tarnovo"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "zora"
     },
     {
       "retailer_name": "Ardes",
-      "locality_name": "Велико Търново",
-      "address": "ул. Мармарлийска 35, Green Park, ет. 2",
       "source_url": "https://ardes.bg/magazini/veliko-tarnovo",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -161,12 +159,12 @@
           "weekday": 6,
           "is_closed": true
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "ardes"
     },
     {
       "retailer_name": "Technopolis",
-      "locality_name": "Велико Търново",
-      "address": "ул. Магистрална 4",
       "source_url": "https://www.technopolis.bg/stores",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -205,12 +203,12 @@
           "opens_at": "10:00",
           "closes_at": "19:00"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "technopolis"
     },
     {
       "retailer_name": "Lidl",
-      "locality_name": "Велико Търново",
-      "address": "ул. Серес 3",
       "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/",
       "parser_id": "manual-official-holiday-2026-12",
       "status": "NOT_PUBLISHED",
@@ -242,12 +240,12 @@
           "is_closed": true,
           "source_url": "https://www.lidl.bg/s/bg-BG/magazini/veliko-tarnovo/ul-seres-3/"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "lidl"
     },
     {
       "retailer_name": "METRO",
-      "locality_name": "Велико Търново",
-      "address": "бул. България 78",
       "source_url": "https://www.metro.bg/magazini/veliko-tarnovo",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -322,12 +320,12 @@
           "is_closed": true,
           "source_url": "https://www.metro.bg/magazini/veliko-tarnovo"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "metro"
     },
     {
       "retailer_name": "Technomarket",
-      "locality_name": "Велико Търново",
-      "address": "ул. Магистрална 17",
       "source_url": "https://www.technomarket.bg/magazini/veliko-tyrnovo",
       "parser_id": "manual-official-2026-12",
       "weekly": [
@@ -366,7 +364,9 @@
           "opens_at": "10:00",
           "closes_at": "19:30"
         }
-      ]
+      ],
+      "scope": "CHAIN_WIDE",
+      "retailer_code": "technomarket"
     }
   ]
 }

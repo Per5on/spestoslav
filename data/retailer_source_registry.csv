@@ -30,3 +30,5 @@ plesio,Plesio,technology,https://plesio.bg/,,NEEDS_LOCATOR_URL
 vali,Вали,technology,https://www.vali.bg/,https://www.vali.bg/kontakti,LOCATOR_CONFIRMED
 techmart,Techmart,technology,https://techmart.bg/,https://techmart.bg/store/store/list,LOCATOR_CONFIRMED_REQUIRES_BRANCH_IMPORT
 bulmag,BulMag,groceries,https://bulmag.org/,https://bulmag.org/magazini,LOCATOR_CONFIRMED
+benita,BENITA,fuel,https://benita.bg/,https://benita.bg/бензиностанции,LOCATOR_CONFIRMED
+sng,SNG,fuel,,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,THIRD_PARTY_DIRECTORY_ONLY

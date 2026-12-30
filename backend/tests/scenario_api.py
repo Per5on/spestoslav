@@ -55,8 +55,8 @@ with fixtures.TestingSessionLocal.begin() as db:
         .where(Product.category_code == "FOOD")
         .values(
             category_code="groceries",
-            name="SIM Мляко 1 L",
-            normalized_name="sim мляко 1 l",
+            name="SIM Хляб 500 g",
+            normalized_name="sim хляб 500 g",
             barcode="4006381333931",
         )
     )
@@ -78,17 +78,12 @@ with fixtures.TestingSessionLocal.begin() as db:
         barcode="96385074",
     )
     db.add(oil)
-    bread = Product(
-        category_code="groceries",
-        name="SIM Хляб 500 g",
-        normalized_name="sim хляб 500 g",
-    )
     rice = Product(
         category_code="groceries",
         name="SIM Ориз 1 kg",
         normalized_name="sim ориз 1 kg",
     )
-    db.add_all([bread, rice])
+    db.add(rice)
     db.flush()
     db.add(
         CurrentPrice(
@@ -100,6 +95,26 @@ with fixtures.TestingSessionLocal.begin() as db:
         )
     )
     product = db.scalar(select(Product).where(Product.barcode == "4006381333931"))
+    # Synthetic products must satisfy the same catalogue identity join as
+    # source-backed grocery products. Keep their provenance explicitly local-only.
+    simulation_products = [
+        # Empty source_category is intentional for local-only fixtures:
+        # it prevents the production grocery-family classifier from replacing
+        # the explicit synthetic product labels in browser workflow assertions.
+        (product, "bakery-breakfast", "SIM-BREAD-500G", ""),
+        (oil, "pantry", "SIM-OIL-1L", ""),
+        (rice, "pantry", "SIM-RICE-1KG", ""),
+    ]
+    for item, group_code, source_code, source_category in simulation_products:
+        db.add(GroceryIdentity(
+            product_id=item.id,
+            group_code=group_code,
+            source="LOCAL_SIMULATION",
+            source_product_code=source_code,
+            source_category=source_category,
+            source_url="https://example.invalid/local-simulation-fixture",
+            observed_at=datetime.now(timezone.utc),
+        ))
     for code, name, milk_price, oil_price in [
         ("SIM_B", "Симулация B", "1.10", "4"),
         ("SIM_C", "Симулация C", ".50", None),
