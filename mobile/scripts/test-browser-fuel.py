@@ -41,6 +41,9 @@ async def trial(browser, locality, delay, legacy=False):
         tab = page.get_by_role("tab", name="Горива", exact=True)
         await page.evaluate("window.fuelStart = performance.now()")
         await tab.click()
+        # The app intentionally opens with Автогаз selected. Select petrol before
+        # asserting the petrol fixture price so this measures the intended UI path.
+        await page.get_by_role("radio", name="Бензин 95", exact=True).click()
         await page.wait_for_function(
             """price => {
                 if (!window.fuelResult && document.body.innerText.includes(price)) {
