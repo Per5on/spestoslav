@@ -934,3 +934,16 @@ Keep the source, observation date, applicable location, product model or pack, c
 - The first browser run failed only because one toolbar test still expected five options; the assertion was corrected to seven and the rerun passed.
 - PR #53 remains open and unmerged. No APK, database import, production deployment or price publication was performed.
 - BENITA branch data remains in repository seed files only. BENITA 14 is officially listed as offering CNG, but its separate alternative-fuel station record has not been imported. SNG remains excluded pending owner decision.
+
+
+## 30 December 2026 — Owner data decisions and development Neon import
+
+- Owner approved importing all currently listed BENITA branches except BENITA 17, which the official directory marks under repair. Corrected the earlier holdout decision: BENITA 22, 25 and 37 are included even though canonical locality linkage is unavailable or ambiguous. Their source settlement, municipality, region and address text are retained; no coordinates were inferred.
+- Imported 30 BENITA branches into development Neon project `late-dew-11889450`, branch `br-rapid-frost-bgail1k8`, database `bgprices`. Post-write verification: 30 active BENITA rows, 21 with canonical locality links and 9 text-location-only rows.
+- Added BENITA 14 to `alternative_fuel_stations` as CNG using the official BENITA branch page. This allows the existing Метан filter to include the BENITA CNG listing once the API path is exercised.
+- Owner approved SNG inclusion with source links. Added SNG retailer metadata and three directory-listed locations (Варна, Добрич, Шумен) from the IQ Card station directory, page 11, marked `THIRD_PARTY_DIRECTORY`. These are not claimed as operator-confirmed. Development Neon now has 3 active SNG branch rows.
+- Updated the API to include branches with missing `locality_id` using settlement/city/municipality fallback matching in store search, merchant directory and working-hours lookup. Added nullable locality IDs and retailer source links to the store response. Added focused regression tests; CI must validate the exact updated PR head before acceptance.
+- Updated the store seed CSV, retailer source registry, store-data README and Fresh handoff to reflect the new source-backed data and the owner's decisions.
+- The owner clarified that Работно време schedules are chain-wide, not branch-specific. The existing database records were captured from individual branch pages; do not propagate them network-wide until the official chain-wide webpage/schema is identified and implemented. This remains an implementation gate.
+- Feedback recommendation remains Brevo transactional email over HTTPS. Keep provider disabled until the owner creates/verifies a sender, privately configures `FEEDBACK_BREVO_API_KEY` and `FEEDBACK_FROM` in Render, then a synthetic live inbox receipt is checked. Never request secrets in chat.
+- No production Neon changes, merge, production deployment, price publication or APK build was performed.
