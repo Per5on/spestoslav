@@ -55,8 +55,8 @@ with fixtures.TestingSessionLocal.begin() as db:
         .where(Product.category_code == "FOOD")
         .values(
             category_code="groceries",
-            name="SIM Мляко 1 L",
-            normalized_name="sim мляко 1 l",
+            name="SIM Хляб 500 g",
+            normalized_name="sim хляб 500 g",
             barcode="4006381333931",
         )
     )
@@ -78,17 +78,12 @@ with fixtures.TestingSessionLocal.begin() as db:
         barcode="96385074",
     )
     db.add(oil)
-    bread = Product(
-        category_code="groceries",
-        name="SIM Хляб 500 g",
-        normalized_name="sim хляб 500 g",
-    )
     rice = Product(
         category_code="groceries",
         name="SIM Ориз 1 kg",
         normalized_name="sim ориз 1 kg",
     )
-    db.add_all([bread, rice])
+    db.add(rice)
     db.flush()
     db.add(
         CurrentPrice(
@@ -106,9 +101,8 @@ with fixtures.TestingSessionLocal.begin() as db:
         # Empty source_category is intentional for local-only fixtures:
         # it prevents the production grocery-family classifier from replacing
         # the explicit synthetic product labels in browser workflow assertions.
-        (product, "dairy-eggs", "SIM-MILK-1L", ""),
+        (product, "bakery-breakfast", "SIM-BREAD-500G", ""),
         (oil, "pantry", "SIM-OIL-1L", ""),
-        (bread, "bakery-breakfast", "SIM-BREAD-500G", ""),
         (rice, "pantry", "SIM-RICE-1KG", ""),
     ]
     for item, group_code, source_code, source_category in simulation_products:
