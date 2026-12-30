@@ -318,7 +318,21 @@ def search_localities(
     )
     matches = [(name, value) for name, terms in names_and_terms for value in terms]
     contains = or_(*(name.contains(value, autoescape=True) for name, value in matches))
-    prefix = or_(*(name.startswith(value, autoescape=True) for name, value in matches))
+
+    # Prefix ranges use the existing lower(name) functional indexes. LIKE with
+    # a leading wildcard cannot use those indexes and forced a full scan of the
+    # national locality reference table on every ordinary two-character query.
+    # SQLite's BINARY text ordering follows Unicode code-point ordering, so the
+    # exclusive upper bound safely describes each case-folded prefix range.
+    prefix_ranges = []
+    exact_matches = []
+    for name, value in matches:
+        exact_matches.append(name == value)
+        if value and ord(value[-1]) < 0x10FFFF:
+            upper = value[:-1] + chr(ord(value[-1]) + 1)
+            prefix_ranges.append((name >= value) & (name < upper))
+    prefix = or_(*prefix_ranges)
+    exact = or_(*exact_matches)
     display_name = func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name))
 
     # A locality is selectable only when it has a live branch in a supported
@@ -336,14 +350,10 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
-    # Reuse the precomputed station matches. Search itself remains a DB query
-    # constrained by the text and the already-computed eligible locality IDs.
-    # Duplicate names retain their municipality and region context.
     station_matches = _station_matches_by_locality(db)
-    station_locality_ids = set(station_matches)
-    alternative_fuel = Locality.id.in_(station_locality_ids)
-
-    localities = db.scalars(
+    alternative_fuel = Locality.id.in_(set(station_matches))
+    eligible = or_(branch_vendor, alternative_fuel)
+    base = (
         select(Locality)
         .options(
             load_only(
@@ -356,17 +366,30 @@ def search_localities(
                 Locality.region,
             )
         )
-        .where(Locality.on_map.is_(True))
-        .where(or_(branch_vendor, alternative_fuel))
-        .where(contains)
-        .order_by(
-            prefix.desc(),
-            display_name,
-            Locality.name,
-            Locality.id,
-        )
-        .limit(20)
-    ).all()
+        .where(Locality.on_map.is_(True), eligible)
+    )
+    ordering = (display_name, Locality.name, Locality.id)
+
+    # A complete locality name should resolve directly. This avoids falling
+    # through to the expensive substring search for common full-name queries
+    # such as Sofia/Sofija while preserving prefix/substring behaviour for
+    # partial input.
+    localities = db.scalars(base.where(exact).order_by(*ordering).limit(20)).all()
+    if not localities:
+        # Fetch prefix matches first; the indexed range keeps the common
+        # type-ahead path bounded. Only run the substring fallback when fewer
+        # than 20 prefix results exist (small fixtures and rare prefixes).
+        localities = db.scalars(base.where(prefix).order_by(*ordering).limit(20)).all()
+        if len(localities) < 20:
+            prefix_ids = [row.id for row in localities]
+            remaining = 20 - len(localities)
+            fallback = db.scalars(
+                base.where(contains)
+                .where(Locality.id.not_in(prefix_ids) if prefix_ids else True)
+                .order_by(*ordering)
+                .limit(remaining)
+            ).all()
+            localities.extend(fallback)
 
     return [
         LocalityResponse(
