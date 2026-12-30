@@ -103,10 +103,13 @@ with fixtures.TestingSessionLocal.begin() as db:
     # Synthetic products must satisfy the same catalogue identity join as
     # source-backed grocery products. Keep their provenance explicitly local-only.
     simulation_products = [
-        (product, "dairy-eggs", "SIM-MILK-1L", "SIM Мляко 1 L"),
-        (oil, "pantry", "SIM-OIL-1L", "SIM Олио 1 L"),
-        (bread, "bakery-breakfast", "SIM-BREAD-500G", "SIM Хляб 500 g"),
-        (rice, "pantry", "SIM-RICE-1KG", "SIM Ориз 1 kg"),
+        # Empty source_category is intentional for local-only fixtures:
+        # it prevents the production grocery-family classifier from replacing
+        # the explicit synthetic product labels in browser workflow assertions.
+        (product, "dairy-eggs", "SIM-MILK-1L", ""),
+        (oil, "pantry", "SIM-OIL-1L", ""),
+        (bread, "bakery-breakfast", "SIM-BREAD-500G", ""),
+        (rice, "pantry", "SIM-RICE-1KG", ""),
     ]
     for item, group_code, source_code, source_category in simulation_products:
         db.add(GroceryIdentity(
