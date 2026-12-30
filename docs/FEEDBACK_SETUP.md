@@ -1,5 +1,7 @@
 # Private feedback delivery
 
+Build 27 exposes the existing feedback form directly as **Обратна връзка** in the three-dot menu; the About-screen entry remains available. The menu change does not enable provider delivery by itself. The API remains unavailable until the required server-side variables are configured and a controlled live receipt test passes.
+
 Selected route: Brevo transactional email over HTTPS443. Official API: https://developers.brevo.com/reference/sendtransacemail (POST https://api.brevo.com/v3/smtp/email,201with messageId). Free tier is listed at https://www.brevo.com/pricing/; provider limits/account activation still apply. No paid hosting change is needed. Yahoo SMTP465/587 cannot work on Render Free (https://render.com/docs/free.md); its optional adapter remains for a separately approved SMTP-capable environment.
 
 Owner must create the free Brevo account, verify the sender they own, and privately configure `FEEDBACK_BREVO_API_KEY` in the API service's Render Environment. Do not paste an API key, Yahoo app password or other credentials in chat, source, CI logs or APK configuration. `FEEDBACK_FROM` is the verified sender; the user-entered contact email is Reply-To, never From. Recipient is fixed server-side to ivo77@duck.com; request bodies cannot override it. Name/optional phone/email/message are sent only to the configured provider over verified HTTPS, as plain text, with no CAPTCHA or attachments. No feedback body/key is logged or saved in a public cache.
