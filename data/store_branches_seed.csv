@@ -1591,8 +1591,8 @@ benita,BENITA,fuel,BENITA 32,Каварна,Каварна,Добрич,бул. 
 benita,BENITA,fuel,BENITA 34,Завет,Завет,Разград,ул. Хан Крум 2,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
 benita,BENITA,fuel,BENITA 36,Вълчи дол,Вълчи дол,Варна,ул. Никола Вапцаров 41,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
 benita,BENITA,fuel,BENITA 22,Бяла,Бяла,Варна,ул. Трифон Милушев 6,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
-benita,BENITA,fuel,BENITA 25,Златни пясъци,Варна,Варна,к.к. Златни пясъци, до хотел Берлин,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
-benita,BENITA,fuel,BENITA 37,Стефан Караджa,Вълчи дол,Варна,главен път,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
+benita,BENITA,fuel,BENITA 25,Златни пясъци,Варна,Варна,"к.к. Златни пясъци, до хотел Берлин",,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
+benita,BENITA,fuel,BENITA 37,Стефан Караджа,Вълчи дол,Варна,главен път,,,OFFICIAL_STORE_LOCATOR,https://benita.bg/бензиностанции,2026-12-30
 sng,SNG,fuel,SNG Варна,Варна,Варна,Варна,бул. Република 21,,,THIRD_PARTY_DIRECTORY,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,2026-12-30
-sng,SNG,fuel,SNG Добрич,Добрич,Добрич,Добрич,ж.к. Добротица, околовръстен път,,,THIRD_PARTY_DIRECTORY,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,2026-12-30
+sng,SNG,fuel,SNG Добрич,Добрич,Добрич,Добрич,"ж.к. Добротица, околовръстен път",,,THIRD_PARTY_DIRECTORY,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,2026-12-30
 sng,SNG,fuel,SNG Шумен,Шумен,Шумен,Шумен,ул. Галиче 5,,,THIRD_PARTY_DIRECTORY,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,2026-12-30
