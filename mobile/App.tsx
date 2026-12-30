@@ -342,18 +342,6 @@ function Main({ initialNotice, onErase }: {
     () => typeof Intl.PluralRules === "function" ? new Intl.PluralRules(language) : undefined,
     [language],
   );
-  const availableVendors = useMemo(() => {
-    const vendors = new Map<string, { name: string; branches: number }>();
-    for (const store of catalog.stores) {
-      const key = store.retailer_code ?? store.retailer_name;
-      const current = vendors.get(key);
-      vendors.set(key, {
-        name: store.retailer_name,
-        branches: (current?.branches ?? 0) + 1,
-      });
-    }
-    return [...vendors.values()].sort((a, b) => a.name.localeCompare(b.name, language));
-  }, [catalog.stores, language]);
   const hasFuelPrices = fuelResults.some(row =>
     row.branchCount > 0 || row.stations.some(station => station.price !== undefined));
   const fuelReference = !alternativeFuelMode && !hasFuelPrices ? countryFuelReference(fuel as keyof typeof fuelIds) : undefined;
@@ -601,16 +589,6 @@ function Main({ initialNotice, onErase }: {
             />
           )}
         </CatalogToolbar>
-        {false && category !== "fuel" && locality && availableVendors.length > 0 && (
-          <View testID="locality-vendors" style={s.panel}>
-            <Text accessibilityRole="header" style={s.heading}>{t("stores")}</Text>
-            <Text style={s.meta}>
-              {availableVendors.map(vendor => vendor.branches > 1
-                ? `${vendor.name} · ${vendor.branches}`
-                : vendor.name).join("  •  ")}
-            </Text>
-          </View>
-        )}
         </>
       ) : (
         <View style={s.headingRow}>
@@ -715,6 +693,10 @@ function Main({ initialNotice, onErase }: {
               {alternativeFuelMode && catalog.alternativeFuelError && (
                 <Text style={s.notice}>{t("stationUnavailable")}</Text>
               )}
+              {alternativeFuelMode && locality && !catalog.alternativeFuelError &&
+                !catalog.storeLoading && selectedAlternativeStations.length === 0 && (
+                  <Text style={s.notice}>{t("noStores")}</Text>
+                )}
               {alternativeFuelMode && selectedAlternativeStations.length > 0 && (
                 <View testID="alternative-fuel-stations" style={s.panel}>
                   <Text accessibilityRole="header" style={s.heading}>{t("alternativeFuelStations")}</Text>
