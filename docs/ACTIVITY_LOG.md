@@ -957,3 +957,10 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Converted the manual hours batch to explicitly declare CHAIN_WIDE scope and retailer identity. Updated the importer to match retailers and write retailer-level weekly schedules and exceptions, not one branch at a time.
 - Added/updated regression tests for shared chain schedules, monthly stale marking, text-location fallback and the retailer-level migration contract. Latest CI still needs to pass on the final PR head.
 - No production database or production deployment was changed.
+
+
+## 30 December 2026 — Remote branch archive finalized
+
+- Owner verified all 24 original/archive ref pairs had identical SHAs, then deleted all 24 original remote branches in one push.
+- Follow-up live GitHub branch-list verification confirmed all 24 Archive refs remain and none of the 24 original names remain. The 21 retained branches, including main, spestoslav-fresh, p3-a-remediation and build27/implementation, remained present.
+- Updated the branch archive manifest and Fresh handoff to record the final state. No local branch deletion was requested.
