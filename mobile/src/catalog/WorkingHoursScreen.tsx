@@ -50,13 +50,13 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const load = useCallback((force = false) => {
+    setFailed(false);
     if (!localityId) {
       setBranches([]);
       setLoading(false);
       return;
     }
     const controller = new AbortController();
-    setFailed(false);
     void (async () => {
       let cached: HoursCache | undefined;
       try {
