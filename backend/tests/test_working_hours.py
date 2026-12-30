@@ -124,6 +124,10 @@ def test_working_hours_schema_is_additive_and_branch_scoped():
     assert RetailerHoursSchedule.__tablename__ == "retailer_hours_schedules"
     assert RetailerWeeklyHours.__tablename__ == "retailer_weekly_hours"
     assert RetailerHoursException.__tablename__ == "retailer_hours_exceptions"
+    retailer_migration = (root / "migrations/versions/0017_retailer_working_hours.py").read_text()
+    assert 'down_revision = "0016_alternative_fuel_stations"' in retailer_migration
+    assert "REFERENCES catalog_retailers(code) ON DELETE CASCADE" in retailer_migration
+    assert "retailer_weekly_hours" in retailer_migration
 
 
 def test_manual_official_hours_batch_has_complete_week_and_official_sources():
@@ -137,6 +141,8 @@ def test_manual_official_hours_batch_has_complete_week_and_official_sources():
     assert checked_at.tzinfo is not None
     assert effective_from == date(2026, 12, 20)
     assert len(payload["records"]) == 7
+    assert all(record["scope"] == "CHAIN_WIDE" for record in payload["records"])
+    assert all(record["retailer_code"] for record in payload["records"])
     assert all(len(record["weekly"]) == 7 for record in payload["records"][:4])
     assert all(len(record["weekly"]) == 7 for record in payload["records"][5:7])
     assert payload["records"][4]["status"] == "NOT_PUBLISHED"
