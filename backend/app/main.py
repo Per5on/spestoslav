@@ -27,6 +27,9 @@ from .models import (
     BranchHoursSchedule,
     BranchWeeklyHours,
     BranchHoursException,
+    RetailerHoursSchedule,
+    RetailerWeeklyHours,
+    RetailerHoursException,
 )
 from .marketplace import CurrentPrice, ProductBarcode, Promotion
 from .workflows import (
@@ -690,39 +693,39 @@ def working_hours(
     if not branches:
         return {"branches": []}
 
-    branch_ids = [branch.id for branch, _, _ in branches]
+    retailer_codes = list({retailer.code for _, retailer, _ in branches})
     schedules = {
-        row.branch_id: row
+        row.retailer_code: row
         for row in db.scalars(
-            select(BranchHoursSchedule).where(BranchHoursSchedule.branch_id.in_(branch_ids))
+            select(RetailerHoursSchedule).where(RetailerHoursSchedule.retailer_code.in_(retailer_codes))
         ).all()
     }
     weekly_rows = db.scalars(
-        select(BranchWeeklyHours)
-        .where(BranchWeeklyHours.branch_id.in_(branch_ids))
-        .order_by(BranchWeeklyHours.weekday)
+        select(RetailerWeeklyHours)
+        .where(RetailerWeeklyHours.retailer_code.in_(retailer_codes))
+        .order_by(RetailerWeeklyHours.weekday)
     ).all()
     local_today = datetime.now(ZoneInfo("Europe/Sofia")).date()
     exception_rows = db.scalars(
-        select(BranchHoursException)
+        select(RetailerHoursException)
         .where(
-            BranchHoursException.branch_id.in_(branch_ids),
-            BranchHoursException.exception_date >= local_today,
-            BranchHoursException.exception_date <= local_today + timedelta(days=60),
+            RetailerHoursException.retailer_code.in_(retailer_codes),
+            RetailerHoursException.exception_date >= local_today,
+            RetailerHoursException.exception_date <= local_today + timedelta(days=60),
         )
-        .order_by(BranchHoursException.exception_date)
+        .order_by(RetailerHoursException.exception_date)
     ).all()
-    weekly_by_branch: dict[UUID, list[dict]] = {}
+    weekly_by_retailer: dict[str, list[dict]] = {}
     for row in weekly_rows:
-        weekly_by_branch.setdefault(row.branch_id, []).append({
+        weekly_by_retailer.setdefault(row.retailer_code, []).append({
             "weekday": row.weekday,
             "is_closed": row.is_closed,
             "opens_at": row.opens_at.strftime("%H:%M") if row.opens_at else None,
             "closes_at": row.closes_at.strftime("%H:%M") if row.closes_at else None,
         })
-    exceptions_by_branch: dict[UUID, list[dict]] = {}
+    exceptions_by_retailer: dict[str, list[dict]] = {}
     for row in exception_rows:
-        exceptions_by_branch.setdefault(row.branch_id, []).append({
+        exceptions_by_retailer.setdefault(row.retailer_code, []).append({
             "date": row.exception_date.isoformat(),
             "label": row.label,
             "is_closed": row.is_closed,
@@ -734,7 +737,7 @@ def working_hours(
     now = datetime.now(timezone.utc)
     result = []
     for branch, retailer, locality in branches:
-        schedule = schedules.get(branch.id)
+        schedule = schedules.get(retailer.code)
         status = schedule.status if schedule else "NOT_PUBLISHED"
         if schedule and schedule.checked_at <= now - timedelta(days=30):
             status = "STALE"
@@ -752,8 +755,8 @@ def working_hours(
             "status": status,
             "checked_at": schedule.checked_at.isoformat() if schedule else None,
             "source_url": schedule.source_url if schedule else None,
-            "weekly": weekly_by_branch.get(branch.id, []),
-            "exceptions": exceptions_by_branch.get(branch.id, []),
+            "weekly": weekly_by_retailer.get(retailer.code, []),
+            "exceptions": exceptions_by_retailer.get(retailer.code, []),
         })
     return {"branches": result}
 
