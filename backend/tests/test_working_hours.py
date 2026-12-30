@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -65,6 +65,46 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     assert unpublished["weekly"] == []
     assert unpublished["source_url"] is None
 
+
+
+def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypatch):
+    import app.main as main
+
+    fixed_now = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now.astimezone(tz) if tz else fixed_now.replace(tzinfo=None)
+
+    monkeypatch.setattr(main, "datetime", FixedDateTime)
+    branch_id, locality_id = uuid4(), uuid4()
+    branch = SimpleNamespace(id=branch_id, branch_name=None, address="бул. Христо Смирненски 201")
+    retailer = SimpleNamespace(name="BENITA", category_code="fuel")
+    locality = SimpleNamespace(name_bg="Варна", name="Varna")
+    schedule = SimpleNamespace(
+        branch_id=branch_id, status="VERIFIED",
+        checked_at=fixed_now - timedelta(days=31),
+        source_url="https://benita.bg/бензиностанции",
+    )
+
+    class Rows:
+        def __init__(self, rows):
+            self.rows = rows
+        def all(self):
+            return self.rows
+
+    class Database:
+        def __init__(self):
+            self.calls = 0
+        def execute(self, statement):
+            return Rows([(branch, retailer, locality)])
+        def scalars(self, statement):
+            self.calls += 1
+            return Rows({1: [schedule], 2: [], 3: []}[self.calls])
+
+    result = main.working_hours(locality_id, Database())
+    assert result["branches"][0]["status"] == "STALE"
 
 def test_working_hours_schema_is_additive_and_branch_scoped():
     root = Path(__file__).parents[1]
