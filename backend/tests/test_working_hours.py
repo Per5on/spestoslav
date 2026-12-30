@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from app.main import working_hours
-from app.models import BranchHoursException, BranchHoursSchedule, BranchWeeklyHours
+from app.models import (BranchHoursException, BranchHoursSchedule, BranchWeeklyHours, RetailerHoursSchedule, RetailerWeeklyHours, RetailerHoursException)
 
 
 def test_working_hours_api_returns_verified_and_unpublished_branches():
@@ -12,19 +12,19 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     now = datetime.now(timezone.utc)
     first = SimpleNamespace(id=first_id, branch_name=None, address="ул. Краков 2Б")
     second = SimpleNamespace(id=second_id, branch_name=None, address="ул. Магистрална 4")
-    retailer_a = SimpleNamespace(name="Kaufland", category_code="groceries")
-    retailer_b = SimpleNamespace(name="Technopolis", category_code="technology")
+    retailer_a = SimpleNamespace(code="kaufland", name="Kaufland", category_code="groceries")
+    retailer_b = SimpleNamespace(code="technopolis", name="Technopolis", category_code="technology")
     locality = SimpleNamespace(name_bg="Велико Търново", name="Veliko Tarnovo")
     schedule = SimpleNamespace(
-        branch_id=first_id, status="VERIFIED", checked_at=now,
+        retailer_code="kaufland", status="VERIFIED", checked_at=now,
         source_url="https://official.example/branch",
     )
     weekly = SimpleNamespace(
-        branch_id=first_id, weekday=0, is_closed=False,
+        retailer_code="kaufland", weekday=0, is_closed=False,
         opens_at=time(7, 0), closes_at=time(21, 30),
     )
     exception = SimpleNamespace(
-        branch_id=first_id, exception_date=date(2026, 12, 24),
+        retailer_code="kaufland", exception_date=date(2026, 12, 24),
         label="Christmas Eve", is_closed=True, opens_at=None, closes_at=None,
         source_url="https://official.example/holiday",
     )
@@ -38,6 +38,8 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     class Database:
         def __init__(self):
             self.calls = 0
+        def get(self, model, key):
+            return locality
         def execute(self, statement):
             return Rows([
                 (first, retailer_a, locality),
@@ -80,10 +82,10 @@ def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypat
     monkeypatch.setattr(main, "datetime", FixedDateTime)
     branch_id, locality_id = uuid4(), uuid4()
     branch = SimpleNamespace(id=branch_id, branch_name=None, address="бул. Христо Смирненски 201")
-    retailer = SimpleNamespace(name="BENITA", category_code="fuel")
+    retailer = SimpleNamespace(code="benita", name="BENITA", category_code="fuel")
     locality = SimpleNamespace(name_bg="Варна", name="Varna")
     schedule = SimpleNamespace(
-        branch_id=branch_id, status="VERIFIED",
+        retailer_code="benita", status="VERIFIED",
         checked_at=fixed_now - timedelta(days=30),
         source_url="https://benita.bg/бензиностанции",
     )
@@ -97,6 +99,8 @@ def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypat
     class Database:
         def __init__(self):
             self.calls = 0
+        def get(self, model, key):
+            return locality
         def execute(self, statement):
             return Rows([(branch, retailer, locality)])
         def scalars(self, statement):
@@ -117,6 +121,9 @@ def test_working_hours_schema_is_additive_and_branch_scoped():
     assert BranchHoursSchedule.__tablename__ == "branch_hours_schedules"
     assert BranchWeeklyHours.__tablename__ == "branch_weekly_hours"
     assert BranchHoursException.__tablename__ == "branch_hours_exceptions"
+    assert RetailerHoursSchedule.__tablename__ == "retailer_hours_schedules"
+    assert RetailerWeeklyHours.__tablename__ == "retailer_weekly_hours"
+    assert RetailerHoursException.__tablename__ == "retailer_hours_exceptions"
 
 
 def test_manual_official_hours_batch_has_complete_week_and_official_sources():
