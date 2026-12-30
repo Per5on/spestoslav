@@ -84,7 +84,7 @@ def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypat
     locality = SimpleNamespace(name_bg="Варна", name="Varna")
     schedule = SimpleNamespace(
         branch_id=branch_id, status="VERIFIED",
-        checked_at=fixed_now - timedelta(days=31),
+        checked_at=fixed_now - timedelta(days=30),
         source_url="https://benita.bg/бензиностанции",
     )
 
