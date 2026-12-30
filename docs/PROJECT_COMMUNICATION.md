@@ -370,3 +370,15 @@ The guide records the current Fresh branch, Build 26 baseline and Build 27 targe
 the owner-approved Build 27 scope, verification sequence, production safeguards and
 open SNG decision. No code, database, production service, scheduled workflow or APK
 was changed as part of this documentation task.
+
+
+## 2026-12-30 — Archive superseded documentation
+
+The owner requested that old documents no longer needed for active work be moved
+together into an `archive` folder, preserving them for reference without cluttering
+the active documentation area. Moved 32 superseded top-level documents to
+`docs/archive/`, retained the already archived preview records, added an archive
+index, and updated the Fresh guide's links to historical handoffs. The root
+`CHANGELOG.md` remains the active separate changelog. Current Fresh, activity,
+communication and still-relevant technical reference documents remain outside the
+archive. No application or production changes were made.
