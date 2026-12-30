@@ -5,7 +5,9 @@
 
 Only branches explicitly listed by official retailer sources are included. Blank coordinates/postal codes mean they were not provided by the source; never invent them. Locality matching uses the existing `inhabited_localities` catalogue. Keep source URL and checked date for each branch. Deactivate closed branches rather than silently deleting them.
 
-The current branch seed contains 1591 source-backed records across 25 represented retailers; it is not a complete national inventory. BENITA contributes 27 official-directory entries checked 2026-12-30. BENITA 17 is excluded because the official directory marks it under repair; BENITA 22 (Byala), 25 (Golden Sands) and 37 (Stefan Karadzha) are held out because the published locality does not resolve unambiguously to the canonical locality catalogue. No coordinates are inferred. BENITA contributes 27 official-directory entries checked 2026-12-30. BENITA 17 is excluded because the official directory marks it under repair; BENITA 22 (Byala), 25 (Golden Sands) and 37 (Stefan Karadzha) are held out because the published locality does not resolve unambiguously to the canonical locality catalogue. No coordinates are inferred. The retailer registry covers the current catalogue; empty locator URLs are research tasks.
+The current branch seed contains 1591 source-backed records across 25 represented retailers; it is not a complete national inventory. The retailer registry covers the current catalogue; empty locator URLs are research tasks.
+
+BENITA contributes 27 official-directory entries checked 2026-12-30. BENITA 17 is excluded because the official directory marks it under repair. BENITA 22 (Byala), 25 (Golden Sands) and 37 (Stefan Karadzha) are held out because the published locality does not resolve unambiguously to the canonical locality catalogue. No coordinates are inferred.
 
 Sources checked 2026-11-14:
 - Kaufland: https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html
