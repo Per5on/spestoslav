@@ -894,3 +894,14 @@ Keep the source, observation date, applicable location, product model or pack, c
   commit `982e7c3`; Mobile run 50647460098 is pending.
 - No manual price batch has been published. No production database, API deployment or
   production workflow was changed.
+
+
+## 30 December 2026 — Fresh project guide and Build 27 handoff
+
+- Added [Fresh project guide](FRESH.md) as the primary continuation reference for the active `spestoslav-fresh` branch. It consolidates development stages, product/engineering principles, branch and environment rules, versioning, per-build process, verification gates, production steps and the Build 27 handoff.
+- Kept `CHANGELOG.md` separate for user-visible changes by build. The guide links to the existing activity, communication, status, Alpha.6 and handoff records rather than replacing their detailed evidence.
+- Updated the repository README and AGENTS instructions to direct future sessions to `docs/FRESH.md` first.
+- Verified that the new guide and both pointers are present on `spestoslav-fresh`. Documentation-only commits: `1dc07453d858de5b1d5316e99314ba355df702e8`, `dc9f1c3b7c5edb25177fc0dc9c6717547bf5abef`, `2c05e4876f867d5238912a9a6da0bf7f810b253d`, `cff68fce66453653d388aaa85e782e93b5bd2c31`.
+- No application code, database, service, workflow schedule, production data or APK was changed or built.
+- Next: continue Build 27 planning from `docs/FRESH.md`; await the owner's SNG inclusion decision before adding SNG locations. Maintain exact-commit regression and approval gates.
+
