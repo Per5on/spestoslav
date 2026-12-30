@@ -676,7 +676,13 @@ function Main({ initialNotice, onErase }: {
                   </View>
                 </View>
               )}
-              {alternativeFuelMode ? (!locality && <Text style={s.notice}>{t("compareLocation")}</Text>) : !locality ? <>
+              {alternativeFuelMode ? (
+                !locality
+                  ? <Text style={s.notice}>{t("compareLocation")}</Text>
+                  : catalog.storeLoading
+                    ? <ActivityIndicator testID="fuel-loading" color={color("#19562a")} />
+                    : null
+              ) : !locality ? <>
                 <Text style={s.notice}>{t("chainCoverage")}</Text>
                 {catalog.chainLoading && <ActivityIndicator color={color("#19562a")} />}
               </> : !hasFuelPrices && (
