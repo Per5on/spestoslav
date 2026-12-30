@@ -31,4 +31,4 @@ vali,Вали,technology,https://www.vali.bg/,https://www.vali.bg/kontakti,LOCAT
 techmart,Techmart,technology,https://techmart.bg/,https://techmart.bg/store/store/list,LOCATOR_CONFIRMED_REQUIRES_BRANCH_IMPORT
 bulmag,BulMag,groceries,https://bulmag.org/,https://bulmag.org/magazini,LOCATOR_CONFIRMED
 benita,BENITA,fuel,https://benita.bg/,https://benita.bg/бензиностанции,LOCATOR_CONFIRMED
-sng,SNG,fuel,https://sng.bg/,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,THIRD_PARTY_DIRECTORY_ONLY
+sng,SNG,fuel,,https://stations.iqcard.at/de/tankstellen-getlistpdf/BG/#page=11,THIRD_PARTY_DIRECTORY_ONLY
