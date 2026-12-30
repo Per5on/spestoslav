@@ -19,6 +19,9 @@ from .technology import TechnologyIdentity
 from .barcodes import gtin_aliases
 from .models import (
     AlternativeFuelStation,
+    BranchHoursSchedule,
+    BranchWeeklyHours,
+    BranchHoursException,
     Category,
     Locality,
     Product,
