@@ -303,7 +303,8 @@ function Main({ initialNotice, onErase }: {
   }
   const active = screen === "catalog" ? category : null;
   const title = screen === "basket" ? "list" : screen === "catalog" ? "products" : screen;
-  const fuelProductId = catalog.products.find(p => p.fuel_type === fuel)?.id ?? fuelIds[fuel];
+  const alternativeFuelMode = fuel === "cng" || fuel === "ev";
+  const fuelProductId = alternativeFuelMode ? "" : catalog.products.find(p => p.fuel_type === fuel)?.id ?? fuelIds[fuel as keyof typeof fuelIds];
   const [priceRevision, setPriceRevision] = useState(0);
   useEffect(() => {
     const now = Date.now();
@@ -334,9 +335,9 @@ function Main({ initialNotice, onErase }: {
     () => indexIndicativePrices(catalogue.offers, category === "fuel" ? catalog.stores : undefined),
     [catalogue.offers, catalog.stores, category, priceRevision],
   );
-  const fuelResults = useMemo(() => category === "fuel"
+  const fuelResults = useMemo(() => category === "fuel" && !alternativeFuelMode
     ? groupFuelResults(catalog.stores, fuelProductId, priceIndex.branches, indicativePrices.chains, priceIndex.branchDates)
-    : [], [category, catalog.stores, fuelProductId, priceIndex.branches, priceIndex.branchDates, indicativePrices.chains]);
+    : [], [category, alternativeFuelMode, catalog.stores, fuelProductId, priceIndex.branches, priceIndex.branchDates, indicativePrices.chains]);
   const fuelBranchLabel = useMemo(
     () => typeof Intl.PluralRules === "function" ? new Intl.PluralRules(language) : undefined,
     [language],
@@ -355,7 +356,10 @@ function Main({ initialNotice, onErase }: {
   }, [catalog.stores, language]);
   const hasFuelPrices = fuelResults.some(row =>
     row.branchCount > 0 || row.stations.some(station => station.price !== undefined));
-  const fuelReference = !hasFuelPrices ? countryFuelReference(fuel) : undefined;
+  const fuelReference = !alternativeFuelMode && !hasFuelPrices ? countryFuelReference(fuel as keyof typeof fuelIds) : undefined;
+  const selectedAlternativeStations = alternativeFuelMode
+    ? catalog.alternativeFuelStations.filter(station => station.station_type === (fuel === "cng" ? "CNG" : "EV"))
+    : [];
   const searchActive = searchOpen || Boolean(appliedQuery);
   const searchIndex = useMemo(() => searchActive
     ? new Map(catalogue.products.map(p => [p.id, productSearchText(p, displayName(p))]))
@@ -452,10 +456,10 @@ function Main({ initialNotice, onErase }: {
     if (category !== "fuel") {
       return visible.map(value => ({ kind: "product", key: value.id, value }));
     }
-    return locality
+    return alternativeFuelMode ? [] : locality
       ? fuelResults.map(value => ({ kind: "fuel", key: value.key, value }))
       : catalog.retailers.map(value => ({ kind: "retailer", key: value.code, value }));
-  }, [screen, basket, category, visible, locality, fuelResults, catalog.retailers]);
+  }, [screen, basket, category, visible, locality, fuelResults, catalog.retailers, alternativeFuelMode]);
   function renderTabRow({ item }: { item: TabRow }) {
     switch (item.kind) {
       case "product":
@@ -597,7 +601,7 @@ function Main({ initialNotice, onErase }: {
             />
           )}
         </CatalogToolbar>
-        {category !== "fuel" && locality && availableVendors.length > 0 && (
+        {false && category !== "fuel" && locality && availableVendors.length > 0 && (
           <View testID="locality-vendors" style={s.panel}>
             <Text accessibilityRole="header" style={s.heading}>{t("stores")}</Text>
             <Text style={s.meta}>
@@ -694,7 +698,7 @@ function Main({ initialNotice, onErase }: {
                   </View>
                 </View>
               )}
-              {!locality ? <>
+              {alternativeFuelMode ? (!locality && <Text style={s.notice}>{t("compareLocation")}</Text>) : !locality ? <>
                 <Text style={s.notice}>{t("chainCoverage")}</Text>
                 {catalog.chainLoading && <ActivityIndicator color={color("#19562a")} />}
               </> : !hasFuelPrices && (
@@ -702,19 +706,19 @@ function Main({ initialNotice, onErase }: {
                   ? <ActivityIndicator testID="fuel-loading" color={color("#19562a")} />
                   : null
               )}
-              {locality &&
+              {!alternativeFuelMode && locality &&
                 !catalog.storeLoading &&
                 !catalog.storeError &&
                 !catalog.stores.length && (
                   <Text style={s.notice}>{t("noStores")}</Text>
                 )}
-              {catalog.alternativeFuelError && (
+              {alternativeFuelMode && catalog.alternativeFuelError && (
                 <Text style={s.notice}>{t("stationUnavailable")}</Text>
               )}
-              {catalog.alternativeFuelStations.length > 0 && (
+              {alternativeFuelMode && selectedAlternativeStations.length > 0 && (
                 <View testID="alternative-fuel-stations" style={s.panel}>
                   <Text accessibilityRole="header" style={s.heading}>{t("alternativeFuelStations")}</Text>
-                  {catalog.alternativeFuelStations.map(station => (
+                  {selectedAlternativeStations.map(station => (
                     <View key={station.id} style={{ gap: 4 }}>
                       <Text style={s.productName}>
                         {station.venue_name || station.operator_name ||
@@ -828,7 +832,7 @@ function Main({ initialNotice, onErase }: {
           onPress={() => setScreen("basket")}
           style={s.settingsButton}
         >
-          <Ionicons name="basket-outline" size={23} color={headerInk} />
+          <Ionicons name="basket-outline" size={23} color={color("#f48100")} />
           {basket.length > 0 && (
             <Text style={s.count}>{basket.length}</Text>
           )}
