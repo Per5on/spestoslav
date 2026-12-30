@@ -1,4 +1,4 @@
-"""Import manually verified official branch hours. Dry-run is the default."""
+"""Import manually verified official chain-wide retailer hours. Dry-run is the default."""
 
 import argparse
 import json
@@ -35,6 +35,10 @@ def load_batch(path: Path):
         raise ValueError("checked_at must include a timezone")
     effective_from = date.fromisoformat(payload["effective_from"])
     for record in payload["records"]:
+        if record.get("scope") != "CHAIN_WIDE":
+            raise ValueError("Working-hours records must be explicitly marked CHAIN_WIDE")
+        if not record.get("retailer_code"):
+            raise ValueError("Every chain-wide schedule requires retailer_code")
         if not record["source_url"].startswith("https://"):
             raise ValueError("Official source URLs must use HTTPS")
         weekly = record.get("weekly", [])
@@ -66,7 +70,8 @@ def match_retailer(db: Session, record: dict):
     return db.scalars(
         select(Retailer).where(
             Retailer.active.is_(True),
-            Retailer.name == record['retailer_name'],
+            Retailer.code == record["retailer_code"],
+            Retailer.name == record["retailer_name"],
         )
     ).all()
 
