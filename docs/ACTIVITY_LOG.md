@@ -927,3 +927,10 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Build metadata remains 0.6.0 / build 26. No DB writes, production deployment, merge or APK build was performed.
 - CI on the first implementation attempt found a TypeScript selector accessibility-label error; the labels were explicitly mapped and corrected. Latest exact-head CI remains pending and must pass before acceptance.
 
+## 30 December 2026 — Build 27 CI result
+
+- PR #53 exact code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde` passed the full backend matrix: SQLAlchemy 2.0 and 2.1 each report 233 passed, 1 skipped and 1 warning. The repository inventory validator and Ruff checks passed.
+- Mobile verification passed: strict TypeScript typecheck, npm tests, Expo dependency validation, Android JavaScript bundle, and full Playwright browser regression. The browser suite verified direct feedback menu access, working-hours cache reuse, seven fuel choices, and toolbar layout at standard and narrow widths in six languages. No JavaScript errors were reported.
+- The first browser run failed only because one toolbar test still expected five options; the assertion was corrected to seven and the rerun passed.
+- PR #53 remains open and unmerged. No APK, database import, production deployment or price publication was performed.
+- BENITA branch data remains in repository seed files only. BENITA 14 is officially listed as offering CNG, but its separate alternative-fuel station record has not been imported. SNG remains excluded pending owner decision.
