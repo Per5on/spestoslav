@@ -7,12 +7,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AwareDatetime, Field, HttpUrl, field_validator
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .auth import admin_user, current_user
 from .db import get_db
+from .fuel_exclusions import EXCLUDED_FUEL_RETAILER_CODES
 from .models import (
     CategoryPriceObservation,
     Category,
@@ -261,6 +262,12 @@ def catalog(
         select(Retailer)
         .join(Category, Category.code == Retailer.category_code)
         .where(Retailer.active.is_(True), Category.active.is_(True))
+        .where(
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            )
+        )
     )
     if category_code:
         statement = statement.where(Retailer.category_code == category_code)
@@ -380,6 +387,10 @@ def national_rows(db, product_id=None, retailer_code=None):
             Product.active.is_(True),
             Retailer.active.is_(True),
             Category.active.is_(True),
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            ),
         )
     )
     if product_id:

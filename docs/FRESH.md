@@ -236,18 +236,31 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 ---
 
-## 7. Current handoff — Build 27 planning
+## 7. Current handoff — Build 27 implementation and release gates
 
-**Current baseline:** Fresh branch commit `2288018862d2921462f5133d90a55974c0a1af2c`.  
+**Current Fresh base:** `spestoslav-fresh` at PR base `fcfe24b677f3040fd18e30f916c8cc9e01c44d52`. **Build 27 candidate head:** `build27/implementation` at `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`.  
 **Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
 **Next build target:** `0.6.0`, build `27`, ARM64-only.
+
+### Current implementation checkpoint — 30 December 2026
+
+- PR [#53](https://github.com/Per5on/spestoslav/pull/53) is open from `build27/implementation` to `spestoslav-fresh`; it is not merged.
+- Implemented in the PR branch: removed the redundant Храни/Техника locality vendor panel; added CNG/EV fuel selector modes backed by existing locality-scoped station records; exposed feedback in the three-dot menu; changed the basket icon to the secondary accent; added a 30-day local cache and category labels to Работно време.
+- Added 30 BENITA official-directory branches (all currently listed entries except BENITA 17, which is marked under repair) and imported them into the development Neon branch. BENITA 22, 25 and 37 are retained even without definitive canonical locality links; their source settlement/municipality/region text remains available for Level A fallback matching. Nine BENITA rows currently have `locality_id = NULL`; no coordinates were inferred.
+- Added BENITA 14 as a CNG alternative-fuel station using its official branch page. The 30 BENITA branch rows and this station record are in development Neon only; production has not been changed.
+- Added three SNG listings (Варна, Добрич, Шумен) sourced from the IQ Card station directory. They are marked `THIRD_PARTY_DIRECTORY`, not official SNG confirmations; the source link is exposed through the retailer directory metadata.
+- Updated `/api/v1/stores`, `/api/v1/merchant-directory` and `/api/v1/working-hours` to retain text-located branches through settlement/municipality fallback matching when `locality_id` is absent. API response locality IDs are nullable and the retailer source link is exposed.
+- Работно време now uses retailer-level (chain-wide) schedules, not branch-level schedule rows. Migration 0017 creates retailer schedule, weekly-hours and exception tables, and copies the latest verified schedule per chain from the prior branch-level source record. The API applies that chain schedule to every matching branch. Six chains have a published seven-day weekly schedule; Lidl remains NOT_PUBLISHED for standard weekly hours, with only sourced holiday exceptions. Monthly stale marking remains active.
+- Feedback UI/API is reachable through the menu, but live email delivery still depends on the configured Brevo sender/recipient and a controlled receipt test.
+- Earlier implementation CI passed at code commit `6c8a6a2eadedd3d77392ed35544c22835d31bbde`, but it is superseded by the exact-head failures recorded below. On current head `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`, backend run `52750743903` failed on three feedback tests still asserting the former fixed recipient `ivo77@duck.com` (232 passed, 3 failed, 1 skipped under SQLAlchemy 2.1; the 2.0 matrix job was cancelled by fail-fast after the 2.1 failure). Mobile run `52750743899` passed strict TypeScript, npm tests, Expo dependency validation and Android JS bundle export, but browser verification failed in three suites: preview007 still expects the former recipient; fuel browser test timed out waiting for the expected `1.45 €/L` result; workflow browser test could not find the exact `Добави SIM Мляко 1 L` button after 120 seconds. Other browser suites passed, including feedback menu access, working-hours cache, settings/navigation and location error recovery. These are open regression gates; investigate fixture/API/data setup and update stale recipient assertions, then rerun the full exact-head matrix.
+- Repository branch archival: all 24 original refs were deleted by the owner after a local SHA comparison confirmed every original/archive pair matched. GitHub now retains all 24 `Archive/<old-name>` refs and none of the 24 original names. The exact pairs and SHAs are recorded in [docs/archive/BRANCH_ARCHIVE_MANIFEST.md](archive/BRANCH_ARCHIVE_MANIFEST.md).
 
 ### Owner-requested Build 27 scope
 
 1. **Храни / Техника:** remove the “Магазини” heading and vendor list beneath the product search bar. Keep vendor discovery in “Търговски обекти”; do not remove or regress that directory.
 2. **Горива:** expose EV and Метан as selectable alternatives. Use the existing locality-scoped alternative-fuel station data; do not fabricate fuel prices or turn charging/CNG stations into priced fuel products.
-3. **Fuel network data:** add verified Benita station data. Use official directory information, exclude locations explicitly marked under repair/closed, and check existing retailer/branch records before proposing inserts. SNG data remains unresolved pending the owner's decision about including locations that are still listed as SNG only by third-party sources. Do not assume the former network is currently active.
-4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
+3. **Fuel network data:** include all currently listed BENITA branches except BENITA 17 (officially marked under repair); preserve published location text even when canonical locality resolution is missing. Include SNG locations from the IQ Card directory with a visible source link and third-party provenance; do not describe them as official SNG confirmations.
+4. **Работно време:** keep the option in the existing three-dot menu. Schedules are chain-wide, not branch-specific. Follow the official chain webpage's schedule schema and apply the common schedule to every branch of that chain. Review monthly; do not invent hours or propagate a location-specific schedule as a chain-wide one without official support.
 5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
 6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
 
@@ -257,17 +270,18 @@ Do not describe an internal preview APK as a production release or Play Store re
 - Do not delete “empty” records merely because they appear empty. First establish whether they affect performance or correctness; preserve/backup data before any approved removal.
 - Current search code was identified as loading 344 localities and 194 alternative-fuel stations and comparing them in Python per search request. Any optimization must be measured and regression-tested; do not change locality matching behavior without a demonstrated need.
 - Benita has an official station directory. Treat station status carefully and exclude entries explicitly identified as under repair.
-- SNG's current official web presence does not provide a current retail-station directory; some third-party listings may be stale. The owner was asked whether to include currently listed SNG-labelled sites rather than assuming the entire former network is active. **Await the owner's answer before adding SNG stations.**
-- The working-hours data previously inspected was not a complete national chain schedule. Do not present locality-limited or unpublished hours as a verified nationwide list.
+- SNG's current official web presence does not provide a current retail-station directory. Three current directory entries (Варна, Добрич, Шумен) have been included from the IQ Card list with third-party provenance and a source link. Treat them as directory-listed, not operator-confirmed.
+- Existing Работно време rows were originally captured from individual branch pages. They must be reconciled against official chain-wide schedule pages before being propagated to all branches.
 - Feedback UI/API components already exist in the codebase; the remaining work includes making the flow reachable and checking the configured delivery path. Do not claim email delivery unless a controlled live test succeeds.
 
 ### Build 27 acceptance checklist
 
 - [ ] Product vendor panel removed only from Храни and Техника; Търговски обекти remains functional.
 - [ ] EV and Метан options work in Горива and return the correct selected-locality stations.
-- [ ] Benita entries have verified names, addresses, status and source provenance; no duplicate or unapproved DB writes.
-- [ ] SNG scope decided by owner; no unverified historical locations activated.
-- [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
+- [ ] BENITA has 30 currently listed branches in development Neon; BENITA 17 remains excluded, and 22/25/37 are retained with source text even if canonical locality links are missing.
+- [ ] SNG listings remain visibly third-party sourced and link to the IQ Card directory.
+- [ ] Level A locality and region matching returns branches whose canonical locality_id is missing.
+- [ ] Работно време is chain-wide, follows official chain schedule schemas, and displays a clear monthly review date.
 - [ ] Basket icon uses the secondary theme color in both themes.
 - [ ] Feedback entry and form submission work; email delivery status is accurately reported.
 - [ ] Backend/mobile tests, browser regression, data validators and exact-commit CI pass.
@@ -275,7 +289,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
-**Current owner dependency:** answer the outstanding SNG inclusion question before SNG data is added. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
+**Current acceptance blockers:** fix the three stale feedback-recipient assertions in backend/browser tests; investigate the fuel browser fixture/result and missing grocery workflow button; rerun the complete CI matrix on the resulting exact PR head. The live Brevo inbox test is explicitly deferred to a later stage at the owner's instruction. Keep `FEEDBACK_DELIVERY_ENABLED=false`; do not hold Build 27 code/CI review open on the email test. Development Neon has been updated; no production DB write, Build 27 production deployment, merge or APK build has occurred.
 
 ---
 
@@ -293,3 +307,65 @@ Do not describe an internal preview APK as a production release or Play Store re
 | [FEEDBACK_SETUP.md](FEEDBACK_SETUP.md) | Feedback provider configuration and delivery verification. |
 
 When documents disagree, apply this order: the owner's latest explicit instruction → this Fresh guide's current handoff → current branch code and exact-commit test evidence → historical documents. Record any resulting correction in the communication and activity logs.
+
+
+**Feedback recipient update (30 December 2026):** The owner confirmed `ivyovchev@gmail.com` as the verified Brevo sender and fixed feedback recipient. Production Render `FEEDBACK_RECIPIENT` was updated; deployment `dep-dcqfjnnb9u1s73ckf1q0` is in progress. The Build 27 code default and setup/activity documentation now use the same recipient. Delivery remains disabled pending the controlled test; no message has been sent.
+
+
+### 30 December 2026 — Build 27 exact-head review and deferred feedback test
+
+- Reviewed PR #53 at exact head `2d8d6cdb5c4a10eac91a2a0d119a6a7948bae886`. PR remains open and unmerged.
+- Backend run [52750743903](https://github.com/Per5on/spestoslav/actions/runs/52750743903): SQLAlchemy 2.1 test job failed with 3 stale recipient assertions in `tests/test_feedback.py` (expected former `ivo77@duck.com`, implementation correctly uses owner-confirmed `ivyovchev@gmail.com`); 232 passed, 3 failed, 1 skipped. SQLAlchemy 2.0 completed compile, Ruff and inventory validation, then its pytest job was cancelled by matrix fail-fast; it is not a pass.
+- Mobile run [52750743899](https://github.com/Per5on/spestoslav/actions/runs/52750743899): strict TypeScript, npm tests, Expo dependency validation and Android JS bundle passed. Browser verification failed in preview007 (stale recipient assertion), fuel (10-second wait for expected `1.45 €/L` result), and workflows (120-second wait for exact `Добави SIM Мляко 1 L` button). Other browser suites passed, including direct feedback menu access, working-hours cache, settings/navigation and location recovery.
+- Next code/CI work: correct the stale test expectations to the owner-confirmed fixed recipient; trace the fuel fixture/API response and grocery product/button fixture rather than merely extending timeouts; rerun the full matrix on the new exact head.
+- Owner explicitly deferred the one synthetic live Brevo inbox test to a later stage. Record it as deferred, not failed or completed. Production `FEEDBACK_DELIVERY_ENABLED=false`; no test email was sent. It is not a Build 27 code/CI acceptance blocker for this stage.
+- Build 27 remains candidate build metadata `0.6.0 / 27`; no APK was built, PR merged, production deployment made, or production database changed.
+
+
+## Build 27 regression corrections — 2026-12-30
+
+- Updated the three backend fixed-recipient assertions and the `preview007` synthetic browser assertion to the owner-confirmed recipient `ivyovchev@gmail.com`. This is a mock/synthetic test only; no live email was sent.
+- Corrected `backend/tests/scenario_api.py`: synthetic grocery products (milk, oil, bread and rice) now receive explicit `LOCAL_SIMULATION` `GroceryIdentity` rows with their test group and source metadata, so they participate in the same catalogue identity join as other grocery products. This does not alter production catalogue data.
+- Exact code revision tested: `49b3cea4f0bd9437b244ffaf7e69d52e8f77ef6c` on `build27/implementation`.
+- Backend CI run `52758178263`: SQLAlchemy 2.0 — 235 passed, 1 skipped, 1 warning; SQLAlchemy 2.1 — 235 passed, 1 skipped, 1 warning. Compile, Ruff and inventory validation passed in both matrix jobs.
+- Mobile CI run `52758178330`: strict TypeScript, npm tests, Expo dependency validation and Android JavaScript bundle passed. Full browser regression was still running when this note was written; its outcome is not yet verified.
+- Fuel API source trace: `GET /api/v1/fuel-snapshot?locality_id=...` composes the locality's fuel products, branches, current prices and national offers in one response. The browser test requires the live fixture response to contain the expected product/price. Runtime response diagnosis remains pending until the browser run completes; no fuel application logic or timeout was changed.
+- The synthetic live Brevo inbox receipt test remains deferred by owner instruction. `FEEDBACK_DELIVERY_ENABLED=false`; no real message was sent.
+- No production database writes, production deployment, PR merge, APK build or price publication occurred.
+
+## Build 27 browser verification outcome — 2026-12-30
+
+- Mobile workflow [52758803555](https://github.com/Per5on/spestoslav/actions/runs/52758803555) completed with **failure** on PR #53 (PR head `45ad423d73541e4f5f0ce2d57ed663e451dead9c`; GitHub tested merge ref `18e7f304c479abc5e8438d1b4d9b5617936ffe8c`).
+- Passed before browser execution: `npm ci`, strict TypeScript plus all npm tests, Expo dependency validation, Android JavaScript bundle export, Python browser dependencies and Playwright Chromium installation.
+- Browser suites not listed as failed: `legal`, `menu`, `toolbars`. Menu evidence reports all checked menu/navigation/cache/feedback assertions true and `javascript_errors: []`; toolbar dry run passed at standard and narrow widths in six languages.
+- Failed suites and observed failure points:
+  - `network`: Playwright timed out after 30 seconds requesting `GET /api/v1/localities?q=Sofia`.
+  - `preview007`: expected an image with accessible name ending “Символично изображение”; no matching image was present. The accessibility snapshot showed the product image named “прясно мляко”.
+  - `fuel`: the test failed before requesting `fuel-snapshot`; its initial `GET /api/v1/localities?q=Sofija` timed out after 5 seconds. Therefore this run does **not** establish the fuel endpoint response or explain the prior 1.45 €/L timeout.
+  - `workflows`: timed out after 120 seconds waiting for the synthetic catalogue button `Добави SIM Мляко 1 L`, despite the added `LOCAL_SIMULATION` GroceryIdentity fixture rows. The expected product is still not visible in the browser.
+- Additional code-level fixture gap: `scenario_api.py` seeds grocery/preview fixtures but no fuel products, fuel branch prices or national fuel offers. The `fuel-snapshot` endpoint composes those four data collections from the fixture database. This is a separate, confirmed missing-fixture condition to correct before a meaningful fuel runtime assertion can pass; it was not the direct failure point in run 52758803555.
+- Artifact `mobile-verification` (ID `18243414174`) uploaded successfully; it contains fixture logs and screenshots/proofs for legal, menu, preview007 and toolbars. The artifact is available from the workflow run page.
+- `npm ci` reported 6 dependency audit findings (3 moderate, 2 high, 1 critical); package-level attribution has not yet been established.
+- Backend run [52758178263](https://github.com/Per5on/spestoslav/actions/runs/52758178263) remains green: SQLAlchemy 2.0 and 2.1 each 235 passed, 1 skipped, 1 warning; compile, Ruff and inventory validation passed.
+- Required next work: diagnose the fixture API locality-query latency; correct the preview007 image accessible-name assertion or rendering contract based on approved UX; seed a complete synthetic fuel product/branch/current-price dataset and verify request/response/rendering; diagnose why the grocery identity rows still do not surface in the browser. Then rerun the full browser suite on a new exact PR head.
+- No production DB writes, production service changes, PR merge, APK build, fuel price publication or email send occurred. Brevo live inbox verification remains deferred; production feedback delivery remains disabled.
+
+## Build 27 verification corrections — 2026-12-30
+
+- Optimized `_station_matches_by_locality`: when the alternative-fuel station table is empty, cache and return an empty match map without loading every locality. This targets the isolated browser fixture's locality-search startup path.
+- Corrected local-only grocery fixture metadata: blank `source_category` prevents the grocery-family classifier from replacing the explicit synthetic product labels. The fixture provenance remains `LOCAL_SIMULATION`.
+- Corrected the Preview007 browser assertion to expect the actual accessible label `прясно мляко` for the demo milk thumbnail. The product thumbnail intentionally uses its product name; symbolic-image labels are used for representative artwork.
+- Added a fuel API runtime trace to `test-browser-fuel.py`: it now resolves Sofia, requests `/api/v1/fuel-snapshot`, asserts a petrol product and a linked branch price of exactly 1.45 EUR/L, and writes `runtime-trace.json` before the UI timing tests.
+- Correction to the previous verification note: the fuel fixture data was already seeded by `backend/tests/preview007_fixtures.py` (five fuel products and current prices across the synthetic fuel retailers). The previous statement that no fuel fixtures existed was incorrect. The prior browser failure occurred before the fuel snapshot request, at the initial locality lookup; the new trace makes the API-to-branch price path explicit.
+- Latest code revision: `f8d3d996190f87bd6f5419be111bea092d8c55d9`. Backend workflow [52761026181](https://github.com/Per5on/spestoslav/actions/runs/52761026181) passed on both SQLAlchemy 2.0 and 2.1, including compile, Ruff and inventory validation.
+- Mobile workflow [52761026186](https://github.com/Per5on/spestoslav/actions/runs/52761026186) passed npm tests/typecheck, Expo validation and Android JS bundle export; the full browser verification step was still running when this note was written. Its final suite outcomes and fuel trace will be recorded after completion.
+- No production DB writes, production service changes, PR merge, APK build, fuel price publication or email send. Brevo live inbox verification remains deferred; production feedback delivery remains disabled.
+
+
+## Build 27 locality and browser-failure investigation — 2026-12-30
+
+- New evidence artifact from mobile workflow [52761026186](https://github.com/Per5on/spestoslav/actions/runs/52761026186), artifact ID `18245773806`, confirms the fuel preflight API trace succeeded: Sofia locality, petrol 95, `1.45 EUR/L`, LUKOIL branch, HTTP 200, source `SIMULATION`. The later fuel UI suite still failed at a subsequent locality lookup.
+- The network suite's first direct `GET /api/v1/localities?q=Sofia` timed out after 30 seconds. The API server was a single local fixture process backed by the test's shared in-memory SQLite `StaticPool` connection. The preview directory then remained on its loading indicator while requesting `/api/v1/merchant-directory`; its failure was not evidence that Zora was absent from the fixture input. The workflow catalogue likewise never surfaced the synthetic milk button. These are consistent with the locality request's expensive query holding/contending for the shared fixture DB connection; the exact endpoint and response symptoms are recorded in the workflow logs.
+- Corrective change committed as `c942ff7b4bb238927fcac1bd1682422180e3db08`: `search_localities` now checks indexed exact-name matches first (including Sofia/Sofija transliteration), then indexed prefix ranges using the existing functional lower-name indexes, and runs the substring fallback only when fewer than 20 prefix results exist. Prefix results retain precedence and ordering; substring matches fill remaining slots. This targets the full-table substring scan that was being executed even for complete locality names.
+- Current CI for this change: mobile workflow [52765262082](https://github.com/Per5on/spestoslav/actions/runs/52765262082) and backend workflow [52765262207](https://github.com/Per5on/spestoslav/actions/runs/52765262207). At documentation time, mobile had passed npm/typecheck and Expo/Android JS bundle steps and was installing browser dependencies; SQLAlchemy 2.0 backend job had passed, SQLAlchemy 2.1 job was still running. Browser outcome remains pending; do not infer the cascade is fixed until the browser artifact confirms directory and grocery screens.
+- No production database writes, production service changes, PR merge, APK build, fuel publication or email send occurred. Brevo inbox verification remains deferred and production feedback delivery remains disabled.

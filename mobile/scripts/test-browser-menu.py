@@ -14,11 +14,16 @@ args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=False)
 errors=[];proof={}
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844});page.on('pageerror',lambda e:errors.append(str(e)))
- page.route('**/api/v1/working-hours**',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps({'branches':[{'id':'hours-test-1','retailer_name':'Kaufland','category_code':'groceries','locality_name':'София','branch_name':'Kaufland София','address':'бул. Витоша 1','status':'VERIFIED','checked_at':'2026-12-20T17:15:00+00:00','source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html','weekly':[{'weekday':day,'is_closed':False,'opens_at':'07:00','closes_at':'21:30'} for day in range(7)],'exceptions':[{'date':'2026-12-24','label':'Бъдни вечер','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'}]}]})))
+ working_hours_requests=[]
+ page.on('request', lambda request: working_hours_requests.append(request.url) if '/api/v1/working-hours' in request.url else None)
  page.goto(args.base_url,wait_until='domcontentloaded')
  assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
  expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
  basket_button=page.get_by_role('button',name='Списък за пазаруване: 0',exact=True)
+ basket_icon=page.get_by_test_id('basket-icon')
+ expect(basket_icon).to_be_visible()
+ assert basket_icon.evaluate('(el)=>getComputedStyle(el).color')=='rgb(244, 129, 0)'
+ proof['basket_icon_uses_secondary_theme_accent']=True
  menu_button=page.get_by_role('button',name='Отвори менюто',exact=True)
  for prop in ['width','height','borderTopLeftRadius','backgroundColor']:
   assert basket_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop)==menu_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop),prop
@@ -31,23 +36,54 @@ with sync_playwright() as p:
  expect(page.get_by_role('menuitem', name='Подправки и напитки', exact=True)).to_be_visible()
  page.keyboard.press('Escape')
  page.screenshot(path=str(args.output_dir/'catalogue-bg.png'))
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Работно време',exact=True).click()
+ no_locality_hours=page.get_by_test_id('working-hours-screen')
+ expect(no_locality_hours).to_be_visible()
+ expect(no_locality_hours.get_by_test_id('working-hours-category-fuel')).to_be_visible()
+ assert working_hours_requests==[],working_hours_requests
+ proof['static_working_hours_available_without_locality']=True
+ page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_label('Търси населено място…',exact=True).fill('Sofia');page.get_by_text('София',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click(timeout=60000)
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
- assert labels==['Сканирай','Касови бележки','Работно време','Вход','Настройки','За приложението'],labels
+ assert labels==['Сканирай','Касови бележки','Работно време','Обратна връзка','Вход','Настройки','За приложението'],labels
  page.screenshot(path=str(args.output_dir/'preview005-issue8-menu-bg.png'))
  page.get_by_role('menuitem',name='Работно време',exact=True).click()
- hours=page.get_by_test_id('working-hours-branch')
- expect(hours).to_have_count(1)
- expect(hours.get_by_text('Kaufland',exact=False)).to_be_visible()
+ hours=page.get_by_test_id('working-hours-screen')
+ expect(hours).to_be_visible()
+ expect(hours.get_by_test_id('working-hours-category-groceries')).to_be_visible()
+ expect(hours.get_by_test_id('working-hours-category-technology')).to_be_visible()
+ expect(hours.get_by_test_id('working-hours-category-fuel')).to_be_visible()
+ expect(hours.get_by_test_id('working-hours-chain')).to_have_count(7)
+ expect(hours.get_by_text('Kaufland',exact=True)).to_be_visible()
  expect(hours.get_by_text('Понеделник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Неделя',exact=True)).to_be_visible()
- expect(hours.get_by_text('07:00–21:30',exact=True).first).to_be_visible()
- expect(hours.get_by_text('07:00–21:30',exact=True)).to_have_count(7)
- expect(hours.get_by_text('Проверено от официален източник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Официален източник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Бъдни вечер',exact=False)).to_be_visible()
- proof['working_hours_screen_shows_weekly_hours_exceptions_and_source']=True
+ expect(hours.get_by_text('07:00–21:30',exact=True)).to_have_count(6)
+ expect(hours.get_by_text('08:00–21:30',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Lidl',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Няма публикувано работно време',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Зора',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Няма потвърдено работно време за вериги в тази категория.',exact=True)).to_be_visible()
+ expect(hours.get_by_text('Проверено на',exact=False)).to_be_visible()
+ expect(hours.get_by_text('Статичен списък',exact=False)).to_be_visible()
+ expect(hours.get_by_text('Официален източник',exact=True)).to_have_count(7)
+ assert 'BENITA' not in hours.inner_text() and 'SNG' not in hours.inner_text()
+ proof['working_hours_screen_shows_static_monthly_chain_schedules']=True
+ page.wait_for_timeout(200)
+ page.get_by_role('button',name='Назад',exact=True).click()
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Работно време',exact=True).click()
+ expect(hours.get_by_test_id('working-hours-chain')).to_have_count(7)
+ assert working_hours_requests==[],working_hours_requests
+ proof['working_hours_reference_is_bundled_and_does_not_call_api']=True
+ page.get_by_role('button',name='Назад',exact=True).click()
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Обратна връзка',exact=True).click()
+ feedback_screen=page.get_by_test_id('feedback-screen')
+ expect(feedback_screen).to_be_visible()
+ expect(feedback_screen.get_by_label('Вашето име',exact=True)).to_be_visible()
+ expect(feedback_screen.get_by_label('Ел. поща за връзка',exact=True)).to_be_visible()
+ proof['feedback_is_directly_reachable_from_three_dot_menu']=True
  page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
  page.get_by_role('menuitem',name='За приложението',exact=True).click()
@@ -95,7 +131,7 @@ with sync_playwright() as p:
  font_choice.click();page.get_by_role('radio').nth(2).click();page.get_by_role('button',name='Назад',exact=True).click();expect(page.get_by_role('button',name='Език',exact=True)).to_be_visible();proof['nested_settings_and_back_navigation']=True
  page.get_by_role('button',name='Език',exact=True).click();page.get_by_role('radio',name='English',exact=True).click();page.get_by_role('button',name='Open menu',exact=True).click()
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
- assert labels==['Scan','Receipts','Opening hours','Sign in','Settings','About'],labels
+ assert labels==['Scan','Receipts','Opening hours','Feedback','Sign in','Settings','About'],labels
  page.get_by_role('menuitem',name='About',exact=True).click();expect(page.get_by_role('menu')).not_to_be_visible();expect(page.get_by_text('About',exact=True)).to_be_visible();expect(page.get_by_text('© 2026 Vimp. All rights reserved.',exact=True)).to_be_visible();page.screenshot(path=str(args.output_dir/'preview005-issue8-about-en.png'))
  page.get_by_role('button',name='Feedback',exact=True).click();page.get_by_role('button',name='Back',exact=True).click();expect(page.get_by_test_id('about-screen')).to_be_visible()
  page.reload();page.get_by_role('button',name='Open menu',exact=True).wait_for(timeout=20000);page.get_by_role('button',name='Open menu',exact=True).click();page.get_by_role('menuitem',name='Settings',exact=True).click();page.get_by_role('button',name='Font size',exact=True).click();expect(page.get_by_role('radio').nth(2)).to_have_attribute('aria-checked','true');proof['english_and_preferences_persist']=True

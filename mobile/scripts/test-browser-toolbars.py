@@ -28,11 +28,23 @@ with sync_playwright() as playwright:
         if fuel:
             expect(toolbar.get_by_role("button")).to_have_count(0)
             radios = toolbar.get_by_role("radio")
-            expect(radios).to_have_count(5)
+            expect(radios).to_have_count(7)
             boxes = [radio.bounding_box() for radio in radios.all()]
-            assert all(abs(box["y"] - boxes[0]["y"]) < 2 for box in boxes)
+            row_positions = {round(box["y"]) for box in boxes}
+            assert len(row_positions) == 2, (row_positions, boxes)
+            first_row = boxes[:4]
+            second_row = boxes[4:]
+            assert max(box["y"] for box in first_row) - min(box["y"] for box in first_row) < 2
+            assert max(box["y"] for box in second_row) - min(box["y"] for box in second_row) < 2
+            assert min(box["y"] for box in second_row) > max(box["y"] for box in first_row)
+            for row_id, row in (("fuel-choice-row-1", first_row), ("fuel-choice-row-2", second_row)):
+                row_bounds = toolbar.get_by_test_id(row_id).bounding_box()
+                widths = [box["width"] for box in row]
+                assert max(widths) - min(widths) < 2, (row_id, widths)
+                assert abs(row[0]["x"] - row_bounds["x"]) < 2, (row_id, row_bounds, row)
+                assert abs(row[-1]["x"] + row[-1]["width"] - row_bounds["x"] - row_bounds["width"]) < 2
             assert all(box["width"] >= 44 and box["height"] >= 44 for box in boxes)
-            assert boxes[-1]["x"] + boxes[-1]["width"] <= page.viewport_size["width"]
+            assert all(box["x"] + box["width"] <= page.viewport_size["width"] for box in boxes)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             return
         expect(toolbar.get_by_role("button")).to_have_count(0)
@@ -45,6 +57,9 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     geometry()
+    expect(page.get_by_test_id("locality-vendors")).to_have_count(0)
+    expect(page.get_by_text("Магазини", exact=True)).to_have_count(0)
+    expect(page.get_by_test_id("merchant-directory")).to_have_count(0)
     location_input = page.get_by_test_id("location-search")
     location_field = location_input.locator("..")
     location_box = location_field.bounding_box()
@@ -89,6 +104,7 @@ with sync_playwright() as playwright:
     page.screenshot(path=args.output_dir / "food.png")
     page.get_by_role("tab", name="Техника", exact=True).click()
     geometry()
+    expect(page.get_by_test_id("locality-vendors")).to_have_count(0)
     expect(page.get_by_test_id("thumbnail-loaded-demo-laptop")).to_be_visible(timeout=20000)
     groups = page.get_by_test_id("category-groups")
     expect(groups.get_by_role("button", name="Телевизори и компютри")).to_be_visible(timeout=20000)
@@ -113,11 +129,18 @@ with sync_playwright() as playwright:
     geometry(fuel=True)
     assert [radio.get_attribute("aria-label") for radio in toolbar.get_by_role("radio").all()] == [
         "Бензин 95", "Бензин 98+", "Дизел", "Дизел +", "Автогаз",
+        "Метан", "EV",
     ]
     selected_fuel = toolbar.get_by_role("radio", name="Бензин 98+")
     selected_fuel.click()
     expect(selected_fuel).to_have_attribute("aria-checked", "true")
-    expect(toolbar.get_by_role("radio")).to_have_count(5)
+    expect(toolbar.get_by_role("radio")).to_have_count(7)
+    methane = toolbar.get_by_role("radio", name="Метан", exact=True)
+    methane.click()
+    expect(methane).to_have_attribute("aria-checked", "true")
+    electric = toolbar.get_by_role("radio", name="Зарядна станция", exact=True)
+    electric.click()
+    expect(electric).to_have_attribute("aria-checked", "true")
     page.screenshot(path=args.output_dir / "fuel.png")
     page.set_viewport_size({"width": 320, "height": 844})
     for language in ("bg", "en", "es", "ru"):
