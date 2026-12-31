@@ -1,4 +1,5 @@
 import { missingMiniBranches } from "./minimart";
+import { isExcludedFuelRetailerCode } from "./fuelExclusions";
 import directorySnapshot from "../../assets/catalogue/merchant-directory.json";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -34,16 +35,26 @@ export function MerchantDirectoryScreen() {
       .then(result => {
         if (controller.signal.aborted) return;
         setSnapshot(false);
+        const visibleBranches = result.branches.filter(branch =>
+          branch.category_code !== "fuel" ||
+          !isExcludedFuelRetailerCode(branch.retailer_code),
+        );
         setPage(previous => ({
-          branches: request.offset === 0 ? result.branches :
-            [...new Map([...previous.branches, ...result.branches].map(branch => [branch.id, branch])).values()],
+          branches: request.offset === 0 ? visibleBranches :
+            [...new Map([...previous.branches, ...visibleBranches].map(branch => [branch.id, branch])).values()],
           next_offset: result.next_offset,
         }));
       })
       .catch(() => {
         if (controller.signal.aborted) return;
         if (request.offset === 0) {
-          setPage({ branches: directorySnapshot.branches, next_offset: null });
+          setPage({
+            branches: directorySnapshot.branches.filter(branch =>
+              branch.category_code !== "fuel" ||
+              !isExcludedFuelRetailerCode(branch.retailer_code),
+            ),
+            next_offset: null,
+          });
           setSnapshot(true);
         } else {
           setFailed(true);
