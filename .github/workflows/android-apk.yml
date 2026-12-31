@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -136,3 +136,28 @@ jobs:
             mobile/${{ env.PREVIEW_ARTIFACT }}.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+      - name: Advance build counter after successful APK upload
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const previewPath = "mobile/preview.json";
+          const registryPath = "docs/references/preview-sequence.json";
+          const preview = JSON.parse(fs.readFileSync(previewPath, "utf8"));
+          const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+          const built = Number(process.env.PREVIEW_BUILD);
+          if (!Number.isSafeInteger(built) || preview.build !== built) {
+            throw new Error("Build metadata changed during this run; refusing to advance the counter.");
+          }
+          preview.build = built + 1;
+          registry.next_version = String(preview.build + 1).padStart(3, "0");
+          fs.writeFileSync(previewPath, JSON.stringify(preview, null, 2) + "\n");
+          fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2) + "\n");
+          console.log("Next Android build number reserved: " + preview.build);
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/preview.json docs/references/preview-sequence.json
+          git commit -m "build: advance Android build counter after successful APK"
+          git push origin "HEAD:${GITHUB_REF}"
