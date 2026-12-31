@@ -87,12 +87,12 @@ def test_working_hours_mark_schedule_stale_after_monthly_review_window(monkeypat
     monkeypatch.setattr(main, "datetime", FixedDateTime)
     branch_id, locality_id = uuid4(), uuid4()
     branch = SimpleNamespace(id=branch_id, branch_name=None, address="бул. Христо Смирненски 201")
-    retailer = SimpleNamespace(code="benita", name="BENITA", category_code="fuel")
+    retailer = SimpleNamespace(code="eko", name="EKO", category_code="fuel")
     locality = SimpleNamespace(id=locality_id, name_bg="Варна", name="Varna", name_latin=None, municipality="Варна", region="Варна")
     schedule = SimpleNamespace(
-        retailer_code="benita", status="VERIFIED",
+        retailer_code="eko", status="VERIFIED",
         checked_at=fixed_now - timedelta(days=30),
-        source_url="https://benita.bg/бензиностанции",
+        source_url="https://eko.bg/stations",
     )
 
     class Rows:
