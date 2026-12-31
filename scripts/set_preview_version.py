@@ -20,8 +20,11 @@ def synchronize(build, version, check=False):
     source = json.loads(source_path.read_text())
     registry = json.loads(registry_path.read_text())
     minimum_build = max(
-        (int(item["version"]) + 1 for item in registry.get("versions", [])),
-        default=1,
+        int(registry.get("next_version", "001")),
+        max(
+            (int(item["version"]) + 1 for item in registry.get("versions", [])),
+            default=1,
+        ),
     )
     if build < minimum_build:
         raise ValueError(f"Build number must be at least {minimum_build}")
