@@ -133,7 +133,6 @@ const FUEL_STATION_LOGOS: Record<string, string> = {
   "dieselor": "https://bg.fuelo.net/img/logos/dieselor-small.png",
   "круиз": "https://bg.fuelo.net/img/logos/cruise-small.png",
   "poweroil": "https://bg.fuelo.net/img/logos/poweroil-small.png",
-  "бенита": "https://bg.fuelo.net/img/logos/benita-small.png",
   "vmpetroleum": "https://bg.fuelo.net/img/logos/vm-small.png",
   "avia": "https://bg.fuelo.net/img/logos/avia-small.png",
   "insaoil": "https://bg.fuelo.net/img/logos/insaoil-small.png",
@@ -782,7 +781,7 @@ function Main({ initialNotice, onErase }: {
       )}
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
-      {screen === "workingHours" && <WorkingHoursScreen localityId={locality?.id} />}
+      {screen === "workingHours" && <WorkingHoursScreen />}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
         onThirdParties={() => setScreen("thirdParties")}
         onMerchants={() => setScreen("merchants")} />}
@@ -820,7 +819,7 @@ function Main({ initialNotice, onErase }: {
           onPress={() => setScreen("basket")}
           style={s.settingsButton}
         >
-          <Ionicons name="basket-outline" size={23} color={color("#f48100")} />
+          <Ionicons testID="basket-icon" name="basket-outline" size={23} color={color("#f48100")} />
           {basket.length > 0 && (
             <Text style={s.count}>{basket.length}</Text>
           )}
