@@ -98,7 +98,7 @@ const bg = {
   fuelReference: "Обновено на",
   alternativeFuelStations: "CNG и EV станции",
   cngStation: "Метан",
-  evStation: "Зарядна станция",
+  evStation: "EV",
   municipalityMatch: "Съвпадение на ниво община",
   settlementMatch: "Съвпадение по населено място",
   localityMatch: "Населено място",
