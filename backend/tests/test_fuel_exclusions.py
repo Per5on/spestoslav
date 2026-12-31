@@ -18,6 +18,7 @@ from app.models import (
     Retailer,
     StoreBranch,
 )
+from app.workflows import NationalOffer
 
 client = TestClient(app)
 
@@ -79,6 +80,17 @@ def test_benita_and_sng_are_excluded_from_all_fuel_directory_surfaces():
                     verified_at=now,
                 )
             )
+            db.add(
+                NationalOffer(
+                    product_id=product.id,
+                    retailer_code=code,
+                    price_eur=1.45,
+                    source_reference=f"https://example.test/{code}",
+                    verified_at=now,
+                    verified_by="test",
+                    valid_until=now.replace(year=now.year + 1),
+                )
+            )
         for code, operator in (("benita", "BENITA"), ("sng", "SNG")):
             db.add(
                 AlternativeFuelStation(
@@ -132,3 +144,8 @@ def test_benita_and_sng_are_excluded_from_all_fuel_directory_surfaces():
         params={"locality_id": locality_id, "category_code": "fuel"},
     ).json()
     assert {row["branch_id"] for row in prices} == {str(branch_ids["eko"])}
+
+    offers = client.get(
+        "/api/v1/national-offers", params={"category_code": "fuel"}
+    ).json()
+    assert {row["retailer_code"] for row in offers} == {"eko"}
