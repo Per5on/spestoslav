@@ -100,6 +100,24 @@ with fixtures.TestingSessionLocal.begin() as db:
         )
     )
     product = db.scalar(select(Product).where(Product.barcode == "4006381333931"))
+    # Keep local-only browser products distinct and queryable through the
+    # same GroceryIdentity join used by grocery workflows.
+    simulation_products = [
+        (product, "dairy-eggs", "SIM-MILK-1L"),
+        (bread, "bakery-breakfast", "SIM-BREAD-500G"),
+        (oil, "pantry", "SIM-OIL-1L"),
+        (rice, "pantry", "SIM-RICE-1KG"),
+    ]
+    for item, group_code, source_code in simulation_products:
+        db.add(GroceryIdentity(
+            product_id=item.id,
+            group_code=group_code,
+            source="LOCAL_SIMULATION",
+            source_product_code=source_code,
+            source_category="",
+            source_url="https://example.invalid/local-simulation-fixture",
+            observed_at=datetime.now(timezone.utc),
+        ))
     for code, name, milk_price, oil_price in [
         ("SIM_B", "Симулация B", "1.10", "4"),
         ("SIM_C", "Симулация C", ".50", None),
