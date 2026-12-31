@@ -289,7 +289,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 | [CHANGELOG.md](../CHANGELOG.md) | User-visible changes grouped by release/build. Keep this separate and continue it. |
 | [ACTIVITY_LOG.md](ACTIVITY_LOG.md) | Chronological technical work, commits, CI, deployment, data and build evidence. |
 | [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md) | Owner requests, decisions, corrections and approvals. |
-| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Historical project checkpoints; older “current” instructions may be superseded. |
+| [archived PROJECT_STATUS.md](archive/PROJECT_STATUS.md) | Historical project checkpoints; older “current” instructions may be superseded. |
 | [archived ALPHA_006_REMEDIATION_STATUS.md](archive/ALPHA_006_REMEDIATION_STATUS.md) | Historical Alpha.6 remediation evidence and backlog; not the Fresh branch's current handoff. |
 | [archived CODEX_HANDOFF.md](archive/CODEX_HANDOFF.md) | Historical and detailed continuation notes; follow this Fresh guide for current branch/build instructions. |
 | [UI_DESIGN_SPEC.md](UI_DESIGN_SPEC.md) | Approved Alpha.6 visual direction unless a later owner decision supersedes it. |
