@@ -366,10 +366,14 @@ The existing [CHANGELOG.md](../CHANGELOG.md) remains separate and continues to t
 user-visible changes by build. Updated README and AGENTS so future continuation starts
 from Fresh rather than stale historical handoff instructions.
 
-The guide records the current Fresh branch, Build 26 baseline and Build 27 target,
-the owner-approved Build 27 scope, verification sequence, production safeguards and
-open SNG decision. No code, database, production service, scheduled workflow or APK
-was changed as part of this documentation task.
+The guide recorded the Fresh branch, Build 26 baseline and Build 27 target,
+the then-known Build 27 scope, verification sequence, production safeguards and
+SNG decision as still open at that time. **The SNG question was resolved by the owner
+on 31 December 2026:** include IQ Card entries for Варна, Добрич and Шумен with
+`THIRD_PARTY_DIRECTORY` provenance, not operator-confirmed status. The later decision
+and corrected Build 27 handoff are recorded below and in [FRESH.md](FRESH.md).
+No code, database, production service, scheduled workflow or APK was changed as part
+of the 30 December documentation task.
 
 
 ## 2026-12-30 — Archive superseded documentation
