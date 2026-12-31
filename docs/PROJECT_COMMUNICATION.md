@@ -1,6 +1,6 @@
 # Спестовник project communication
 
-This is the repository record of the project conversation available through 23 November 2026 in Europe/Sofia. The older thread was unavailable when the conversation resumed. Earlier decisions are reconstructed from the owner's visible messages and the saved handoff. Earlier assistant replies are represented by their documented results where the text of the reply is unavailable. Approval applies to the specific preview, change or build named in the conversation. [Handoff](CODEX_HANDOFF.md) · [Activity and verification log](ACTIVITY_LOG.md) · [Current status](PROJECT_STATUS.md)
+This is the repository record of the project conversation available through 31 December 2026 in Europe/Sofia. The older thread was unavailable when the conversation resumed. Earlier decisions are reconstructed from the owner's visible messages and the saved handoff. Earlier assistant replies are represented by their documented results where the text of the reply is unavailable. Approval applies to the specific preview, change or build named in the conversation. [Historical handoff](archive/CODEX_HANDOFF.md) · [Activity and verification log](ACTIVITY_LOG.md) · [Historical status](archive/PROJECT_STATUS.md)
 
 ## Resume from the handoff and prepare 010
 
