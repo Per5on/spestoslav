@@ -436,3 +436,12 @@ and security findings are recorded in [FRESH.md](FRESH.md) and
 [ACTIVITY_LOG.md](ACTIVITY_LOG.md). Build 26 source, lockfile, database,
 production services, workflow schedules and APK artifacts were not modified
 or produced during this verification session.
+
+
+## 31 December 2026 — browser-fixture correction applies across future builds
+
+The owner clarified that the Preview007 browser-fixture repair is shared test infrastructure for **all future builds**, not a Build27-only backlog item. It is to be retained in the common development line and carried through when Build26-derived work is eventually transposed to `main`; this instruction does not authorize an immediate merge to `main`.
+
+The owner authorized making the correction. The Build26-derived candidate branch had changed the barcode-backed grocery product from `SIM Мляко 1 L` to `SIM Хляб 500 g`, while Preview007 still expected milk and the workflows suite still checks the milk barcode, local prices and national offers. The fixture now keeps milk as the barcode-backed product and bread as a separate synthetic product, with explicit local-only `GroceryIdentity` rows. Existing browser assertions were not weakened.
+
+The correction is commit `76618416648fe5f818c8ddc7a6f2922d97274c85` on `build27/rebuild-from-build26`. Equivalent milk setup already exists on `spestoslav-fresh` and `main`. Build26's original source commit remains unchanged. Browser suites still require a successful run on the corrected candidate before being counted as passed.
