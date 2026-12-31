@@ -3,11 +3,20 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from sqlalchemy import select
+
 import test_locality_search as fixture
 from app.db import get_db
 from app.main import app
 from app.marketplace import CurrentPrice
-from app.models import AlternativeFuelStation, Category, Locality, Product, Retailer, StoreBranch
+from app.models import (
+    AlternativeFuelStation,
+    Category,
+    Locality,
+    Product,
+    Retailer,
+    StoreBranch,
+)
 from fastapi.testclient import TestClient
 
 client = TestClient(app)
@@ -25,7 +34,7 @@ def teardown_function():
 def test_benita_and_sng_are_excluded_from_all_fuel_directory_surfaces():
     now = datetime.now(timezone.utc)
     with fixture.TestingSessionLocal.begin() as db:
-        locality_id = db.scalar(__import__("sqlalchemy").select(Locality.id))
+        locality_id = db.scalar(select(Locality.id))
         db.add(Category(code="fuel", name_bg="Горива", name_en="Fuel"))
         product = Product(
             id=uuid4(), category_code="fuel",
