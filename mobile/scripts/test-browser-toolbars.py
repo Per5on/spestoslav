@@ -48,6 +48,8 @@ with sync_playwright() as playwright:
 
     geometry()
     expect(page.get_by_test_id("locality-vendors")).to_have_count(0)
+    expect(page.get_by_text("Магазини", exact=True)).to_have_count(0)
+    expect(page.get_by_test_id("merchant-directory")).to_have_count(0)
     location_input = page.get_by_test_id("location-search")
     location_field = location_input.locator("..")
     location_box = location_field.bounding_box()
