@@ -10,6 +10,7 @@ import {
 import { publishedPriceWindow } from "./priceSchedule";
 import { sampleProducts } from "./samples";
 import { startupCatalogue } from "./startupPrices";
+import { isExcludedFuelRetailerCode, isExcludedFuelStation } from "./fuelExclusions";
 
 const noProducts: Product[] = [];
 const noStores: Store[] = [];
@@ -95,14 +96,31 @@ export function useCatalog(
     };
     function show<K extends "stores" | "prices" | "online" | "categoryPrices" | "alternativeFuelStations">(field: K, rows: LocalData[K]) {
       if (!localityId || signal.aborted) return;
+      let visibleRows: LocalData[K] = rows;
+      if (category === "fuel" && field === "stores") {
+        visibleRows = (rows as Store[]).filter(
+          row => !isExcludedFuelRetailerCode(row.retailer_code),
+        ) as LocalData[K];
+      } else if (category === "fuel" && field === "online") {
+        visibleRows = (rows as OnlinePrice[]).filter(
+          row => !isExcludedFuelRetailerCode(row.retailer_code),
+        ) as LocalData[K];
+      } else if (field === "alternativeFuelStations") {
+        visibleRows = (rows as AlternativeFuelStation[]).filter(
+          row => !isExcludedFuelStation(row.operator_name, row.venue_name),
+        ) as LocalData[K];
+      }
       setLocals(previous => {
         const current = previous[category]?.localityId === localityId ? previous[category] : undefined;
-        if (current?.[field] === rows) return previous;
-        return { ...previous, [category]: { ...current, localityId, [field]: rows } };
+        if (current?.[field] === visibleRows) return previous;
+        return { ...previous, [category]: { ...current, localityId, [field]: visibleRows } };
       });
     }
+
     const showChains = (rows: Retailer[]) => {
-      if (!signal.aborted) setChains(rows);
+      if (!signal.aborted) {
+        setChains(rows.filter(row => !isExcludedFuelRetailerCode(row.code)));
+      }
     };
 
     const productRead = category !== "fuel" || localityId
@@ -151,9 +169,14 @@ export function useCatalog(
         : Promise.resolve();
 
     const showPublished = (rows: OnlinePrice[]) => {
+      const visibleRows = category === "fuel"
+        ? rows.filter(row => !isExcludedFuelRetailerCode(row.retailer_code))
+        : rows;
       if (!signal.aborted) setPublished(previous =>
-        previous[category] === rows ? previous : { ...previous, [category]: rows });
+        previous[category] === visibleRows
+          ? previous : { ...previous, [category]: visibleRows });
     };
+
     const onlineRead = includePrices && (category !== "fuel" || !localityId)
       ? onlineResource.load({ category, localityId: "" }, signal, force, showPublished)
         .then(showPublished)
