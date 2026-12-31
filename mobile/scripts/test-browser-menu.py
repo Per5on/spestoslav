@@ -36,6 +36,14 @@ with sync_playwright() as p:
  expect(page.get_by_role('menuitem', name='Подправки и напитки', exact=True)).to_be_visible()
  page.keyboard.press('Escape')
  page.screenshot(path=str(args.output_dir/'catalogue-bg.png'))
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='Работно време',exact=True).click()
+ no_locality_hours=page.get_by_test_id('working-hours-screen')
+ expect(no_locality_hours).to_be_visible()
+ expect(no_locality_hours.get_by_test_id('working-hours-category-fuel')).to_be_visible()
+ assert working_hours_requests==[],working_hours_requests
+ proof['static_working_hours_available_without_locality']=True
+ page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_label('Търси населено място…',exact=True).fill('Sofia');page.get_by_text('София',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click(timeout=60000)
  labels=page.get_by_role('menuitem').evaluate_all('(els)=>els.map(e=>e.getAttribute("aria-label"))')
