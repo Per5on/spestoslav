@@ -915,3 +915,13 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Updated `docs/FRESH.md` to point to archived historical handoffs. Verified that the old top-level paths are gone, the archive files exist, and the root changelog remains.
 - No source code, database, service, workflow or APK was changed. Branch checkpoint after the archive move and guide-link update: `0131314c0d0b07b9947f0c6a1ab3c059179b72d8`.
 
+
+
+## 31 December 2026 — Build 27 handoff corrections and owner decisions
+
+- Corrected the primary handoff in [FRESH.md](FRESH.md): `spestoslav-fresh` remains the permanent working and release branch; Build 27 restarts from the exact Build 26 source commit `2049033a42019a8333e4db980546dbc208e8035d` because the previous Build 27 candidate was rejected.
+- Recorded the approved BENITA scope: retain the existing official-directory rules, exclude BENITA 17 while officially under repair, and retain BENITA 22, 25 and 37 even when canonical locality mapping is missing, preserving textual locality information.
+- Recorded the SNG inclusion decision: include IQ Card directory entries for Варна, Добрич and Шумен with `THIRD_PARTY_DIRECTORY` provenance; these are not operator-confirmed records.
+- Reconciled the changelog to Build 26 as the current baseline, corrected links to archived historical documents, and removed the obsolete README shortcut to the archived audit.
+- These are documentation-only corrections. No application code, database, production service, workflow, branch checkout, merge, APK or release artifact was changed or produced. No tests were run as part of this documentation update.
+- Next: implement and test Build 27 from the Build 26 source baseline on the agreed Fresh working line. Ask the owner before acting whenever scope or target is unclear; do not make independent assumptions.
