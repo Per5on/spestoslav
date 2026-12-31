@@ -151,7 +151,7 @@ jobs:
             throw new Error("Build metadata changed during this run; refusing to advance the counter.");
           }
           preview.build = built + 1;
-          registry.next_version = String(preview.build + 1).padStart(3, "0");
+          registry.next_version = String(preview.build).padStart(3, "0");
           fs.writeFileSync(previewPath, JSON.stringify(preview, null, 2) + "\n");
           fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2) + "\n");
           console.log("Next Android build number reserved: " + preview.build);
