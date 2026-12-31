@@ -20,6 +20,10 @@ with sync_playwright() as p:
  assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
  expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
  basket_button=page.get_by_role('button',name='Списък за пазаруване: 0',exact=True)
+ basket_icon=page.get_by_test_id('basket-icon')
+ expect(basket_icon).to_be_visible()
+ assert basket_icon.evaluate('(el)=>getComputedStyle(el).color')=='rgb(255, 133, 0)'
+ proof['basket_icon_uses_secondary_theme_accent']=True
  menu_button=page.get_by_role('button',name='Отвори менюто',exact=True)
  for prop in ['width','height','borderTopLeftRadius','backgroundColor']:
   assert basket_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop)==menu_button.evaluate('(el,p)=>getComputedStyle(el)[p]',prop),prop
