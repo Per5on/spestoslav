@@ -903,7 +903,7 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Updated the repository README and AGENTS instructions to direct future sessions to `docs/FRESH.md` first.
 - Verified that the new guide and both pointers are present on `spestoslav-fresh`. Documentation-only commits: `1dc07453d858de5b1d5316e99314ba355df702e8`, `dc9f1c3b7c5edb25177fc0dc9c6717547bf5abef`, `2c05e4876f867d5238912a9a6da0bf7f810b253d`, `cff68fce66453653d388aaa85e782e93b5bd2c31`.
 - No application code, database, service, workflow schedule, production data or APK was changed or built.
-- Next: continue Build 27 planning from `docs/FRESH.md`; await the owner's SNG inclusion decision before adding SNG locations. Maintain exact-commit regression and approval gates.
+- Historical next-step note at the time of this 30 December entry: SNG inclusion was still awaiting an owner decision. **Superseded on 31 December 2026:** the owner approved inclusion of IQ Card entries for Варна, Добрич and Шумен with `THIRD_PARTY_DIRECTORY` provenance. Continue from the corrected Build 27 handoff in [FRESH.md](FRESH.md), using the Build 26 source baseline.
 
 
 
