@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def synchronize(build, version, check=False):
     if not isinstance(build, int) or build < 1:
         raise ValueError("Use a positive Android build number")
-    if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+(?:-(?:alpha|beta)\\.[1-9]\\d*)?", version):
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:alpha|beta)\.[1-9]\d*)?", version):
         raise ValueError("Use a semantic app version")
 
     source_path = ROOT / "mobile/preview.json"
@@ -44,7 +44,7 @@ def synchronize(build, version, check=False):
             if json.loads(path.read_text()) != data:
                 raise ValueError(f"Metadata drift: {path.relative_to(ROOT)}")
         else:
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n")
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
 if __name__ == "__main__":
