@@ -17,21 +17,28 @@ export function CatalogToolbar({ children, fuel, onFuel }: {
 }) {
   const { t, styles: s } = useUI();
   if (fuel) {
+    const renderChoice = (value: FuelChoice) => {
+      const selected = fuel === value;
+      return (
+        <Pressable key={value} accessibilityRole="radio" accessibilityLabel={t(fuelLabels[value])}
+          accessibilityState={{ checked: selected }} aria-checked={selected}
+          onPress={() => onFuel(value)}
+          style={[s.button, { flex: 1, minWidth: 0, paddingHorizontal: 3 }, selected && s.primary]}>
+          <AutoFitLabel label={t(fuelLabels[value])} baseSize={13} allowWrap
+            style={{ width: "100%", color: selected ? "#111" : "#19562a", textAlign: "center", fontWeight: "600" }} />
+        </Pressable>
+      );
+    };
+    const rowStyle = { flexDirection: "row" as const, alignItems: "stretch" as const, gap: 4, width: "100%" as const };
     return (
       <View testID="catalog-toolbar" accessibilityRole="radiogroup"
-        style={[s.headingRow, { alignItems: "stretch", gap: 4, flexWrap: "wrap" }]}>
-        {fuelChoices.map(value => {
-          const selected = fuel === value;
-          return (
-            <Pressable key={value} accessibilityRole="radio" accessibilityLabel={t(fuelLabels[value])}
-              accessibilityState={{ checked: selected }} aria-checked={selected}
-              onPress={() => onFuel(value)}
-              style={[s.button, { flex: 1, minWidth: 46, paddingHorizontal: 3 }, selected && s.primary]}>
-              <AutoFitLabel label={t(fuelLabels[value])} baseSize={13} allowWrap
-                style={{ width: "100%", color: selected ? "#111" : "#19562a", textAlign: "center", fontWeight: "600" }} />
-            </Pressable>
-          );
-        })}
+        style={[s.headingRow, { flexDirection: "column", alignItems: "stretch", gap: 4, width: "100%" }]}>
+        <View testID="fuel-choice-row-1" style={rowStyle}>
+          {fuelChoices.slice(0, 4).map(renderChoice)}
+        </View>
+        <View testID="fuel-choice-row-2" style={rowStyle}>
+          {fuelChoices.slice(4).map(renderChoice)}
+        </View>
       </View>
     );
   }
