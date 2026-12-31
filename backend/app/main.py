@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
 from .db import get_db
+from .fuel_exclusions import EXCLUDED_FUEL_RETAILER_CODES, is_excluded_fuel_brand
 from .request_limits import client_address, limit_locality_search, request_limits
 from .grocery import GroceryGroup, GroceryIdentity
 from .technology import TechnologyIdentity
@@ -173,7 +174,14 @@ def _station_matches_by_locality(db: Session) -> dict[UUID, dict[UUID, str]]:
         if cached is not None and cached[0] > now:
             return cached[1]
 
-        stations = db.scalars(select(AlternativeFuelStation)).all()
+        stations = [
+            station
+            for station in db.scalars(select(AlternativeFuelStation)).all()
+            if not is_excluded_fuel_brand(
+                station.operator_name, station.venue_name,
+                station.source_name, station.source_record_id,
+            )
+        ]
         if not stations:
             # The common case (including the isolated browser fixture) has no
             # alternative-fuel directory rows. Avoid loading every locality
@@ -630,6 +638,12 @@ def stores_for_locality(
             )
         )
         .where(Retailer.category_code == category_code if category_code else True)
+        .where(
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            )
+        )
         .order_by(Retailer.name, StoreBranch.address, StoreBranch.id)
         .offset(offset)
         .limit(limit)
@@ -674,6 +688,12 @@ def merchant_directory(
         .join(Category, Category.code == Retailer.category_code)
         .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True), Category.active.is_(True))
+        .where(
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            )
+        )
         .order_by(
             Retailer.category_code, locality_name, Locality.id,
             Retailer.name, StoreBranch.address, StoreBranch.id,
@@ -721,6 +741,10 @@ def working_hours(
             Retailer.active.is_(True),
             Category.active.is_(True),
             _branch_matches_locality(locality),
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            ),
         )
         .order_by(Retailer.category_code, Retailer.name, StoreBranch.address, StoreBranch.id)
     ).all()
@@ -816,6 +840,10 @@ def current_prices(
             Retailer.active.is_(True),
             Product.active.is_(True),
             Category.active.is_(True),
+            or_(
+                Product.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            ),
         )
     )
     if product_id:
