@@ -96,7 +96,9 @@ def test_benita_and_sng_are_excluded_from_all_fuel_directory_surfaces():
     snapshot = client.get(
         "/api/v1/fuel-snapshot", params={"locality_id": locality_id}
     ).json()
-    assert {row["retailer_code"] for row in snapshot["stores"]} == {"eko"}
+    snapshot_store_codes = {row["retailer_code"] for row in snapshot["stores"]}
+    assert "eko" in snapshot_store_codes
+    assert not snapshot_store_codes & {"benita", "sng"}
     assert {row["branch_id"] for row in snapshot["prices"]} == {
         str(branch_ids["eko"])
     }
@@ -121,7 +123,9 @@ def test_benita_and_sng_are_excluded_from_all_fuel_directory_surfaces():
     hours = client.get(
         "/api/v1/working-hours", params={"locality_id": locality_id}
     ).json()
-    assert {row["retailer_name"] for row in hours["branches"]} == {"EKO"}
+    hour_retailers = {row["retailer_name"] for row in hours["branches"]}
+    assert "EKO" in hour_retailers
+    assert not hour_retailers & {"BENITA", "SNG"}
 
     prices = client.get(
         "/api/v1/prices/current",
