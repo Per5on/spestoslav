@@ -845,7 +845,7 @@ def current_prices(
             Product.active.is_(True),
             Category.active.is_(True),
             or_(
-                Product.category_code != "fuel",
+                Retailer.category_code != "fuel",
                 func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
             ),
         )
