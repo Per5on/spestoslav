@@ -401,3 +401,38 @@ The owner clarified and confirmed the following decisions, which supersede the u
 - The owner explicitly requires that the assistant not proceed on assumptions. If any target, scope, decision or instruction is unclear, ask before acting. Do not change branches, move/archive files, edit code, touch databases or production, merge, deploy or build unless specifically authorized.
 
 These decisions were recorded in the active documentation on `spestoslav-fresh`. This entry records the owner's instructions; it does not imply that Build 27 implementation, tests, production operations or APK release have been completed.
+
+
+## 2026-12-31 — Build 26 verification findings and Build 27 backlog
+
+The owner asked to start per-check and regression verification of the exact
+Build 26 baseline before moving to Build 27. Checks were run in an explicitly
+approved temporary detached worktree at
+`2049033a42019a8333e4db980546dbc208e8035d`; the permanent
+`spestoslav-fresh` branch was not changed.
+
+The owner clarified that the fuel station-price test and online-offer test are
+separate paths: the station-price test explicitly selects Бензин 95 and checks
+1.45 €/L, while the online-offer test retains default Автогаз and checks an
+LPG offer at 1.87 €/L. These assertions must not be conflated.
+
+The browser runner was inspected and executed. It failed before any browser
+suite started because the Preview007 fixture seeder expects synthetic
+`SIM Мляко 1 L` and `SIM Олио 1 L` products. The scenario API creates oil,
+bread and rice but not milk; the exact synthetic milk name is absent from the
+data catalogues. The owner approved recording this as a browser-regression
+harness defect and continuing verification without modifying Build 26. The
+seven browser suites remain not run until the fixture setup is corrected.
+
+The owner also approved carrying dependency-security remediation as an
+explicit Build 27 review item. The audit reports differ (20 vulnerabilities
+from the `npm ci` summary versus 35 from `npm audit --omit=dev`); affected
+dependency paths were inspected, but shipped-runtime reachability is not yet
+established. No automatic fixes or dependency changes are authorized by this
+record.
+
+The detailed passed checks, skips, warning, inventory result, browser traceback
+and security findings are recorded in [FRESH.md](FRESH.md) and
+[ACTIVITY_LOG.md](ACTIVITY_LOG.md). Build 26 source, lockfile, database,
+production services, workflow schedules and APK artifacts were not modified
+or produced during this verification session.
