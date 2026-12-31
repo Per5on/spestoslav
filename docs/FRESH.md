@@ -1,9 +1,10 @@
 # Fresh — project guide, delivery process and handoff
 
-**Living project reference.** Updated: 30 December 2026  
+**Living project reference.** Updated: 31 December 2026  
 **Repository:** `Per5on/spestoslav`  
-**Active development branch:** `spestoslav-fresh`  
-**Implementation baseline before this documentation update:** `2288018862d2921462f5133d90a55974c0a1af2c` (the subsequent commits in this documentation update are documentation-only).  
+**Permanent working and release branch:** `spestoslav-fresh`  
+**Build 26 source baseline:** `2049033a42019a8333e4db980546dbc208e8035d`  
+**Next build:** Build 27, restarted from Build 26 because the previous Build 27 candidate was rejected.  
 **Project status:** ACTIVE
 
 This document is the primary continuation reference for the Fresh development line. It records the project direction, the major stages of development, the operating process, the current handoff and the checks required to accept each build. Update it after each completed build and whenever a significant owner decision changes the plan.
@@ -73,7 +74,7 @@ The project evolved through multiple UI prototypes and Android previews into a f
 - Alpha.6 work consolidated the app into the current product direction and improved catalogue, receipt, refresh and working-hours functionality.
 - A separate remediation line was used to harden the backend and mobile app. The historical Alpha.6 documents remain useful for their test evidence and decisions, but their old branch names and next actions are not the current Fresh instructions.
 - The active work then moved to `spestoslav-fresh`, keeping `p3-a-remediation` as a reference baseline rather than the active development target.
-- The current Fresh branch includes the cleanup merged in PR #52. The latest known branch checkpoint is commit `2288018862d2921462f5133d90a55974c0a1af2c`.
+- The current Fresh branch includes the cleanup merged in PR #52. The Build 26 source baseline for the next implementation is exactly `2049033a42019a8333e4db980546dbc208e8035d`. This is the source base for Build 27; the previous Build 27 candidate is rejected and must not be used as its base.
 - Build 26 is the current app build checkpoint: app version `0.6.0`, Android versionCode/build number `26`, ARM64-only. The next planned build is Build 27: retain app version `0.6.0` and increment the build/versionCode to `27`.
 
 For exact historical implementation details, test runs, release evidence and owner decisions, use [CHANGELOG.md](../CHANGELOG.md), [ACTIVITY_LOG.md](ACTIVITY_LOG.md), [PROJECT_COMMUNICATION.md](PROJECT_COMMUNICATION.md), [archived PROJECT_STATUS.md](archive/PROJECT_STATUS.md) and the archived preview/handoff documents. This section is a navigation-level history, not a replacement for those records.
@@ -236,17 +237,19 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 ---
 
-## 7. Current handoff — Build 27 planning
+## 7. Current handoff — Build 27 implementation
 
-**Current baseline:** Fresh branch commit `2288018862d2921462f5133d90a55974c0a1af2c`.  
+**Permanent working/release branch:** `spestoslav-fresh`.  
+**Build 26 source baseline:** `2049033a42019a8333e4db980546dbc208e8035d`.  
 **Current build metadata:** `0.6.0`, build `26`, ARM64-only.  
-**Next build target:** `0.6.0`, build `27`, ARM64-only.
+**Next build target:** `0.6.0`, build `27`, ARM64-only.  
+**Baseline decision:** Build 27 restarts from Build 26 because the previous Build 27 candidate failed acceptance. Do not continue from or inherit unapproved changes from that failed candidate.
 
 ### Owner-requested Build 27 scope
 
 1. **Храни / Техника:** remove the “Магазини” heading and vendor list beneath the product search bar. Keep vendor discovery in “Търговски обекти”; do not remove or regress that directory.
 2. **Горива:** expose EV and Метан as selectable alternatives. Use the existing locality-scoped alternative-fuel station data; do not fabricate fuel prices or turn charging/CNG stations into priced fuel products.
-3. **Fuel network data:** add verified Benita station data. Use official directory information, exclude locations explicitly marked under repair/closed, and check existing retailer/branch records before proposing inserts. SNG data remains unresolved pending the owner's decision about including locations that are still listed as SNG only by third-party sources. Do not assume the former network is currently active.
+3. **Fuel network data — BENITA and SNG:** BENITA remains governed by the approved official-directory scope: include listed stations except locations officially marked under repair/closed; BENITA 17 is excluded while officially under repair. Retain BENITA 22, 25 and 37 even where canonical locality mapping is missing, preserving their textual locality information. Check existing retailer/branch records before proposing inserts. Include the approved SNG IQ Card directory entries for Варна, Добрич and Шумен. Mark each SNG entry with `THIRD_PARTY_DIRECTORY` provenance; do not describe these entries as operator-confirmed. The absence of an official SNG retail locator does not cancel the owner's inclusion decision.
 4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
 5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
 6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
@@ -256,8 +259,8 @@ Do not describe an internal preview APK as a production release or Play Store re
 - Работно време remains in the three-dot menu. Do not move it to the main navigation.
 - Do not delete “empty” records merely because they appear empty. First establish whether they affect performance or correctness; preserve/backup data before any approved removal.
 - Current search code was identified as loading 344 localities and 194 alternative-fuel stations and comparing them in Python per search request. Any optimization must be measured and regression-tested; do not change locality matching behavior without a demonstrated need.
-- Benita has an official station directory. Treat station status carefully and exclude entries explicitly identified as under repair.
-- SNG's current official web presence does not provide a current retail-station directory; some third-party listings may be stale. The owner was asked whether to include currently listed SNG-labelled sites rather than assuming the entire former network is active. **Await the owner's answer before adding SNG stations.**
+- BENITA has an official station directory. Include the approved listed branches except locations officially marked under repair/closed; BENITA 17 remains excluded while under repair. BENITA 22, 25 and 37 remain included even without canonical locality mapping; retain their textual locality information.
+- Include SNG IQ Card directory entries for Варна, Добрич and Шумен with `THIRD_PARTY_DIRECTORY` provenance. These are third-party directory records, not operator-confirmed retail stations. Do not infer operator confirmation from the official SNG site.
 - The working-hours data previously inspected was not a complete national chain schedule. Do not present locality-limited or unpublished hours as a verified nationwide list.
 - Feedback UI/API components already exist in the codebase; the remaining work includes making the flow reachable and checking the configured delivery path. Do not claim email delivery unless a controlled live test succeeds.
 
@@ -265,8 +268,8 @@ Do not describe an internal preview APK as a production release or Play Store re
 
 - [ ] Product vendor panel removed only from Храни and Техника; Търговски обекти remains functional.
 - [ ] EV and Метан options work in Горива and return the correct selected-locality stations.
-- [ ] Benita entries have verified names, addresses, status and source provenance; no duplicate or unapproved DB writes.
-- [ ] SNG scope decided by owner; no unverified historical locations activated.
+- [ ] BENITA scope follows the approved exceptions: BENITA 17 excluded while under repair; BENITA 22, 25 and 37 retained with textual locality information even if canonical locality mapping is absent.
+- [ ] SNG IQ Card entries for Варна, Добрич and Шумен included with `THIRD_PARTY_DIRECTORY` provenance, not operator-confirmed status.
 - [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
 - [ ] Basket icon uses the secondary theme color in both themes.
 - [ ] Feedback entry and form submission work; email delivery status is accurately reported.
@@ -275,7 +278,7 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
-**Current owner dependency:** answer the outstanding SNG inclusion question before SNG data is added. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
+**Current owner dependency:** none remains for the BENITA/SNG inclusion decisions recorded above. Implementation and verification remain open. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
 
 ---
 
