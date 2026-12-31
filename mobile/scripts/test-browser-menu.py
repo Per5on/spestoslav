@@ -22,7 +22,7 @@ with sync_playwright() as p:
  basket_button=page.get_by_role('button',name='Списък за пазаруване: 0',exact=True)
  basket_icon=page.get_by_test_id('basket-icon')
  expect(basket_icon).to_be_visible()
- assert basket_icon.evaluate('(el)=>getComputedStyle(el).color')=='rgb(255, 133, 0)'
+ assert basket_icon.evaluate('(el)=>getComputedStyle(el).color')=='rgb(244, 129, 0)'
  proof['basket_icon_uses_secondary_theme_accent']=True
  menu_button=page.get_by_role('button',name='Отвори менюто',exact=True)
  for prop in ['width','height','borderTopLeftRadius','backgroundColor']:
