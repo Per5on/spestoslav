@@ -745,6 +745,10 @@ def working_hours(
                 Retailer.category_code != "fuel",
                 func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
             ),
+            or_(
+                Retailer.category_code != "fuel",
+                func.lower(Retailer.code).notin_(EXCLUDED_FUEL_RETAILER_CODES),
+            ),
         )
         .order_by(Retailer.category_code, Retailer.name, StoreBranch.address, StoreBranch.id)
     ).all()
