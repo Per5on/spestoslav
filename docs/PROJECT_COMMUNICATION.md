@@ -382,3 +382,18 @@ index, and updated the Fresh guide's links to historical handoffs. The root
 `CHANGELOG.md` remains the active separate changelog. Current Fresh, activity,
 communication and still-relevant technical reference documents remain outside the
 archive. No application or production changes were made.
+
+
+## 2026-12-31 — Build 27 corrections, approvals and working rules
+
+The owner clarified and confirmed the following decisions, which supersede the unresolved wording in the 30 December handoff:
+
+- `spestoslav-fresh` remains the permanent working and release branch. Build 27 is to be implemented from the exact Build 26 source commit `2049033a42019a8333e4db980546dbc208e8035d`, because the previous Build 27 candidate failed. A candidate branch is for review/testing only and does not replace the Fresh working branch.
+- SNG locations **will be included**: IQ Card directory entries for Варна, Добрич and Шумен, identified as `THIRD_PARTY_DIRECTORY`, not operator-confirmed.
+- BENITA scope remains as already approved and documented: use the official directory; exclude BENITA 17 while it is officially under repair; retain BENITA 22, 25 and 37 even if canonical locality mapping is missing, preserving textual locality information.
+- The root `CHANGELOG.md` is to be corrected to Build 26 as the current baseline. Its historical Alpha.6 material remains historical and links to archived documents must point into `docs/archive/`.
+- Remove the obsolete README shortcut to the archived audit rather than restoring the audit to the active documentation area.
+- `docs/FRESH.md` is the main development document and primary source of current implementation scope and handoff. Activity and communication logs provide evidence/history; the changelog records user-visible changes; archived documents are historical references.
+- The owner explicitly requires that the assistant not proceed on assumptions. If any target, scope, decision or instruction is unclear, ask before acting. Do not change branches, move/archive files, edit code, touch databases or production, merge, deploy or build unless specifically authorized.
+
+These decisions were recorded in the active documentation on `spestoslav-fresh`. This entry records the owner's instructions; it does not imply that Build 27 implementation, tests, production operations or APK release have been completed.
