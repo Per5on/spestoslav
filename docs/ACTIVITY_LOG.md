@@ -925,3 +925,75 @@ Keep the source, observation date, applicable location, product model or pack, c
 - Reconciled the changelog to Build 26 as the current baseline, corrected links to archived historical documents, and removed the obsolete README shortcut to the archived audit.
 - These are documentation-only corrections. No application code, database, production service, workflow, branch checkout, merge, APK or release artifact was changed or produced. No tests were run as part of this documentation update.
 - Next: implement and test Build 27 from the Build 26 source baseline on the agreed Fresh working line. Ask the owner before acting whenever scope or target is unclear; do not make independent assumptions.
+
+
+## 31 December 2026 — Build 26 local verification and browser harness diagnosis
+
+Checks were run by the owner in the temporary detached worktree
+`spestoslav-build26-check` at source commit
+`2049033a42019a8333e4db980546dbc208e8035d`. The permanent Fresh checkout and
+branch were not changed.
+
+### Passed
+
+- Mobile `npm ci`, `npm run typecheck`, and `npm test` (exit code 0).
+  The full unit script reported successful model, dependency, barcode, search,
+  font, grocery grouping, comparison, vendor totals, cache, receipt, category,
+  sync, catalogue, category-price, network, error and thumbnail checks. The
+  ARM64-only configuration error printed during preview-metadata testing is an
+  expected negative assertion; that test reported passed.
+- `npx expo install --check`: dependencies up to date.
+- `npx expo export --platform android`: successful Android JavaScript export.
+- Backend `PYTHONPATH=. pytest -q`: 225 passed, 11 skipped, 1 warning, using
+  Python 3.13 and SQLAlchemy 2.1.10 in the temporary worktree.
+- Inventory validator: 1,597 seed branches, 33 registered retailers, 26
+  represented retailers, 5,291 canonical localities, zero duplicate branches.
+  The owner explicitly excluded the single unmatched locality from verification;
+  it is not treated as an outstanding defect.
+
+### Skips and unverified checks
+
+- Ten backend tests require a disposable PostgreSQL database; one OCR fixture
+  requires Bulgarian Tesseract data. Neither was run. No shared or production
+  database was used.
+- Local Android APK/native assembly was not run.
+- Browser suites did not execute because the fixture API exited during startup.
+
+### Browser harness failure
+
+The intended runner is `mobile/scripts/verify-browser.py`. It generates local
+synthetic assets, starts `backend/tests/scenario_api.py` on port 8774 and a
+static web server on port 8775, then runs seven suites: legal, menu, network,
+preview007, fuel, toolbars and workflows.
+
+The API startup traceback points to `backend/tests/preview007_fixtures.py`,
+where image attachment expects exact-name products `SIM Мляко 1 L` and
+`SIM Олио 1 L`. The milk lookup returns `None`. Inspection of
+`backend/tests/scenario_api.py` shows it imports the grocery catalogue and
+creates synthetic oil, bread and rice, but not synthetic milk. Neither exact
+`SIM` product name exists in `data/`. This is a missing synthetic fixture
+dependency, not evidence of a grocery-refresh defect. All seven browser suites
+remain **not run**, blocked before browser execution. No fixture or application
+source was changed.
+
+Fuel test intent was rechecked and must remain distinct: the station-price
+browser test explicitly selects **Бензин 95** and asserts `1.45 €/L`; the
+online-offer test leaves the default **Автогаз** selected and asserts the LPG
+offer at `1.87 €/L`. These are separate intended test paths.
+
+### Dependency audit backlog
+
+The `npm ci` summary reported 20 vulnerabilities (15 moderate, 4 high,
+1 critical), while `npm audit --omit=dev` reported 35 (30 moderate, 4 high,
+1 critical). The difference remains unexplained. `npm ls` confirmed affected
+installed dependency paths for `cross-spawn`, `glob`, `js-yaml`,
+`minimatch`, `node-forge`, `tar`, `terser`, `ua-parser-js` and `ws`
+under Expo CLI/Metro, React Native and React Native Web trees. Reachability in
+the shipped Android runtime has not been established. No automatic audit fix,
+package upgrade, lockfile edit or Expo upgrade was made. Owner approval already
+places a compatibility-aware security review on the Build 27 backlog.
+
+The mobile Android web export generated `mobile/dist` inside the disposable
+worktree; browser evidence and logs were written to
+`/tmp/spestoslav-build26-browser`. No application source, lockfile, database,
+production service, workflow schedule, branch pointer or APK was changed.
