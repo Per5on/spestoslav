@@ -1,18 +1,26 @@
 # Спестовник changelog
 
-## Alpha.6 Preview 025 · app 0.6.0-alpha.6
+## Build 26 · app 0.6.0 · Android build 26
 
-- Current candidate on `p3-a-remediation`; see
-  [consolidated remediation status](docs/ALPHA_006_REMEDIATION_STATUS.md).
+- Build 26 is the current accepted app-build baseline for the `spestoslav-fresh` development and release line.
+- Android versionCode/build number: `26`; ABI: ARM64-only; package identity remains `bg.spestoslav.alpha`.
+- Exact Build 26 source baseline for the next implementation: `2049033a42019a8333e4db980546dbc208e8035d`.
+- Build 27 is the next planned build (`0.6.0`, Android versionCode `27`) and must restart from this Build 26 source baseline because the previous Build 27 candidate was rejected.
+- This entry records the baseline and handoff; it does not claim that Build 27 has been implemented, tested, packaged or released.
+
+## Historical · Alpha.6 Preview 025 · app 0.6.0-alpha.6
+
+- Historical candidate on `p3-a-remediation`; see
+  [consolidated remediation status](docs/archive/ALPHA_006_REMEDIATION_STATUS.md).
 - Receipt category is inferred from the selected store and persisted on the receipt.
 - App-open/foreground refresh and best-effort daily Android catalogue sync are included.
 - ARM64-only APK built and verified:
   [GitHub artifact](https://github.com/Per5on/spestoslav/actions/runs/50632296912/artifacts/17368608178).
-- Current mobile verification is not green yet: the receipt browser fixture must select
+- Historical mobile verification was not green: the receipt browser fixture had to select
   a store before upload. See [run #100](https://github.com/Per5on/spestoslav/actions/runs/50642776668).
-- This is an internal preview candidate, not a production or Play Store release.
+- This was an internal preview candidate, not a production or Play Store release.
 
-This changelog records the current Alpha.6 preview and historical Android previews. [Project activity log](docs/ACTIVITY_LOG.md) · [Release handoff](docs/CODEX_HANDOFF.md)
+This changelog records Build 26 as the current baseline and preserves previous Android previews as history. [Project activity log](docs/ACTIVITY_LOG.md) · [Historical release handoff](docs/archive/CODEX_HANDOFF.md)
 
 ## Historical · alpha2M follow-up (previously listed as upcoming)
 
@@ -36,23 +44,23 @@ The approved release name is `0.6.0-alpha.1` (build `020`, Android version code 
 - Load still-valid cached online prices first and check twice daily, using 06:00 and 18:00 Sofia windows. Basket comparisons include only chains present in the selected locality.
 - Added pilot grocery publication for T MARKET and BulMag and technology publication for Techmart and Ardes. The workflow checks that newly published amounts are available through the public API and that two eligible retailers can be compared for a shared product. Manual price refresh recovers from an empty app cache. Added optional backend corroboration of licensed Fuelo chain prices while preserving those prices on mismatches and missing secondary values.
 - Activated production price publication every four hours. The first run kept four grocery and six technology offers available through the API. Direct retailer prices are primary and third-party copies remain fallback candidates. [Production refresh](https://github.com/Per5on/spestoslav/actions/runs/45964615435)
-- The source checkpoint preserves the separate mixed-architecture Android package. Signed APK packaging requires explicit approval. Broader retailer coverage and physical Android performance measurements remain open. [Verification and coverage](docs/HYBRID_PREVIEW.md)
+- The source checkpoint preserves the separate mixed-architecture Android package. Signed APK packaging requires explicit approval. Broader retailer coverage and physical Android performance measurements remain open. [Verification and coverage](docs/archive/HYBRID_PREVIEW.md)
 
 ## Preview 10.9.1 · build 017 · app 0.5.10
 
 - Delivered the signed internal ARM APK from source `2726bce`. Verified the package ID, Android version code 17, ABI set, checksum and same signing certificate as 10.8.1. Size 43,965,037 bytes (+91,339 bytes). [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45425062806/artifacts/14936930787) · [Android build](https://github.com/Per5on/spestoslav/actions/runs/45425062806) · [Mobile checks](https://github.com/Per5on/spestoslav/actions/runs/45425040496) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45425040439)
 
-- Added automatic mobile verification for pull requests, including strict TypeScript, fixture-based browser flows and thumbnail coverage and size reporting. Removed 17 unused mobile WebPs totalling 75,120 bytes from the repository. [Release plan](docs/PREVIEW_006_BACKLOG.md#preview-1091-bug-fix-release-plan)
+- Added automatic mobile verification for pull requests, including strict TypeScript, fixture-based browser flows and thumbnail coverage and size reporting. Removed 17 unused mobile WebPs totalling 75,120 bytes from the repository. [Release plan](docs/archive/PREVIEW_006_BACKLOG.md#preview-1091-bug-fix-release-plan)
 - The food and technology catalogue buttons now read „Обнови цени“. „Горива“ retains pull-to-refresh.
 - The three catalogue tabs and basket render rows as needed, starting with a batch of 15. Search suggestions also start at 15. In Chromium, the initial grocery card count fell from 40 to 15. Android timings remain open.
 - Fixed an avoidable sign-in prompt. After a protected request returns 401, the app checks the provider session and retries a safe read once if renewal succeeds.
-- In „Храни“ and „Техника“, tap a search suggestion to add it directly to the basket. Press Enter or the keyboard Search key to show all matches. Removed „Приложи“, „Изчисти“ and the selection checkboxes. [Search mock and timing](docs/NEXT_PREVIEW_MOCK.md#product-search-follow-up)
+- In „Храни“ and „Техника“, tap a search suggestion to add it directly to the basket. Press Enter or the keyboard Search key to show all matches. Removed „Приложи“, „Изчисти“ and the selection checkboxes. [Search mock and timing](docs/archive/NEXT_PREVIEW_MOCK.md#product-search-follow-up)
 - Verified the browser-only receipt prototype with two image sections, a single-photo fallback and Bulgarian fiscal QR metadata. Android document capture and multipage OCR remain open.
-- With an empty fuel cache and 300 ms added per API request, the browser mock took a median 359 ms from tab selection to the first price and 847 ms from navigation. A cached offline revisit took 19 ms from tab selection. Track the premature fuel empty message and the under-200 ms cold-load goal. [Mock results](docs/NEXT_PREVIEW_MOCK.md)
+- With an empty fuel cache and 300 ms added per API request, the browser mock took a median 359 ms from tab selection to the first price and 847 ms from navigation. A cached offline revisit took 19 ms from tab selection. Track the premature fuel empty message and the under-200 ms cold-load goal. [Mock results](docs/archive/NEXT_PREVIEW_MOCK.md)
 
-- Corrected mismatched product artwork in both tabs and replaced uncertain group matches with a neutral thumbnail. A SHA-256 manifest prevents duplicate downloads of the bundled artwork. The live API rollout remains pending. [Thumbnail plan](docs/PREVIEW_006_BACKLOG.md#thumbnail-reconciliation)
+- Corrected mismatched product artwork in both tabs and replaced uncertain group matches with a neutral thumbnail. A SHA-256 manifest prevents duplicate downloads of the bundled artwork. The live API rollout remains pending. [Thumbnail plan](docs/archive/PREVIEW_006_BACKLOG.md#thumbnail-reconciliation)
 
-- „Горива“ now loads grades, stations and prices in one locality-scoped request when the endpoint is available. The app shows a loading indicator until the price request completes and supports older API versions. [Timing and coverage](docs/NEXT_PREVIEW_MOCK.md#preview-1091-fuel-and-thumbnail-checks)
+- „Горива“ now loads grades, stations and prices in one locality-scoped request when the endpoint is available. The app shows a loading indicator until the price request completes and supports older API versions. [Timing and coverage](docs/archive/NEXT_PREVIEW_MOCK.md#preview-1091-fuel-and-thumbnail-checks)
 
 ## Preview 10.8.1 · build 016 · app 0.5.9
 
@@ -67,7 +75,7 @@ The approved release name is `0.6.0-alpha.1` (build `020`, Android version code 
 - Restored product and local store selection during receipt review after the catalogue refresh changes.
 - Fixed candidate receipt upload recovery after a lost database commit response. Retries with the same request key can recover the saved receipt and its photo. Backend rollout is pending.
 - Mobile tests, Android configuration, live browser checks and both hosted PostgreSQL jobs passed for source `dcbdea2`. [Rollout checks](https://github.com/Per5on/spestoslav/actions/runs/45249343835)
-- A delayed browser fixture rendered the saved Sofia A95 price in 140 ms, updated it after the new response and removed it when the town changed. Mobile checks, Android JavaScript export and both hosted PostgreSQL jobs passed for the catalogue changes in `504f36b`. On-device verification, including pull-to-refresh and background job execution, remains pending. [Catalogue checks](https://github.com/Per5on/spestoslav/actions/runs/45254713574) · [Release TODO](docs/PREVIEW_006_BACKLOG.md#build-016-release-plan)
+- A delayed browser fixture rendered the saved Sofia A95 price in 140 ms, updated it after the new response and removed it when the town changed. Mobile checks, Android JavaScript export and both hosted PostgreSQL jobs passed for the catalogue changes in `504f36b`. On-device verification, including pull-to-refresh and background job execution, remains pending. [Catalogue checks](https://github.com/Per5on/spestoslav/actions/runs/45254713574) · [Release TODO](docs/archive/PREVIEW_006_BACKLOG.md#build-016-release-plan)
 
 - Replaced mixed thumbnail fallbacks in „Храни“ and „Техника“ with 33 consistent representative WebPs. The preview approved by the owner shows separate artwork for tomatoes, bananas, kettles and coffee machines. The app uses a versioned image manifest and the same bundled artwork during outages. Existing product-linked photos and the illustrative-image notice are retained. Live API rollout and installed-app acceptance remain pending. [Approved preview](docs/references/preview016-thumbnail-reconciliation.jpg)
 
@@ -87,13 +95,13 @@ Read-only check of 1,585 active branches in 253 localities and all 28 regions. T
 - Compared the official grocery archives for 15, 21 and 22 November. The same 314 branches in 74 of 108 grocery localities were address or reviewed-label candidates on all three dates. The same 94 localities had at least one retailer and official locality match. Those 94 include 20 localities that need further branch matching. Fourteen lacked a repeatable retailer and locality match. Kaufland appeared in the 21 November archive and was absent from the other two samples. [Official archives](https://kolkostruva.bg/opendata)
 - The archive and the direct Burlex feed overlap at four reviewed branches in Велико Търново. All 2,711 matched amounts from the 22 November archive agreed with their current counterparts after BGN-to-EUR conversion. Their dates differ, so same-window corroboration is still pending. The two live Sofia pilot branches were different from the two archived Sofia branches.
 - **Historical currency regression.** The reviewed Burlex archive importer treated raw BGN amounts as EUR. Two live history samples showed 4.29 stored where the converted price is €2.19. The scoped repair passed the disposable PostgreSQL replay check. The 1,358-row production history correction remains open. The 3,588 current grocery prices audited came from the separate direct Burlex collector. [Burlex source](https://burlex.bg/kolkostruva/)
-- Verify source, currency, product, branch or offer scope, and validity before populating prices. Retain both observations and report disagreements before publication. Each feed needs an explicit freshness rule and a documented fallback for outages or missing locations. [Price verification TODO](docs/PREVIEW_006_BACKLOG.md#multi-source-price-verification)
+- Verify source, currency, product, branch or offer scope, and validity before populating prices. Retain both observations and report disagreements before publication. Each feed needs an explicit freshness rule and a documented fallback for outages or missing locations. [Price verification TODO](docs/archive/PREVIEW_006_BACKLOG.md#multi-source-price-verification)
 
 ## Bug fix · build 015 · app 0.5.8
 
 - Added missing verified branches for Varna and Veliko Tarnovo and published a fresh KARAI fuel update. The catalogue now surfaces priced products first and refreshes price data on resume.
 - Added price-cache generation, staged scheduled publication, source error handling and review-queue expiry checks.
-- Added candidate API limits for sign-in, password recovery and locality search. Removed `docs/12.docx` from this revision. [Build and rollout notes](docs/BUG_FIX_015.md)
+- Added candidate API limits for sign-in, password recovery and locality search. Removed `docs/12.docx` from this revision. [Build and rollout notes](docs/archive/BUG_FIX_015.md)
 - Verified the signed ARM APK and both hosted PostgreSQL jobs. [APK artifact](https://github.com/Per5on/spestoslav/actions/runs/45210084849/artifacts/14836831458) · [Android checks](https://github.com/Per5on/spestoslav/actions/runs/45210084849) · [Backend checks](https://github.com/Per5on/spestoslav/actions/runs/45210224790)
 
 ## Beta_10.8 · build 014 · app 0.5.7
