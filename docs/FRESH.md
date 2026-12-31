@@ -253,6 +253,8 @@ Do not describe an internal preview APK as a production release or Play Store re
 4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
 5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
 6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
+7. **Dependency security:** review the Build 26 npm audit advisories and installed dependency paths. Separate shipped-runtime exposure from development/build tooling, identify fixes compatible with Expo 54 / React Native 0.81, avoid automatic `npm audit fix` and breaking upgrades without owner approval, rerun the relevant mobile checks after any approved changes, and document accepted residual risk.
+8. **Browser regression harness:** resolve the Build 26 Preview007 synthetic-product fixture startup defect before treating the seven browser suites as executed. Correct fixture setup narrowly; do not weaken product assertions or interpret this harness failure as an application regression.
 
 ### Clarifications and constraints already recorded
 
@@ -273,10 +275,43 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
 - [ ] Basket icon uses the secondary theme color in both themes.
 - [ ] Feedback entry and form submission work; email delivery status is accurately reported.
+- [ ] npm dependency advisories are reviewed and remediated or explicitly accepted with runtime/tooling reachability rationale; Expo 54 compatibility is preserved unless a breaking upgrade is separately approved.
+- [ ] Browser fixture setup is deterministic from an empty isolated test database; all seven browser suites execute and their results are recorded.
 - [ ] Backend/mobile tests, browser regression, data validators and exact-commit CI pass.
 - [ ] Build metadata is `0.6.0` / `27`; package and ARM64 variant remain correct.
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
+
+### Build 26 verification checkpoint — 31 December 2026
+
+The following checks were run by the owner in a temporary detached worktree at the exact Build 26 source commit `2049033a42019a8333e4db980546dbc208e8035d`. The permanent `spestoslav-fresh` checkout and branch were not changed by these checks.
+
+**Passed locally**
+- Mobile `npm ci` completed; `npm run typecheck` passed.
+- `npm test` completed with exit code 0; the model, dependency, barcode, search, font, grocery grouping, comparison, vendor totals, cache, receipt, category, sync, catalogue, category-price, network, error and thumbnail checks passed. The ABI error printed by the preview-metadata test is an expected negative assertion; the test reported success.
+- `npx expo install --check` reported dependencies up to date.
+- `npx expo export --platform android` completed and produced the Android JavaScript bundle.
+- Backend `PYTHONPATH=. pytest -q`: **225 passed, 11 skipped, 1 warning** using the temporary worktree's Python 3.13 virtual environment and SQLAlchemy 2.1.10.
+- `python scripts/validate_inventory.py` reported 1,597 seed branches, 33 retailers in registry, 26 represented retailers, 5,291 canonical localities and zero duplicate branches. The owner explicitly excluded the single unmatched locality from verification; it is not an open finding.
+
+**Not run / not verified**
+- The 11 backend skips comprise 10 tests requiring a disposable PostgreSQL database and one real OCR fixture requiring Bulgarian Tesseract data. No shared or production database was used.
+- Local Android APK/native assembly was not run in this worktree.
+- Browser regression did not reach any browser suite. The runner generated synthetic fixtures, then its isolated API process exited during startup.
+
+**Browser harness diagnosis**
+- `mobile/scripts/verify-browser.py` is the intended self-contained runner. It starts an isolated fixture API on port 8774 and a static web server on port 8775, then invokes seven suites: legal, menu, network, preview007, fuel, toolbars and workflows.
+- Startup fails in `backend/tests/preview007_fixtures.py` while attaching images to exact-name products `SIM Мляко 1 L` and `SIM Олио 1 L`; the milk lookup returns `None`.
+- `backend/tests/scenario_api.py` imports the grocery catalogue, creates synthetic oil, bread and rice, but does not create synthetic milk. Neither exact `SIM` name appears in `data/`. The failure is therefore a missing synthetic fixture dependency, not evidence that the app's grocery refresh fails to restore catalogue products.
+- Result: all seven browser suites are **not run** (blocked at fixture API startup), not seven application test failures. Build 26 source was not modified to work around this.
+- Preserve the distinct fuel regression paths: the station-price test explicitly selects **Бензин 95** and checks its `1.45 €/L` fixture; the separate online-offer test leaves the default **Автогаз** selection active and checks an LPG offer at `1.87 €/L`. Do not conflate these assertions.
+
+**Dependency audit**
+- `npm ci` summarized 20 vulnerabilities (15 moderate, 4 high, 1 critical). A subsequent `npm audit --omit=dev` report listed 35 (30 moderate, 4 high, 1 critical); the discrepancy is unresolved and must be reconciled.
+- `npm ls` confirmed affected installed paths including `cross-spawn`, `glob`, `js-yaml`, `minimatch`, `node-forge`, `tar`, `terser`, `ua-parser-js` and `ws`, across Expo CLI/Metro, React Native and React Native Web dependency trees.
+- The dependency paths are known, but this inspection did not establish vulnerable-code reachability in the shipped Android runtime. No `npm audit fix`, lockfile change, package upgrade or Expo upgrade was performed. Build 27 must complete the approved security review before release acceptance.
+
+No application source, test fixture, lockfile, database, production service, workflow schedule, branch pointer or APK was changed by this verification session. The Android web export generated temporary `mobile/dist` output in the disposable worktree; browser evidence/logs were written under `/tmp/spestoslav-build26-browser`.
 
 **Current owner dependency:** none remains for the BENITA/SNG inclusion decisions recorded above. Implementation and verification remain open. No production DB write, production deployment, price publication, merge or APK release is implied by this planning document.
 
