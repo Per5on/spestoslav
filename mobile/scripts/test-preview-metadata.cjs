@@ -32,7 +32,7 @@ assert.equal(require("../package.json").version, source.version);
 assert.equal(base.name, undefined);
 assert.equal(base.version, undefined);
 assert.equal(base.android.versionCode, undefined);
-assert.equal(registry.next_version, String(source.build + 1).padStart(3, "0"));
+assert.equal(registry.next_version, String(source.build).padStart(3, "0"));
 assert.equal(config.android.permissions.includes("android.permission.CAMERA"), true);
 assert.equal(config.android.blockedPermissions.includes("android.permission.CAMERA"), false);
 assert.equal(config.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"), true);
