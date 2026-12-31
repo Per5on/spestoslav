@@ -31,8 +31,18 @@ with sync_playwright() as playwright:
             expect(radios).to_have_count(7)
             boxes = [radio.bounding_box() for radio in radios.all()]
             row_positions = {round(box["y"]) for box in boxes}
-            expected_rows = 1 if page.viewport_size["width"] > 340 else 2
-            assert len(row_positions) == expected_rows, (row_positions, boxes)
+            assert len(row_positions) == 2, (row_positions, boxes)
+            first_row = boxes[:4]
+            second_row = boxes[4:]
+            assert max(box["y"] for box in first_row) - min(box["y"] for box in first_row) < 2
+            assert max(box["y"] for box in second_row) - min(box["y"] for box in second_row) < 2
+            assert min(box["y"] for box in second_row) > max(box["y"] for box in first_row)
+            for row_id, row in (("fuel-choice-row-1", first_row), ("fuel-choice-row-2", second_row)):
+                row_bounds = toolbar.get_by_test_id(row_id).bounding_box()
+                widths = [box["width"] for box in row]
+                assert max(widths) - min(widths) < 2, (row_id, widths)
+                assert abs(row[0]["x"] - row_bounds["x"]) < 2, (row_id, row_bounds, row)
+                assert abs(row[-1]["x"] + row[-1]["width"] - row_bounds["x"] - row_bounds["width"]) < 2
             assert all(box["width"] >= 44 and box["height"] >= 44 for box in boxes)
             assert all(box["x"] + box["width"] <= page.viewport_size["width"] for box in boxes)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -119,13 +129,13 @@ with sync_playwright() as playwright:
     geometry(fuel=True)
     assert [radio.get_attribute("aria-label") for radio in toolbar.get_by_role("radio").all()] == [
         "Бензин 95", "Бензин 98+", "Дизел", "Дизел +", "Автогаз",
-        "Метанова станция", "Зарядна станция",
+        "Метан", "Зарядна станция",
     ]
     selected_fuel = toolbar.get_by_role("radio", name="Бензин 98+")
     selected_fuel.click()
     expect(selected_fuel).to_have_attribute("aria-checked", "true")
     expect(toolbar.get_by_role("radio")).to_have_count(7)
-    methane = toolbar.get_by_role("radio", name="Метанова станция", exact=True)
+    methane = toolbar.get_by_role("radio", name="Метан", exact=True)
     methane.click()
     expect(methane).to_have_attribute("aria-checked", "true")
     electric = toolbar.get_by_role("radio", name="Зарядна станция", exact=True)
