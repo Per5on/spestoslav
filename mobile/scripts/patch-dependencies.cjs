@@ -47,28 +47,33 @@ function patchExpoCliTarApi() {
   const marker = "SPESTOVNIK_TAR8_COMPAT";
   if (source.includes(marker)) return;
 
-  const match = source.match(
-    /((?:var|const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*require\((['"])tar\3\);?)/,
-  );
-  if (!match) throw Error(`Expo CLI tar import changed; review compatibility patch: ${file}`);
-
-  const tarModule = match[2];
+  const lazyCall = source.match(/\\(0,\\s*([A-Za-z_$][\\w$]*)\\(\\)\\)\\.extract/);
+  const directCall = source.match(/\\(0,\\s*([A-Za-z_$][\\w$]*)\\.extract\\)|([A-Za-z_$][\\w$]*)\\.extract/);
+  const tarLoader = lazyCall ? lazyCall[1] : (directCall && (directCall[1] || directCall[2]));
+  if (!tarLoader) throw Error(`Expo CLI tar extraction call changed; review compatibility patch: ${file}`);
+  const tarExpression = lazyCall ? `${tarLoader}()` : tarLoader;
+  const callPattern = lazyCall
+    ? new RegExp("\\\\(0,\\\\s*" + tarLoader + "\\\\(\\\\)\\\\)\\\\.extract")
+    : new RegExp("(?:\\\\(0,\\\\s*" + tarLoader + "\\\\.extract\\\\)|" + tarLoader + "\\\\.extract)");
+  const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
+  if (callPatchedSource === source) {
+    throw Error(`Expo CLI extraction call could not be replaced: ${file}`);
+  }
   const compatibility = `
 /* ${marker}: bridge Expo CLI's v7 stream pipeline to tar v8. */
 function tarExtractCompat(options, files) {
-  const originalExtract = ${tarModule}.extract;
+  const tarApi = ${tarExpression};
+  const originalExtract = tarApi.extract;
   if (typeof originalExtract !== "function") {
     throw new Error("Expected tar 8 extract() export for Expo CLI compatibility");
   }
   const { PassThrough, Writable } = require("node:stream");
-  // Leave any already-modern call untouched.
   if (!options || options.input || options.file) {
-    return originalExtract.call(${tarModule}, options, files);
+    return originalExtract.call(tarApi, options, files);
   }
-
   const input = new PassThrough();
   const extraction = originalExtract.call(
-    ${tarModule},
+    tarApi,
     { ...options, input, onEntry: options.onEntry || options.onentry },
     files && files.length ? files : undefined,
   );
@@ -90,18 +95,7 @@ function tarExtractCompat(options, files) {
   return output;
 }
 `;
-
-  const callPattern = new RegExp(
-    "(?:\\(0,\\s*" + tarModule + "\\.extract\\)|" + tarModule + "\\.extract)",
-  );
-  if (!callPattern.test(source)) {
-    const extractIndex = source.lastIndexOf("extract");
-    const diagnostic = source.slice(Math.max(0, extractIndex - 240), extractIndex + 520);
-    throw Error(`Expo CLI extraction call changed; tar import=${tarModule}; source excerpt: ${diagnostic}`);
-  }
-  const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
-  const patched = callPatchedSource.replace(match[1], match[1] + compatibility);
-  fs.writeFileSync(target, patched);
+  fs.writeFileSync(target, callPatchedSource + "\\n" + compatibility);
 }
 
 patchExpoCliTarApi();
