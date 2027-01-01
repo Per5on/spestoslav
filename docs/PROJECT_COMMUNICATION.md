@@ -450,3 +450,10 @@ The correction is commit `76618416648fe5f818c8ddc7a6f2922d97274c85` on `build27/
 ### 31 December 2026 — shared browser fixture correction carried forward
 
 The owner clarified that the Preview007 browser fixture repair applies to all future builds and is to be transposed to `main` when the Build26-derived line is carried there, not treated as Build27-only. The shared `spestoslav-fresh` branch now explicitly registers the barcode-backed synthetic milk, separate bread, oil and rice with `GroceryIdentity` and `LOCAL_SIMULATION` provenance in commit `0278e24b147efa1fc9cfe53ad8e5117415ce2db0`. Existing browser assertions remain unchanged. `main` was inspected and still lacks the explicit identity registration; it was deliberately left untouched pending the later transposition. Verification of this new commit remains pending.
+
+
+## 1 January 2027 — dependency update scope clarification
+
+The owner clarified that the security remediation is a coordinated dependency update, not a tar-only change: when connected packages require compatible updates, evaluate and update the set together rather than changing only one package in isolation. The owner used the analogy of replacing all four wheels rather than changing only one. The committed override set therefore includes the related Expo/React Native and transitive dependency overrides alongside `tar@8.2.4`.
+
+The coordinated dependency change was committed and pushed as `cbd372eb43604520c5f99306fd80af1c209d90d4` on `spestoslav-fresh`. Local mobile checks and Android JavaScript export completed successfully. The remaining moderate npm audit findings, exact-commit hosted CI, Build 27 implementation and APK verification remain open. No APK build or production action was authorized or performed by this documentation entry.
