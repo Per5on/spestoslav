@@ -593,11 +593,16 @@ def merchant_directory(
     retailer_code: str | None = Query(default=None, max_length=80),
     db: Session = Depends(get_db),
 ):
+    category_filter = (
+        Category.code.in_(("groceries", "FOOD"))
+        if category_code == "groceries"
+        else Category.code == category_code if category_code else True
+    )
     retailer_query = (
         select(Retailer.code, Retailer.name, Retailer.category_code)
         .join(Category, Category.code == Retailer.category_code)
         .where(Retailer.active.is_(True), Category.active.is_(True))
-        .where(Category.code == category_code if category_code else True)
+        .where(category_filter)
         .order_by(Category.sort_order, Retailer.name, Retailer.code)
     )
     retailers = db.execute(retailer_query).all()
@@ -614,7 +619,7 @@ def merchant_directory(
         .join(Category, Category.code == Retailer.category_code)
         .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True), Category.active.is_(True))
-        .where(Category.code == category_code if category_code else True)
+        .where(category_filter)
         .where(Retailer.code == retailer_code if retailer_code else True)
         .order_by(
             Category.sort_order, Retailer.name, locality_name, Locality.id,
