@@ -13,7 +13,7 @@ const existing = new Map([
   ["1017", /алабин.*\b1\b/i],
 ]);
 
-export function missingMiniBranches(stores: (Omit<Store, "branch_name"> & { branch_name?: string | null; locality_id?: string })[], localityId?: string) {
+export function missingMiniBranches(stores: (Omit<Store, "branch_name"> & { branch_name?: string | null; locality_id?: string | null })[], localityId?: string) {
   const known = stores.filter(s => s.retailer_code === "mini_mart" || /^mini mart$/i.test(s.retailer_name));
   return miniBranches.filter(b => {
     if (localityId && b.locality_id !== localityId) return false;
