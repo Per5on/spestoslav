@@ -307,8 +307,9 @@ def search_localities(
     prefix = or_(*(name.startswith(value, autoescape=True) for name, value in matches))
     display_name = func.lower(func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name))
 
-    # A locality is selectable only when it has a live branch in a supported
-    # category, or an alternative-fuel station explicitly assigned to it.
+    # The locality picker is limited to settlements with a live vendor
+    # branch in a supported category. Alternative-fuel station matching is
+    # handled by its own endpoint and must not expand the picker.
     branch_vendor = exists(
         select(1)
         .select_from(StoreBranch)
@@ -322,12 +323,7 @@ def search_localities(
             Category.code.in_(("groceries", "technology", "fuel", "FOOD")),
         )
     )
-    # Reuse the precomputed station matches. Search itself remains a DB query
-    # constrained by the text and the already-computed eligible locality IDs.
     # Duplicate names retain their municipality and region context.
-    station_matches = _station_matches_by_locality(db)
-    station_locality_ids = set(station_matches)
-    alternative_fuel = Locality.id.in_(station_locality_ids)
 
     localities = db.scalars(
         select(Locality)
@@ -343,7 +339,7 @@ def search_localities(
             )
         )
         .where(Locality.on_map.is_(True))
-        .where(or_(branch_vendor, alternative_fuel))
+        .where(branch_vendor)
         .where(contains)
         .order_by(
             prefix.desc(),
