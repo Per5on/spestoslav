@@ -379,8 +379,14 @@ This section supersedes conflicting older wording elsewhere in this document and
 - Level A locality resolution must preserve and use source locality/settlement text and progressively broader municipality/region context when canonical locality IDs are absent. Do not drop valid station records solely because `locality_id` is null, and do not fabricate an exact locality match from ambiguous region-only text. Keep locality scoping and report the matched level/provenance.
 
 ### Working hours
-- Работно време is a static reference list grouped under Храни, Техника and Горива in the existing three-dot menu. It is manually reviewed monthly; it must not fetch/update schedules dynamically on every screen visit.
-- **UpHours is the verified working-hours source**: `https://bg.uphours.com/`. Link the source visibly from the working-hours screen. Use its vendor-confirmed schedules as the verified reference; record the source URL and review date. Where a chain is not represented or a record cannot be verified there, do not invent hours or silently present an unverified schedule as confirmed.
+- Работно време is a static nationwide branch directory grouped under Храни, Техника and Горива in the existing three-dot menu. Bundle schedules locally; do not fetch/update schedules dynamically on each screen visit and do not add a locality selector.
+- **UpHours is the verified working-hours source**: `https://bg.uphours.com/`. Link directly to the relevant UpHours source page. Keep source provenance internally, but do not display a review date or expire a schedule merely because it is 3–6 months old. If a schedule is absent from UpHours, show it as unpublished/unknown; never invent hours or silently promote another source to verified.
+- Current implementation gap: `WorkingHoursScreen.tsx` currently contains only the three category entry links and chain counts. It is not yet the required branch-level nationwide directory and must not be marked complete.
+
+### Merchant directory data and pagination
+- The committed seed contains 30 BENITA branches (BENITA17 excluded while under repair) and three SNG IQ Card branches. SNG retains `THIRD_PARTY_DIRECTORY` provenance and must not be described as operator-confirmed.
+- The seed and offline snapshot retain source-text locality rows with null canonical IDs via `locality_match_scope=SOURCE_TEXT`; preserve city/settlement, municipality, region and address. Do not force a false canonical match.
+- Merchant directory browsing must expose category and retailer filters before pagination so a retailer cannot be hidden behind the first 100 rows of another category.
 
 ### Other approved Build 27 decisions
 - Remove the Магазини heading/vendor list beneath the product search in Храни and Техника only. Keep Търговски обекти and its directory working.
