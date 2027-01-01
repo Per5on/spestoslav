@@ -37,17 +37,17 @@ with sync_playwright() as p:
  assert labels==['Сканирай','Касови бележки','Работно време','Вход','Настройки','За приложението'],labels
  page.screenshot(path=str(args.output_dir/'preview005-issue8-menu-bg.png'))
  page.get_by_role('menuitem',name='Работно време',exact=True).click()
- hours=page.get_by_test_id('working-hours-branch')
- expect(hours).to_have_count(1)
- expect(hours.get_by_text('Kaufland',exact=False)).to_be_visible()
- expect(hours.get_by_text('Понеделник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Неделя',exact=True)).to_be_visible()
- expect(hours.get_by_text('07:00–21:30',exact=True).first).to_be_visible()
- expect(hours.get_by_text('07:00–21:30',exact=True)).to_have_count(7)
- expect(hours.get_by_text('Проверено от официален източник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Официален източник',exact=True)).to_be_visible()
- expect(hours.get_by_text('Бъдни вечер',exact=False)).to_be_visible()
- proof['working_hours_screen_shows_weekly_hours_exceptions_and_source']=True
+ hours=page.get_by_test_id('working-hours-screen')
+ expect(hours).to_be_visible()
+ categories=page.get_by_test_id('working-hours-category')
+ expect(categories).to_have_count(3)
+ for title,total in [('Храни','585 обекта в UpHours'),('Техника','96 обекта в UpHours'),('Горива','488 обекта в UpHours')]:
+  category=categories.filter(has_text=title)
+  expect(category).to_have_count(1)
+  expect(category.get_by_text(total,exact=True)).to_be_visible()
+  expect(category.get_by_role('link',name=f'{title} – UpHours',exact=True)).to_be_attached()
+ expect(hours.get_by_text('Данните и адресите се отварят в UpHours.',exact=False)).to_be_visible()
+ proof['working_hours_screen_shows_three_nationwide_uphours_directories']=True
  page.get_by_role('button',name='Назад',exact=True).click()
  page.get_by_role('button',name='Отвори менюто',exact=True).click()
  page.get_by_role('menuitem',name='За приложението',exact=True).click()
