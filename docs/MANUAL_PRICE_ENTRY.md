@@ -1,11 +1,8 @@
-# Manual price entry
+# Legacy manual batch-import utility
 
-External source acquisition for Fuelo, Broshura and other providers is manual:
-open the source page, read the displayed offer, and transcribe the observation.
-This applies equally to groceries, technology and fuel. Broshura listings,
-brochures, and official retailer product pages are valid manual references.
-Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or
-automatically copy source content.
+**This document describes a legacy/manual batch-import utility only. It is not the approved recurring price-check workflow.** The owner-requested product behavior is a weekly in-app reminder for the automatic price-check routine; do not describe that requirement as manual field work. Fuelo is the fuel-price source.
+
+The utility below validates pre-prepared observations and supports a separately approved import. It does not implement the in-app reminder or automatic price-check routine. Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or automatically copy provider content unless a source-specific method is separately documented and approved.
 
 Record the generally available price. The current batch schema does not encode
 loyalty-card eligibility, so do not publish a card-only price as if it were
