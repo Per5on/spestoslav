@@ -9,11 +9,13 @@ import type { Store } from "./model";
 
 type Branch = Omit<Store, "branch_name"> & {
   category_code: string;
-  locality_id: string;
+  locality_id: string | null;
   locality_name: string;
   municipality: string | null;
   region: string | null;
   branch_name: string | null;
+  locality_match_scope?: string;
+  source?: string;
 };
 type RetailerOption = { code: string; name: string; category_code: string };
 type Page = {
@@ -100,7 +102,7 @@ export function MerchantDirectoryScreen() {
   for (const branch of [...visibleBranches, ...additions]) {
     const category = normalizedCategory(branch.category_code);
     const localities = categories.get(category) ?? new Map<string, Branch[]>();
-    const key = snapshot
+    const key = snapshot || !branch.locality_id
       ? [branch.locality_name, branch.municipality, branch.region].join("|")
       : branch.locality_id;
     const branches = localities.get(key) ?? [];
@@ -173,9 +175,13 @@ export function MerchantDirectoryScreen() {
               <Text accessibilityRole="header" style={s.productName}>{branches[0].locality_name}</Text>
               {branches[0].region && <Text style={s.meta}>{[branches[0].municipality, branches[0].region].filter(Boolean).join(" · ")}</Text>}
               {branches.map(branch => (
-                <Text key={branch.id} style={s.meta}>
-                  {[branch.retailer_name, branch.branch_name, branch.address].filter(Boolean).join(" · ")}
-                </Text>
+                <View key={branch.id} style={{ gap: 2 }}>
+                  <Text style={s.meta}>
+                    {[branch.retailer_name, branch.branch_name, branch.address].filter(Boolean).join(" · ")}
+                  </Text>
+                  {branch.source === "THIRD_PARTY_DIRECTORY" &&
+                    <Text style={s.meta}>{t("directoryThirdParty")}</Text>}
+                </View>
               ))}
             </View>
           ))}
