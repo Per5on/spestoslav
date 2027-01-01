@@ -1013,3 +1013,17 @@ production service, workflow schedule, branch pointer or APK was changed.
 ## 31 December 2026 — shared browser fixture correction carried to Fresh
 
 Applied the approved local-only fixture identity correction to the permanent `spestoslav-fresh` branch in commit `0278e24b147efa1fc9cfe53ad8e5117415ce2db0`. The barcode-backed `SIM Мляко 1 L` remains distinct from `SIM Хляб 500 g`; milk, bread, oil and rice are all registered with explicit `GroceryIdentity` rows using `LOCAL_SIMULATION` provenance. The existing browser assertions were not changed. The equivalent invariant is required in every future build and must be carried to `main` when the Build26-derived line is transposed; `main` was inspected and remains unchanged. This source change has not yet been locally executed or hosted-tested, so the browser suites remain unverified.
+
+
+## 1 January 2027 — coordinated mobile dependency remediation and Android export
+
+- Updated the mobile dependency override set as a coordinated compatibility change, not a tar-only patch. The committed set covers Expo, React Native, Expo Font, `cross-spawn`, `ua-parser-js`, `terser`, nested `js-yaml` and `ws`, and `tar@8.2.4`; `package-lock.json` was regenerated and dependencies installed under Node `v24.24.0`.
+- Verified the installed Expo CLI dependency tree resolves `tar@8.2.4`. `npx expo install --check` and `npx tsc --noEmit` passed. The full `npm test` command chain completed; all listed test scripts reported success. The preview-metadata script emitted the intentional ARM64-only rejection when exercising a 32-bit ABI, then reported its checks passed. The owner clarified that this rejection is the required rule; no code change was requested.
+- `npx expo export --platform android` completed successfully, bundling 818 modules and processing 112 assets. Expo reported one 3.04 MB Android Hermes bundle and 7.32 KB metadata file. A subsequent filesystem listing confirmed both exported files exist.
+- The latest `npm audit --omit=dev` result after the dependency update was 26 moderate vulnerabilities and no high-severity findings. Remaining findings are not considered resolved: the advisory paths and shipped-runtime reachability still require review and an explicit residual-risk decision.
+- Committed as `cbd372eb43604520c5f99306fd80af1c209d90d4` (`fix: update dependencies`) on `spestoslav-fresh`. The first push was rejected because the remote had advanced; the owner fetched, reviewed the divergence, rebased the local dependency commit onto remote `50452b7`, and successfully pushed the resulting commit. Local HEAD and origin were subsequently confirmed at `cbd372e`; tracked files were clean.
+- Untracked local items `../backup-tar8-20270101-163614/` and `../tatus --short` were left untouched.
+- A read-only GitHub check for push-triggered workflow runs and commit statuses on `cbd372e` returned none. Do not claim hosted CI passed for this commit.
+- No APK/native assembly, database operation, production deployment, merge to `main`, price publication or release was performed.
+
+**Next:** complete the remaining Build 27 scope and browser regression; obtain exact-commit hosted CI evidence; review/accept the remaining npm advisories; then use the approved GitHub Actions APK workflow, verify the artifact and SHA-256, and report physical-device acceptance separately.
