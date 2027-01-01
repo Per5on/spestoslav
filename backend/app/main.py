@@ -381,7 +381,7 @@ class StoreBranchResponse(BaseModel):
     retailer_code: str
     retailer_name: str
     category_code: str
-    locality_id: str
+    locality_id: str | None
     locality_name: str
     branch_name: str | None = None
     address: str
@@ -391,6 +391,8 @@ class MerchantBranchResponse(StoreBranchResponse):
     category_code: str
     municipality: str | None
     region: str | None
+    locality_match_scope: str
+    source: str
 
 
 class MerchantDirectoryRetailerResponse(BaseModel):
@@ -600,12 +602,17 @@ def merchant_directory(
     )
     retailers = db.execute(retailer_query).all()
 
-    locality_name = func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
+    locality_name = func.coalesce(
+        func.nullif(Locality.name_bg, ""), Locality.name,
+        StoreBranch.settlement, StoreBranch.city, "Неизвестно",
+    )
+    municipality_name = func.coalesce(Locality.municipality, StoreBranch.municipality)
+    region_name = func.coalesce(Locality.region, StoreBranch.region)
     rows = db.execute(
-        select(StoreBranch, Retailer, locality_name, Locality.municipality, Locality.region)
+        select(StoreBranch, Retailer, locality_name, municipality_name, region_name)
         .join(Retailer, Retailer.code == StoreBranch.retailer_code)
         .join(Category, Category.code == Retailer.category_code)
-        .join(Locality, Locality.id == StoreBranch.locality_id)
+        .outerjoin(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True), Category.active.is_(True))
         .where(Category.code == category_code if category_code else True)
         .where(Retailer.code == retailer_code if retailer_code else True)
@@ -623,12 +630,14 @@ def merchant_directory(
                 retailer_code=retailer.code,
                 retailer_name=retailer.name,
                 category_code=retailer.category_code,
-                locality_id=str(branch.locality_id),
+                locality_id=str(branch.locality_id) if branch.locality_id else None,
                 locality_name=name,
                 municipality=municipality,
                 region=region,
                 branch_name=branch.branch_name,
                 address=branch.address,
+                locality_match_scope="CANONICAL" if branch.locality_id else "SOURCE_TEXT",
+                source=branch.source,
             )
             for branch, retailer, name, municipality, region in rows[:limit]
         ],
