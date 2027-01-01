@@ -267,7 +267,9 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     assert [branch["address"] for branch in last["branches"]] == ["Main street 2"]
     assert last["next_offset"] is None
     assert client.get("/api/v1/merchant-directory", params={"offset": 2}).json() == {
-        "branches": [], "next_offset": None,
+        "branches": [],
+        "retailers": [{"code": "TEST", "name": "Test Market", "category_code": "FOOD"}],
+        "next_offset": None,
     }
     assert client.get("/api/v1/merchant-directory", params={"limit": 201}).status_code == 422
 
