@@ -8,7 +8,7 @@ const config = require("../app.config.js");
 const base = require("../app.json").expo;
 const registry = require("../../docs/references/preview-sequence.json");
 const { androidVariant } = require("./preview-label.cjs");
-assert.equal(source.build, 26);
+assert.equal(source.build, 27);
 assert.equal(source.version, "0.6.0");
 assert.equal(config.name, "Спестовник");
 assert.equal(config.android.versionCode, source.build);
