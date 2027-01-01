@@ -53,8 +53,8 @@ function patchExpoCliTarApi() {
   if (!tarLoader) throw Error("Expo CLI tar extraction call changed; review compatibility patch: " + file);
   const tarExpression = lazyCall ? tarLoader + "()" : tarLoader;
   const callPattern = lazyCall
-    ? new RegExp(tarLoader + "\\(\\)\\)\\.extract")
-    : new RegExp(tarLoader + "\\.extract");
+    ? new RegExp("\\(0,\\s*" + tarLoader + "\\(\\)\\)\\.extract")
+    : new RegExp("(?:\\(0,\\s*" + tarLoader + "\\.extract\\)|" + tarLoader + "\\.extract)");
   const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
   if (callPatchedSource === source) {
     throw Error(`Expo CLI extraction call could not be replaced: ${file}`);
