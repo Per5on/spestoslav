@@ -1040,3 +1040,14 @@ Applied the approved local-only fixture identity correction to the permanent `sp
 - Reconfirmed feedback settings without secrets: Brevo configured; sender and recipient `ivyovchev@gmail.com`; delivery remains disabled pending separately approved controlled test.
 - Build 27 packaging explanation: current `mobile/preview.json` remains build 26; product changes/data reconciliation are not complete; exact-tip hosted verification is absent. Metadata must only advance when the implementation is accepted; CI, APK assembly/artifact inspection and physical-device acceptance are separate evidence gates.
 - No code, data, database, deployment, workflow, metadata or APK changes were made in this documentation/pre-check session.
+
+
+## 1 January 2027 — Build 27 UI fixes and price-check workflow correction
+
+- Working branch confirmed from the live Git ref: `spestoslav-fresh`. The branch tip before these changes was `2bd4629c0e5d3373a49ea02e3441a12d5aeadfea`.
+- Removed the locality-based `Магазини` vendor panel beneath the catalogue search in `mobile/App.tsx`; the separate `Търговски обекти` directory and its navigation remain untouched. Commit: `4a090faae7c1575037da62d7432adddbc0e5d998`.
+- Changed the header basket icon to the theme-aware secondary accent using the existing `useUI().color` resolver; added a browser assertion in `mobile/scripts/test-browser-toolbars.py`. Commit: `d46f1d8b1d1d90cd09c862910c3cc7b5870cfc55`.
+- These changes were made directly on `spestoslav-fresh`. Hosted CI and browser execution for the resulting exact tip have not yet been checked; do not call the assertion passed until it runs.
+- Owner correction: the requested price-check behavior is a **weekly in-app reminder for the automatic price-check routine**, not manual weekly price transcription. Fuelo is the fuel-price source. The reminder, automatic source-check mechanism, legacy manual importer and publication are distinct; implementation status remains to be verified. No disabled workflow was re-enabled and no prices were collected or published.
+- UpHours remains the verified working-hours source. The static screen still needs data/scope reconciliation: the committed 20 December batch is branch-specific Велико Търново data from retailer pages, not an UpHours-verified three-category list. Do not relabel it as UpHours data or present branch-specific hours as chain-wide.
+- No database writes, production deployment, merge to `main`, APK build or publication was performed.
