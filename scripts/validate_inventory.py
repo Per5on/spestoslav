@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only validation of seed provenance, duplicates and canonical locality links."""
+"""Validate seed provenance, duplicates and explicit locality-match scope."""
 
 import csv
 import json
@@ -64,14 +64,14 @@ def validate():
         "seed_branches": len(seed),
         "retailers_in_registry": len(retailers),
         "represented_retailers": len({row["retailer_code"] for row in seed}),
-        "canonical_localities": len(localities),
+        "canonical_locality_reference_rows": len(localities),
+        "canonical_locality_branches": sum(
+            row.get("locality_match_scope", "CANONICAL") == "CANONICAL" for row in seed
+        ),
+        "source_text_locality_branches": sum(
+            row.get("locality_match_scope", "CANONICAL") == "SOURCE_TEXT" for row in seed
+        ),
         "duplicate_branches": 0,
-        "unmatched_localities": sum(
-            row.get("locality_match_scope", "CANONICAL") == "SOURCE_TEXT" for row in seed
-        ),
-        "source_text_localities": sum(
-            row.get("locality_match_scope", "CANONICAL") == "SOURCE_TEXT" for row in seed
-        ),
     }
 
 
