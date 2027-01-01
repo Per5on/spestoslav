@@ -684,8 +684,6 @@ def working_hours(
     for branch, retailer, locality in branches:
         schedule = schedules.get(branch.id)
         status = schedule.status if schedule else "NOT_PUBLISHED"
-        if schedule and schedule.checked_at < now - timedelta(days=45):
-            status = "STALE"
         result.append({
             "id": str(branch.id),
             "retailer_name": retailer.name,
