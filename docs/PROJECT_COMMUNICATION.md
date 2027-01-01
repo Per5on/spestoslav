@@ -487,3 +487,8 @@ The owner corrected the previous “manual price collection” interpretation:
 - Existing disabled GitHub price-check workflows do not establish that the in-app reminder is implemented. Verify the app/backend scheduling path and report it accurately.
 
 This correction supersedes the manual-field-work wording in the 1 January consolidated record and the current Build 27 handoff. Do not ask the owner to repeat it.
+
+
+## 1 January 2027 — owner clarification: Fuelo visit–see–record
+
+The owner clarified that the weekly Fuelo price task does **not** require an API connection. Fuelo is used by manually visiting the public site, viewing the displayed prices and recording the observations in Спестовник. This applies to the entire fuel chain, irrespective of selected locality. It is not scraping, a collector, API integration or automatic price publication. The reminder is fixed to Monday 07:00 EET; when offline at that time, the task must remain pending and surface when connectivity returns for the user to carry out the visit–see–record process. The previous assistant interpretation that an API connection was a prerequisite was wrong. The outstanding app work is to implement the mobile recording workflow and scheduled reminder/offline pending behavior.
