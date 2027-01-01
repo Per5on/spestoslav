@@ -474,3 +474,16 @@ The owner explicitly corrected the pre-check interpretation and required this in
 9. **Packaging reason:** naming is already confirmed. Build 27 is not ready because `mobile/preview.json` still records build 26, implementation/data reconciliation are outstanding, and exact-final-commit hosted CI is not evidenced. Do not advance metadata prematurely. CI, APK assembly/artifact inspection and physical-device acceptance are distinct gates.
 
 These decisions supersede contradictory historical checklist/PR wording. Follow the latest owner instruction and this consolidated record; do not ask the owner to repeat these decisions.
+
+
+## 1 January 2027 — correction: weekly automatic price-check reminder
+
+The owner corrected the previous “manual price collection” interpretation:
+
+- The requested product behavior is a **weekly reminder from within the app for the automatic price-check routine**. “Automatic” must not be rewritten as “manual field work” or as a weekly task for the owner to transcribe prices.
+- The reminder cadence is weekly (the owner said “weekly, if I am not mistaken”; retain weekly as the working requirement and verify the earlier detailed request before final scheduling).
+- Fuelo is the fuel-price source.
+- This does not mean scraping provider sites, parsing undocumented pages/endpoints, or publishing prices without the established safeguards. Do not conflate an in-app reminder, the automatic check mechanism, the legacy manual batch importer, and price publication; they are separate concerns.
+- Existing disabled GitHub price-check workflows do not establish that the in-app reminder is implemented. Verify the app/backend scheduling path and report it accurately.
+
+This correction supersedes the manual-field-work wording in the 1 January consolidated record and the current Build 27 handoff. Do not ask the owner to repeat it.
