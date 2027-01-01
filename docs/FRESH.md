@@ -397,3 +397,24 @@ This section supersedes conflicting older wording elsewhere in this document and
 ### Packaging and verification gate
 - Build 27 is not blocked by a missing naming decision: the target metadata and identity are already specified above. The reason it is not ready is that `mobile/preview.json` still declares build 26, the product-scope changes and data reconciliation remain incomplete, and hosted checks must be run against the exact final commit before packaging. The previous successful mobile/backend workflow runs are evidence for their own SHAs only, not for a later tip.
 - Do not change `mobile/preview.json` to 27 until the implementation is accepted for the Build 27 sequence. Do not claim exact-head CI until workflows report success for the exact commit. APK assembly, artifact inspection and physical-device acceptance are separate gates.
+
+
+## Current checkpoint — 1 January 2027 (remaining pre-build checks)
+
+The latest completed mobile browser workflow is [run 53172529852](https://github.com/Per5on/spestoslav/actions/runs/53172529852), which passed mobile type/unit checks, Android JavaScript export and all configured Playwright browser suites on code commit `73bbafbd71c61fae4ea4b8b63e07b7c8ba6099c5`. Later branch commits recorded documentation; this workflow is not evidence for a newer application-code SHA.
+
+**Completed in this session**
+- Locality search received a synthetic SQLite performance/plan probe (5,291 locality rows, 1,597 branch rows; median 8–9 ms, P95 8.5–12.3 ms for tested terms). This does not substitute for the actual repository fixture/data benchmark.
+- Feedback navigation and code paths were inspected; automated mocked provider tests exist. Delivery remains disabled and no live email was sent.
+- Dependency audit state and weekly reminder implementation were checked and recorded in `ACTIVITY_LOG.md`.
+
+**Still open before Build 27 acceptance**
+- Actual-data SQLite query-plan and latency verification.
+- Advisory-by-advisory npm review and runtime/tooling reachability assessment; latest recorded production-dependency audit has 26 moderate, zero high findings, not a clean audit.
+- Controlled live feedback delivery test, only after separate owner approval.
+- Weekly in-app reminder for the automatic price-check routine; not implemented.
+- Exact-final-commit hosted checks, then approved APK assembly, artifact/SHA-256 verification and physical-device acceptance as separate gates.
+
+**Deferred by owner:** nationwide bundled branch-level UpHours schedules are a future implementation phase, not a current pre-build blocker. The present three-category UpHours directory must not be represented as a complete branch schedule dataset.
+
+No APK, database write, production deployment, price publication or release was performed in this check session. Continue only on `spestoslav-fresh`; keep Build 26 metadata until Build 27 implementation is accepted.
