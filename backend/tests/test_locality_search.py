@@ -278,6 +278,12 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     assert page["retailers"] == [
         {"code": "TEST", "name": "Test Market", "category_code": "FOOD"},
     ]
+    grocery_filter = client.get(
+        "/api/v1/merchant-directory", params={"category_code": "groceries"}
+    ).json()
+    assert [item["retailer_name"] for item in grocery_filter["branches"]] == [
+        "Test Market", "Test Market",
+    ]
     assert client.get(
         "/api/v1/merchant-directory", params={"category_code": "technology"}
     ).json()["branches"] == []
