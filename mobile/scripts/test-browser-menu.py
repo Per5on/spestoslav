@@ -82,18 +82,22 @@ with sync_playwright() as p:
  about.get_by_role('button',name='Търговски обекти',exact=True).click()
  directory=page.get_by_test_id('merchant-directory')
  expect(directory).to_be_visible()
- expect(directory.get_by_text('Зора',exact=True)).to_be_visible()
- expect(directory.get_by_text('SNG',exact=True)).to_be_visible()
- directory.get_by_role('button',name='Техника',exact=True).click()
- expect(directory.get_by_text('Зора',exact=True)).to_be_visible()
- expect(directory.get_by_text('SNG',exact=True)).not_to_be_visible()
- directory.get_by_role('button',name='Зора',exact=True).click()
+ expect(directory.get_by_role('button',name='Зора',exact=True)).to_be_visible()
+ expect(directory.get_by_role('button',name='SNG',exact=True)).to_be_visible()
+ with page.expect_response(lambda response: '/api/v1/merchant-directory' in response.url and 'category_code=technology' in response.url):
+  directory.get_by_role('button',name='Техника',exact=True).click()
+ expect(directory.get_by_role('button',name='Зора',exact=True)).to_be_visible()
+ expect(directory.get_by_role('button',name='SNG',exact=True)).not_to_be_visible()
+ with page.expect_response(lambda response: '/api/v1/merchant-directory' in response.url and 'retailer_code=zora' in response.url):
+  directory.get_by_role('button',name='Зора',exact=True).click()
  assert ('technology','zora') in merchant_queries,merchant_queries
- directory.get_by_role('button',name='Горива',exact=True).click()
- expect(directory.get_by_text('SNG',exact=True)).to_be_visible()
+ with page.expect_response(lambda response: '/api/v1/merchant-directory' in response.url and 'category_code=fuel' in response.url):
+  directory.get_by_role('button',name='Горива',exact=True).click()
+ expect(directory.get_by_role('button',name='SNG',exact=True)).to_be_visible()
  expect(directory.get_by_text('Външен справочник · не е потвърдено от оператора',exact=True)).to_be_visible()
  assert ('fuel','') in merchant_queries,merchant_queries
- page.get_by_role('button',name='Назад',exact=True).click()
+ page.get_by_role('button',name='Отвори менюто',exact=True).click()
+ page.get_by_role('menuitem',name='За приложението',exact=True).click()
  expect(about).to_be_visible()
  proof['merchant_directory_filters_and_level_a_provenance']=True
  about.get_by_role('button', name='Трети страни', exact=True).click()
