@@ -95,7 +95,9 @@ function tarExtractCompat(options, files) {
     "(?:\\(0,\\s*" + tarModule + "\\.extract\\)|" + tarModule + "\\.extract)",
   );
   if (!callPattern.test(source)) {
-    throw Error(`Expo CLI extraction call changed; review compatibility patch: ${file}`);
+    const extractIndex = source.lastIndexOf("extract");
+    const diagnostic = source.slice(Math.max(0, extractIndex - 240), extractIndex + 520);
+    throw Error(`Expo CLI extraction call changed; tar import=${tarModule}; source excerpt: ${diagnostic}`);
   }
   const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
   const patched = callPatchedSource.replace(match[1], match[1] + compatibility);
