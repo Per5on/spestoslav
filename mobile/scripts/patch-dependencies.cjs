@@ -55,56 +55,51 @@ function patchExpoCliTarApi() {
   const tarModule = match[2];
   const compatibility = `
 /* ${marker}: bridge Expo CLI's v7 stream pipeline to tar v8. */
-const tarExtractCompat = (() => {
+function tarExtractCompat(options, files) {
   const originalExtract = ${tarModule}.extract;
   if (typeof originalExtract !== "function") {
     throw new Error("Expected tar 8 extract() export for Expo CLI compatibility");
   }
   const { PassThrough, Writable } = require("node:stream");
-  return function (options, files) {
-    // Leave any already-modern call untouched.
-    if (!options || options.input || options.file) {
-      return originalExtract.call(${tarModule}, options, files);
-    }
+  // Leave any already-modern call untouched.
+  if (!options || options.input || options.file) {
+    return originalExtract.call(${tarModule}, options, files);
+  }
 
-    const input = new PassThrough();
-    const extraction = originalExtract.call(
-      ${tarModule},
-      {
-        ...options,
-        input,
-        onEntry: options.onEntry || options.onentry,
-      },
-      files && files.length ? files : undefined,
-    );
-    const output = new Writable({
-      write(chunk, encoding, callback) {
-        if (input.write(chunk, encoding)) callback();
-        else input.once("drain", callback);
-      },
-      final(callback) {
-        input.end();
-        extraction.then(() => callback(), callback);
-      },
-      destroy(error, callback) {
-        input.destroy(error || undefined);
-        callback(error);
-      },
-    });
-    extraction.catch((error) => output.destroy(error));
-    return output;
-  };
-})();
+  const input = new PassThrough();
+  const extraction = originalExtract.call(
+    ${tarModule},
+    { ...options, input, onEntry: options.onEntry || options.onentry },
+    files && files.length ? files : undefined,
+  );
+  const output = new Writable({
+    write(chunk, encoding, callback) {
+      if (input.write(chunk, encoding)) callback();
+      else input.once("drain", callback);
+    },
+    final(callback) {
+      input.end();
+      extraction.then(() => callback(), callback);
+    },
+    destroy(error, callback) {
+      input.destroy(error || undefined);
+      callback(error);
+    },
+  });
+  extraction.catch((error) => output.destroy(error));
+  return output;
+}
 `;
 
-  const patched = source.replace(match[1], match[1] + compatibility);
   const callPattern = new RegExp(
     "(?:\\(0,\\s*" + tarModule + "\\.extract\\)|" + tarModule + "\\.extract)",
   );
-  if (!callPattern.test(patched)) {
+  if (!callPattern.test(source)) {
     throw Error(`Expo CLI extraction call changed; review compatibility patch: ${file}`);
   }
-  fs.writeFileSync(target, patched.replace(callPattern, "tarExtractCompat"));
+  const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
+  const patched = callPatchedSource.replace(match[1], match[1] + compatibility);
+  fs.writeFileSync(target, patched);
 }
 
 patchExpoCliTarApi();
