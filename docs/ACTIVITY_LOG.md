@@ -1071,3 +1071,13 @@ Applied the approved local-only fixture identity correction to the permanent `sp
 - **Repository changes:** this diagnostic pass made no application-source changes. This entry records verified findings and explicit limits; it does not mark the remaining checks complete.
 
 **Resume point:** use the real SQLite fixture/data for the locality endpoint plan and timing; complete advisory-by-advisory npm review with runtime/tooling reachability; obtain approval before any controlled feedback email; implement and test the weekly in-app reminder; then finish exact-tip hosted checks and the separately approved APK/device gates.
+
+
+## 1 January 2027 — follow-up inspection: price-check scheduling boundary
+
+- Inspected `mobile/app.json`, `mobile/app.config.js`, `mobile/src/catalog/backgroundSync.ts`, `mobile/src/catalog/useCatalog.ts`, `mobile/src/navigation/OverflowMenu.tsx`, `mobile/src/navigation/menu.ts`, `mobile/src/i18n.ts`, and `.github/workflows/daily-price-checks.yml`.
+- The existing Expo background task is specifically a **daily catalogue sync** (`spestovnik-catalog-sync`) and refreshes catalogues for the saved locality. It is not a weekly price-source check and must not be relabelled or reused as one.
+- The app currently has no local-notification dependency, notification permission/configuration, reminder UI or weekly reminder scheduler. `app.json` explicitly blocks Android VIBRATE; no notification behavior should be assumed.
+- The GitHub Actions daily price-check workflow is manually dispatchable but its main check job is explicitly disabled with `if: false`. Its script/report artifacts do not establish an active automatic source-check service. No workflow was enabled or dispatched.
+- **Implementation boundary:** the approved weekly in-app reminder is a reminder to the owner/user about the automatic price-check routine. It must remain separate from source collection, daily catalogue sync, manual transcription/import and price publication. Adding a local reminder requires an explicit notification UX/permission path and Expo-compatible native configuration; it must not start a collector or publication job.
+- No code, dependency, Android permission, workflow, service or production setting was changed during this inspection.
