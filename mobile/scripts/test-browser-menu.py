@@ -4,6 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 import argparse,tempfile
 from datetime import datetime
+from urllib.parse import parse_qs,urlparse
 parser=argparse.ArgumentParser(description="Local browser verification; no Android build or live data writes.")
 parser.add_argument('--base-url',default='http://127.0.0.1:8775')
 parser.add_argument('--api-url',default='http://127.0.0.1:8774')
@@ -15,6 +16,26 @@ errors=[];proof={}
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844});page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('**/api/v1/working-hours**',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps({'branches':[{'id':'hours-test-1','retailer_name':'Kaufland','category_code':'groceries','locality_name':'София','branch_name':'Kaufland София','address':'бул. Витоша 1','status':'VERIFIED','checked_at':'2026-12-20T17:15:00+00:00','source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html','weekly':[{'weekday':day,'is_closed':False,'opens_at':'07:00','closes_at':'21:30'} for day in range(7)],'exceptions':[{'date':'2026-12-24','label':'Бъдни вечер','is_closed':True,'opens_at':None,'closes_at':None,'source_url':'https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html'}]}]})))
+
+ merchant_queries=[]
+ def merchant_directory(route):
+  params=parse_qs(urlparse(route.request.url).query)
+  category=params.get('category_code',[''])[0]
+  retailer=params.get('retailer_code',[''])[0]
+  merchant_queries.append((category,retailer))
+  branches=[
+   {'id':'zora-sofia','retailer_code':'zora','retailer_name':'Зора','category_code':'technology','locality_id':'sofia-test','locality_name':'София','municipality':'Столична','region':'София (столица)','branch_name':'Зора София','address':'бул. България 1','locality_match_scope':'CANONICAL','source':'OFFICIAL_STORE_LOCATOR'},
+   {'id':'sng-varna','retailer_code':'sng','retailer_name':'SNG','category_code':'fuel','locality_id':None,'locality_name':'Варна','municipality':'Варна','region':'Варна','branch_name':'SNG Варна','address':'бул. Република 21','locality_match_scope':'SOURCE_TEXT','source':'THIRD_PARTY_DIRECTORY'},
+  ]
+  if category: branches=[b for b in branches if b['category_code']==category]
+  if retailer: branches=[b for b in branches if b['retailer_code']==retailer]
+  retailers=[
+   {'code':'zora','name':'Зора','category_code':'technology'},
+   {'code':'sng','name':'SNG','category_code':'fuel'},
+  ]
+  if category: retailers=[r for r in retailers if r['category_code']==category]
+  route.fulfill(status=200,content_type='application/json',body=json.dumps({'branches':branches,'retailers':retailers,'next_offset':None},ensure_ascii=False))
+ page.route('**/api/v1/merchant-directory**',merchant_directory)
  page.goto(args.base_url,wait_until='domcontentloaded')
  assert page.get_by_role('button', name='Обнови цени', exact=True).count() == 0
  expect(page.get_by_role('button', name='Основни храни и консерви', exact=True)).to_be_visible(timeout=60000)
@@ -57,6 +78,24 @@ with sync_playwright() as p:
  assert 'Лаптоп' not in about.inner_text() and 'https://' not in about.inner_text()
  expect(about.get_by_role('button')).to_have_count(3)
  page.screenshot(path=str(args.output_dir/'about-bg.png'))
+
+ about.get_by_role('button',name='Търговски обекти',exact=True).click()
+ directory=page.get_by_test_id('merchant-directory')
+ expect(directory).to_be_visible()
+ expect(directory.get_by_text('Зора',exact=True)).to_be_visible()
+ expect(directory.get_by_text('SNG',exact=True)).to_be_visible()
+ directory.get_by_role('button',name='Техника',exact=True).click()
+ expect(directory.get_by_text('Зора',exact=True)).to_be_visible()
+ expect(directory.get_by_text('SNG',exact=True)).not_to_be_visible()
+ directory.get_by_role('button',name='Зора',exact=True).click()
+ assert ('technology','zora') in merchant_queries,merchant_queries
+ directory.get_by_role('button',name='Горива',exact=True).click()
+ expect(directory.get_by_text('SNG',exact=True)).to_be_visible()
+ expect(directory.get_by_text('Външен справочник · не е потвърдено от оператора',exact=True)).to_be_visible()
+ assert ('fuel','') in merchant_queries,merchant_queries
+ page.get_by_role('button',name='Назад',exact=True).click()
+ expect(about).to_be_visible()
+ proof['merchant_directory_filters_and_level_a_provenance']=True
  about.get_by_role('button', name='Трети страни', exact=True).click()
  credits = page.get_by_test_id('third-parties-screen')
  expect(credits).to_be_visible()
