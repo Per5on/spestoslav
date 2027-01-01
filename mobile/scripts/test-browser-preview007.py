@@ -44,7 +44,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Търговски обекти',exact=True).click()
  directory=page.get_by_test_id('merchant-directory')
  for name in ['Зора','Technopolis','Technomarket','Techmart','Вали','Ardes','Jar Computers']:
-  expect(directory.get_by_text(name,exact=False)).to_be_visible(timeout=15000)
+  expect(directory.get_by_text(name,exact=False).last).to_be_visible(timeout=15000)
  expect(directory.get_by_role('heading',name='София',exact=True)).to_have_count(3)
  proof['seven_requested_chains_with_recorded_addresses']=True
  page.screenshot(path=str(args.output_dir/'merchant-directory.png'))
