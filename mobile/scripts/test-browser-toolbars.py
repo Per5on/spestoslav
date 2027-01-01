@@ -67,6 +67,7 @@ with sync_playwright() as playwright:
         icon_box, label_box = icon.bounding_box(), label.bounding_box()
         assert icon_box["y"] + icon_box["height"] <= label_box["y"] + 1
     assert page.get_by_test_id("app-header").bounding_box()["height"] <= 60
+    expect(page.get_by_test_id("basket-icon")).to_have_css("color", "rgb(244, 129, 0)")
     assert toolbar.get_by_role("textbox").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(237, 243, 229)"
     expect(page.get_by_test_id("category-groups")).to_be_visible(timeout=20000)
     food_first = page.get_by_test_id("category-group-row-1").get_by_role("button")
