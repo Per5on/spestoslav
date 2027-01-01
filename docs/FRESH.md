@@ -426,3 +426,13 @@ No APK, database write, production deployment, price publication or release was 
 - `.github/workflows/daily-price-checks.yml` has its source-check job explicitly disabled (`if: false`); it is not an active automatic collector. No workflow was enabled or dispatched.
 - The mobile app currently has no local-notification dependency, notification permission/configuration, reminder UI or weekly reminder scheduler. A proper in-app reminder therefore needs a separate Expo-compatible notification implementation and explicit user-facing permission/enablement handling. It must not trigger collection or publication.
 - No code, dependency, Android permission, workflow or production setting was changed in this follow-up inspection. See the latest `ACTIVITY_LOG.md` entry.
+
+
+### Owner clarification — offline price-source check (1 January 2027)
+
+- Fixed reminder schedule: every Monday at **07:00 EET**; no user-configurable schedule.
+- If the device is offline at that time, it must automatically run the **price-source check** when connectivity returns. Merely refreshing prices already published to the app does not satisfy this requirement.
+- This behavior is accepted but not implemented. The app still has no reminder/notification scheduler or reconnect retry queue.
+- Critical source-service blocker: the existing disabled checker uses KARAI for fuel and webpage-fetch/HTML parsing collectors for grocery/technology. The refresh script reuses those collectors. Neither is the approved Fuelo source workflow. The inspected repository contains no Fuelo API adapter or server endpoint that can execute an authorized source check. Prior project notes record that Fuelo API access required a key not available at that time.
+- Do not enable the disabled workflow or route the app to these collectors. First establish the authorized Fuelo integration and server-side source-check endpoint; then implement a durable, idempotent pending-check/retry flow and the fixed Monday reminder. Keep checking separate from publication.
+- No code, dependency, lockfile, notification permission, workflow, database, production service, price or APK was changed while confirming this requirement. Details are in the latest ACTIVITY_LOG.md entry.
