@@ -50,7 +50,10 @@ function patchExpoCliTarApi() {
   const lazyCall = source.match(/([A-Za-z_$][\w$]*)\(\)\)\.extract/);
   const directCall = source.match(/([A-Za-z_$][\w$]*)\.extract/);
   const tarLoader = lazyCall ? lazyCall[1] : (directCall && directCall[1]);
-  if (!tarLoader) throw Error("Expo CLI tar extraction call changed; review compatibility patch: " + file);
+  if (!tarLoader) {
+    const index = source.indexOf("pipeline");
+    throw Error("Expo CLI tar extraction call changed; excerpt=" + source.slice(index, index + 500));
+  }
   const tarExpression = lazyCall ? tarLoader + "()" : tarLoader;
   const callPattern = lazyCall
     ? new RegExp("\\(0,\\s*" + tarLoader + "\\(\\)\\)\\.extract")
