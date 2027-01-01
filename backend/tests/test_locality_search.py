@@ -316,7 +316,25 @@ def test_locality_with_assigned_ev_station_is_searchable():
     assert response.json()[0]["name_bg"] == "София"
 
 
-def test_unassigned_cng_station_matches_source_city():
+
+def test_alternative_fuel_only_locality_is_excluded_from_picker():
+    with TestingSessionLocal.begin() as db:
+        locality_id = uuid.uuid4()
+        db.add(Locality(
+            id=locality_id, source="TEST", source_id="ev-only-town",
+            name="Evonlytown", name_bg="ЕВ Само", name_latin="Evonlytown",
+            type="CITY", on_map=True,
+        ))
+        db.flush()
+        db.add(AlternativeFuelStation(
+            station_type="EV", locality_id=locality_id, source_name="TEST",
+            dedup_key="ev-only-picker-test", connector_details=[], raw_data={},
+        ))
+    response = client.get("/api/v1/localities", params={"q": "ЕВ Само"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_unassigned_cng_station_does_not_expand_locality_picker():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -332,10 +350,10 @@ def test_unassigned_cng_station_matches_source_city():
         ))
     response = client.get("/api/v1/localities", params={"q": "Кенджитаун"})
     assert response.status_code == 200
-    assert [row["name_bg"] for row in response.json()] == ["Кенджитаун"]
+    assert response.json() == []
 
 
-def test_unassigned_ev_station_matches_address_settlement():
+def test_unassigned_ev_station_does_not_expand_locality_picker():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -351,11 +369,11 @@ def test_unassigned_ev_station_matches_address_settlement():
         ))
     response = client.get("/api/v1/localities", params={"q": "Евград"})
     assert response.status_code == 200
-    assert [row["name_bg"] for row in response.json()] == ["Евград"]
+    assert response.json() == []
 
 
 
-def test_unassigned_cng_station_matches_municipality_scope():
+def test_unassigned_cng_station_does_not_expand_locality_picker_by_municipality():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -371,10 +389,10 @@ def test_unassigned_cng_station_matches_municipality_scope():
         ))
     response = client.get("/api/v1/localities", params={"q": "Градче"})
     assert response.status_code == 200
-    assert [row["name_bg"] for row in response.json()] == ["Градче"]
+    assert response.json() == []
 
 
-def test_unassigned_ev_station_matches_municipality():
+def test_unassigned_ev_station_does_not_expand_locality_picker_by_municipality():
     with TestingSessionLocal.begin() as db:
         locality_id = uuid.uuid4()
         db.add(Locality(
@@ -391,9 +409,9 @@ def test_unassigned_ev_station_matches_municipality():
         ))
     response = client.get("/api/v1/localities", params={"q": "ЕВ Градче"})
     assert response.status_code == 200
-    assert [row["name_bg"] for row in response.json()] == ["ЕВ Градче"]
+    assert response.json() == []
 
-def test_duplicate_settlement_names_remain_searchable_with_full_admin_context():
+def test_duplicate_settlement_names_from_station_match_do_not_expand_picker():
     with TestingSessionLocal.begin() as db:
         for suffix in ("one", "two"):
             db.add(Locality(
@@ -409,9 +427,7 @@ def test_duplicate_settlement_names_remain_searchable_with_full_admin_context():
         ))
     response = client.get("/api/v1/localities", params={"q": "Бяла"})
     assert response.status_code == 200
-    assert {(row["municipality"], row["region"]) for row in response.json()} == {
-        ("Municipality one", "Region one"), ("Municipality two", "Region two"),
-    }
+    assert response.json() == []
 
 
 
