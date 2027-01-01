@@ -47,16 +47,13 @@ function patchExpoCliTarApi() {
   const marker = "SPESTOVNIK_TAR8_COMPAT";
   if (source.includes(marker)) return;
 
-  const lazyCall = source.match(/([A-Za-z_$][\w$]*)\(\)\)\.extract/);
-  const directCall = source.match(/([A-Za-z_$][\w$]*)\.extract/);
-  const tarLoader = lazyCall ? lazyCall[1] : (directCall && directCall[1]);
-  if (!tarLoader) {
-    const index = source.indexOf("await pipeline");
-    throw Error("Expo CLI tar extraction call changed; excerpt=" + source.slice(index, index + 500));
-  }
+  const lazyCall = source.match(/\(0,\s*([A-Za-z_$][\w$]*)\(\)\.extract\)/);
+  const directCall = source.match(/\(0,\s*([A-Za-z_$][\w$]*)\.extract\)|([A-Za-z_$][\w$]*)\.extract/);
+  const tarLoader = lazyCall ? lazyCall[1] : (directCall && (directCall[1] || directCall[2]));
+  if (!tarLoader) throw Error("Expo CLI tar extraction call changed; review compatibility patch: " + file);
   const tarExpression = lazyCall ? tarLoader + "()" : tarLoader;
   const callPattern = lazyCall
-    ? new RegExp("\\(0,\\s*" + tarLoader + "\\(\\)\\)\\.extract")
+    ? new RegExp("\\(0,\\s*" + tarLoader + "\\(\\)\\.extract\\)")
     : new RegExp("(?:\\(0,\\s*" + tarLoader + "\\.extract\\)|" + tarLoader + "\\.extract)");
   const callPatchedSource = source.replace(callPattern, "tarExtractCompat");
   if (callPatchedSource === source) {
