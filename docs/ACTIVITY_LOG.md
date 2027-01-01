@@ -1027,3 +1027,16 @@ Applied the approved local-only fixture identity correction to the permanent `sp
 - No APK/native assembly, database operation, production deployment, merge to `main`, price publication or release was performed.
 
 **Next:** complete the remaining Build 27 scope and browser regression; obtain exact-commit hosted CI evidence; review/accept the remaining npm advisories; then use the approved GitHub Actions APK workflow, verify the artifact and SHA-256, and report physical-device acceptance separately.
+
+
+## 1 January 2027 — consolidated owner corrections and Build 27 handoff
+
+- Reconfirmed the sole active commit branch is `spestoslav-fresh`; Build 26 is its baseline history, not a separate working branch. Do not commit Build 27 work to `build27/rebuild-from-build26`.
+- Corrected price-source semantics: collection is manual field work. Visit source pages, read offers and register/transcribe observations in Спестовник with source URL and observation/expiry metadata. No scraping, crawling, automated extraction or bulk-copying. Fuelo is the fuel-price source. See `docs/MANUAL_PRICE_ENTRY.md`.
+- Confirmed UpHours (`https://bg.uphours.com/`) as the verified working-hours source based on its vendor-confirmation conditions. The app's Работно време remains a static three-category list in the three-dot menu, manually reviewed monthly, with a visible source link and review date.
+- Reconfirmed selector scope: remove EV and Метан; retain BENITA/SNG directory records independently. BENITA 17 remains excluded while under repair; BENITA 22/25/37 remain included without canonical locality IDs while preserving textual locality. SNG IQ Card entries for Варна, Добрич and Шумен remain with `THIRD_PARTY_DIRECTORY` provenance.
+- Reconfirmed Level A locality handling: preserve source locality/settlement text and municipality/region context when canonical locality IDs are missing; do not discard such stations or claim an exact locality match from ambiguous region-only data. Surface the match level/provenance.
+- Reconfirmed app identity and naming: display name Спестовник; artifact branding Spestovnik; repository `Per5on/spestoslav`; Expo slug `spestoslav`; Android ID `bg.spestoslav.alpha`; Build 27 target `0.6.0`, build/versionCode 27, ARM64-only, no alpha suffix.
+- Reconfirmed feedback settings without secrets: Brevo configured; sender and recipient `ivyovchev@gmail.com`; delivery remains disabled pending separately approved controlled test.
+- Build 27 packaging explanation: current `mobile/preview.json` remains build 26; product changes/data reconciliation are not complete; exact-tip hosted verification is absent. Metadata must only advance when the implementation is accepted; CI, APK assembly/artifact inspection and physical-device acceptance are separate evidence gates.
+- No code, data, database, deployment, workflow, metadata or APK changes were made in this documentation/pre-check session.
