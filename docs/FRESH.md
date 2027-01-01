@@ -282,6 +282,21 @@ Do not describe an internal preview APK as a production release or Play Store re
 - [ ] APK and SHA-256 artifacts exist and are verified before reporting the build as complete.
 - [ ] Production changes, if any, have separate approval and readback evidence.
 
+### Current Fresh branch checkpoint — 1 January 2027
+
+**Latest commit:** `cbd372eb43604520c5f99306fd80af1c209d90d4` (`fix: update dependencies`), pushed to `spestoslav-fresh`. The branch was rebased onto remote commit `50452b7` before the successful push.
+
+**Coordinated mobile dependency remediation**
+- Updated the dependency override set together, rather than treating `tar` as an isolated package: Expo, React Native, Expo Font, `cross-spawn`, `ua-parser-js`, `terser`, nested `js-yaml` and `ws`, plus `tar@8.2.4`. The lockfile was regenerated and installed under Node `v24.24.0`.
+- Installed tree verification confirmed Expo CLI resolves `tar@8.2.4` through the override.
+- `npx expo install --check`, `npx tsc --noEmit` and the complete `npm test` script chain completed successfully. The preview-metadata test prints the intentional ARM64-only rejection for a 32-bit ABI and subsequently reports its checks passed; the owner clarified this is the expected rule, not a defect requiring a code change.
+- `npx expo export --platform android` completed successfully: 112 assets, one Android Hermes bundle (3.04 MB in Expo output) and `dist/metadata.json` (7.32 KB). A subsequent `ls -lh` confirmed both output files exist.
+- The latest `npm audit --omit=dev` result is **26 moderate vulnerabilities, zero high**. The remaining advisory paths are primarily in the Expo/Glob dependency chain. Runtime reachability and acceptance of the residual findings remain open; do not describe the audit as clean.
+- The dependency commit was pushed successfully. At the last local status check, tracked files were clean and local HEAD matched `origin/spestoslav-fresh`; the backup directory and accidental untracked file `../tatus --short` remain untouched.
+- No APK/native build, production change, database write, deployment or release was performed. A read-only check of GitHub push workflow runs and commit statuses for this commit returned no runs/status entries; hosted exact-commit CI is therefore not evidenced yet.
+
+**Current next-build state:** Build 27 implementation and acceptance remain open. The dependency update is a maintenance/security step on the Fresh branch; it does not by itself complete the Build 27 product scope or change the documented target metadata (`0.6.0`, build/versionCode `27`, ARM64-only).
+
 ### Build 26 verification checkpoint — 31 December 2026
 
 The following checks were run by the owner in a temporary detached worktree at the exact Build 26 source commit `2049033a42019a8333e4db980546dbc208e8035d`. The permanent `spestoslav-fresh` checkout and branch were not changed by these checks.
