@@ -30,9 +30,14 @@ BEGIN
     SELECT count(*), min(id::text)::uuid INTO matches, locality
     FROM inhabited_localities
     WHERE on_map AND name_bg = r->>'city' AND municipality = r->>'municipality' AND region = r->>'region';
-    IF matches <> 1 THEN
+    IF r->>'locality_match_scope' = 'CANONICAL' AND matches <> 1 THEN
       RAISE EXCEPTION 'Expected one canonical locality for % / % / %',
         r->>'city', r->>'municipality', r->>'region';
+    END IF;
+    IF r->>'locality_match_scope' = 'SOURCE_TEXT' THEN
+      locality := NULL;
+    ELSIF r->>'locality_match_scope' <> 'CANONICAL' THEN
+      RAISE EXCEPTION 'Unsupported locality match scope: %', r->>'locality_match_scope';
     END IF;
     IF NOT EXISTS (
       SELECT 1 FROM catalog_retailers
@@ -55,7 +60,7 @@ BEGIN
       (r->>'source_checked_at')::date::timestamp AT TIME ZONE 'Europe/Sofia'
     WHERE NOT EXISTS (
       SELECT 1 FROM store_branches WHERE retailer_code = r->>'retailer_code'
-        AND locality_id = locality
+        AND locality_id IS NOT DISTINCT FROM locality
         AND regexp_replace(lower(normalize(address, NFKC)), '[^[:alnum:]]+', '', 'g') =
             regexp_replace(lower(normalize(r->>'address', NFKC)), '[^[:alnum:]]+', '', 'g')
     )
