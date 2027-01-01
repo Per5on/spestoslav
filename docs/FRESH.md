@@ -364,12 +364,16 @@ This section supersedes conflicting older wording elsewhere in this document and
 - Product/display name: **Спестовник** (artifact branding uses **Spestovnik**). The GitHub repository remains `Per5on/spestoslav`; Expo slug remains `spestoslav`; Android application ID remains `bg.spestoslav.alpha`. Do not rename the repository, slug, package/application ID or signed app identity as part of Build 27.
 - Build 26 metadata is app version `0.6.0`, build/versionCode `26`, ARM64-only. Build 27 target is app version `0.6.0`, build/versionCode `27`, ARM64-only. The APK artifact naming follows the established `Spestovnik-0.6.0-build26-arm64-v8a` convention with build number 27. Do not introduce an `alpha.N` version suffix.
 
-### Manual price collection — not scraping
-- Price collection is manual field work: visit the source website/store page, read the displayed offer, and register/transcribe the observed price in Спестовник with its source URL and observation/expiry metadata. Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, automate extraction or bulk-copy source content.
-- Fuelo is the fuel-price reference/source. Do not describe it as an unapproved scraping integration. The manual-entry workflow and validation/publication gates in `docs/MANUAL_PRICE_ENTRY.md` remain applicable. Registering a price in the app does not mean creating an account on Fuelo or another provider site.
+### Weekly automatic price-check reminder and sources
+- The owner-requested workflow is a **weekly in-app reminder for the automatic price-check routine**. It is not a requirement for the owner to perform manual price entry every week. Do not describe recurring price checks as manual field work.
+- Record the reminder cadence as weekly. The app reminder/automatic check must be verified as implemented before claiming it is active; current disabled GitHub collection workflows are not proof that the in-app reminder exists.
+- **Fuelo is the fuel-price source.** Preserve source provenance, observed/collected timestamps and validity/freshness rules.
+- Do not scrape, crawl, parse HTML/JSON-LD or call undocumented provider endpoints. The reminder requirement does not by itself authorize a scraping implementation or price publication.
+- `scripts/import_manual_prices.py` and `docs/MANUAL_PRICE_ENTRY.md` describe a legacy/manual batch-import utility only. They are not the approved weekly reminder or automatic check implementation.
 
 ### Fuel directory and selector
 - **EV and Метан are excluded from the fuel selector.** Keep the five conventional choices only. This does not authorize deleting BENITA/SNG directory entries or their provenance.
+- Price checks: weekly in-app reminder for the automatic price-check routine; Fuelo is the fuel-price source. Do not label the recurring check as manual entry.
 - Keep BENITA directory entries visible and current from its official directory. Exclude BENITA 17 while officially under repair; retain BENITA 22, 25 and 37 even without canonical locality mapping, preserving their source locality text.
 - Keep SNG IQ Card directory entries for Варна, Добрич and Шумен with `THIRD_PARTY_DIRECTORY` provenance; do not label them operator-confirmed.
 - Level A locality resolution must preserve and use source locality/settlement text and progressively broader municipality/region context when canonical locality IDs are absent. Do not drop valid station records solely because `locality_id` is null, and do not fabricate an exact locality match from ambiguous region-only text. Keep locality scoping and report the matched level/provenance.
