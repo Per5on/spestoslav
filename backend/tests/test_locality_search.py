@@ -261,6 +261,8 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     assert branch["category_code"] == "FOOD"
     assert branch["locality_name"] == "София"
     assert branch["address"] == "Main street 1"
+    assert branch["locality_match_scope"] == "CANONICAL"
+    assert branch["source"] == "MANUAL"
     assert page["next_offset"] == 1
 
     last = client.get("/api/v1/merchant-directory", params={"limit": 1, "offset": 1}).json()
@@ -300,6 +302,35 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     assert zora.json()["retailers"] == [
         {"code": "ZORA", "name": "Зора", "category_code": "technology"},
     ]
+
+
+def test_merchant_directory_keeps_source_text_branches_without_locality_ids():
+    with TestingSessionLocal.begin() as db:
+        db.add(StoreBranch(
+            retailer_code="TEST",
+            locality_id=None,
+            city="Приселци",
+            settlement="Приселци",
+            municipality="Аврен",
+            region="Варна",
+            address="ул. Централна",
+            source="THIRD_PARTY_DIRECTORY",
+        ))
+
+    response = client.get(
+        "/api/v1/merchant-directory", params={"retailer_code": "TEST"}
+    )
+    assert response.status_code == 200
+    branch = next(
+        item for item in response.json()["branches"]
+        if item["address"] == "ул. Централна"
+    )
+    assert branch["locality_id"] is None
+    assert branch["locality_name"] == "Приселци"
+    assert branch["municipality"] == "Аврен"
+    assert branch["region"] == "Варна"
+    assert branch["locality_match_scope"] == "SOURCE_TEXT"
+    assert branch["source"] == "THIRD_PARTY_DIRECTORY"
 
 
 def test_search_hides_localities_without_supported_active_vendors():
