@@ -55,22 +55,21 @@ function patchExpoCliTarApi() {
   const tarModule = match[2];
   const compatibility = `
 /* ${marker}: bridge Expo CLI's v7 stream pipeline to tar v8. */
-(() => {
-  const tarModule = ${tarModule};
-  const originalExtract = tarModule.extract;
+const tarExtractCompat = (() => {
+  const originalExtract = ${tarModule}.extract;
   if (typeof originalExtract !== "function") {
     throw new Error("Expected tar 8 extract() export for Expo CLI compatibility");
   }
   const { PassThrough, Writable } = require("node:stream");
-  tarModule.extract = function (options, files) {
+  return function (options, files) {
     // Leave any already-modern call untouched.
     if (!options || options.input || options.file) {
-      return originalExtract.call(this, options, files);
+      return originalExtract.call(${tarModule}, options, files);
     }
 
     const input = new PassThrough();
     const extraction = originalExtract.call(
-      this,
+      ${tarModule},
       {
         ...options,
         input,
@@ -98,7 +97,15 @@ function patchExpoCliTarApi() {
 })();
 `;
 
-  fs.writeFileSync(target, source.replace(match[1], match[1] + compatibility));
+  const patched = source.replace(match[1], match[1] + compatibility);
+  const escapedTarModule = tarModule.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+  const callPattern = new RegExp(
+    `(?:\\\\(0,\\\\s*${escapedTarModule}\\\\.extract\\\\)|${escapedTarModule}\\\\.extract)`,
+  );
+  if (!callPattern.test(patched)) {
+    throw Error(`Expo CLI extraction call changed; review compatibility patch: ${file}`);
+  }
+  fs.writeFileSync(target, patched.replace(callPattern, "tarExtractCompat"));
 }
 
 patchExpoCliTarApi();
