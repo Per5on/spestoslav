@@ -248,9 +248,9 @@ Do not describe an internal preview APK as a production release or Play Store re
 ### Owner-requested Build 27 scope
 
 1. **Храни / Техника:** remove the “Магазини” heading and vendor list beneath the product search bar. Keep vendor discovery in “Търговски обекти”; do not remove or regress that directory.
-2. **Горива:** expose EV and Метан as selectable alternatives. Use the existing locality-scoped alternative-fuel station data; do not fabricate fuel prices or turn charging/CNG stations into priced fuel products.
+2. **Горива:** EV and Метан are excluded from the fuel selector. Keep BENITA/SNG station directory records separate from selector choices; preserve approved source records and Level A locality provenance.
 3. **Fuel network data — BENITA and SNG:** BENITA remains governed by the approved official-directory scope: include listed stations except locations officially marked under repair/closed; BENITA 17 is excluded while officially under repair. Retain BENITA 22, 25 and 37 even where canonical locality mapping is missing, preserving their textual locality information. Check existing retailer/branch records before proposing inserts. Include the approved SNG IQ Card directory entries for Варна, Добрич and Шумен. Mark each SNG entry with `THIRD_PARTY_DIRECTORY` provenance; do not describe these entries as operator-confirmed. The absence of an official SNG retail locator does not cancel the owner's inclusion decision.
-4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static reference list of opening hours for chains across Храни, Техника and Горива, checked/reviewed monthly—not a list that refreshes dynamically on each screen visit. Only show hours supported by verified source data; current checked data coverage must be reviewed before expanding it.
+4. **Работно време:** keep the option in the existing three-dot menu. The requested behavior is a static nationwide branch directory across Храни, Техника and Горива, sourced from UpHours and not refreshed dynamically on each visit. Keep source provenance internally; do not display a review date or expire schedules solely by age. Missing UpHours schedules remain unknown.
 5. **Basket icon:** use a suitable shade from the secondary theme color, respecting light/dark theme behavior.
 6. **Feedback:** expose and verify the existing feedback flow. Distinguish form/API availability from email delivery; provider delivery requires valid server-side provider configuration and a controlled receipt test.
 7. **Dependency security:** review the Build 26 npm audit advisories and installed dependency paths. Separate shipped-runtime exposure from development/build tooling, identify fixes compatible with Expo 54 / React Native 0.81, avoid automatic `npm audit fix` and breaking upgrades without owner approval, rerun the relevant mobile checks after any approved changes, and document accepted residual risk.
@@ -269,10 +269,10 @@ Do not describe an internal preview APK as a production release or Play Store re
 ### Build 27 acceptance checklist
 
 - [ ] Product vendor panel removed only from Храни and Техника; Търговски обекти remains functional.
-- [ ] EV and Метан options work in Горива and return the correct selected-locality stations.
+- [ ] EV and Метан remain excluded from the Горива selector; approved BENITA/SNG directory entries remain visible separately.
 - [ ] BENITA scope follows the approved exceptions: BENITA 17 excluded while under repair; BENITA 22, 25 and 37 retained with textual locality information even if canonical locality mapping is absent.
 - [ ] SNG IQ Card entries for Варна, Добрич and Шумен included with `THIRD_PARTY_DIRECTORY` provenance, not operator-confirmed status.
-- [ ] Работно време remains in the three-dot menu and displays only verified static data with a clear review date.
+- [ ] Работно време remains in the three-dot menu and displays verified static UpHours branch schedules with source links; no visible review date or age-based expiry.
 - [ ] Basket icon uses the secondary theme color in both themes.
 - [ ] Feedback entry and form submission work; email delivery status is accurately reported.
 - [ ] npm dependency advisories are reviewed and remediated or explicitly accepted with runtime/tooling reachability rationale; Expo 54 compatibility is preserved unless a breaking upgrade is separately approved.
