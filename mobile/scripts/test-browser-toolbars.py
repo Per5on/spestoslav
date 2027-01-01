@@ -45,6 +45,8 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     geometry()
+    # The redundant locality vendor panel was removed from both catalogues.
+    expect(page.get_by_test_id("locality-vendors")).to_have_count(0)
     location_input = page.get_by_test_id("location-search")
     location_field = location_input.locator("..")
     location_box = location_field.bounding_box()
@@ -90,6 +92,7 @@ with sync_playwright() as playwright:
     page.screenshot(path=args.output_dir / "food.png")
     page.get_by_role("tab", name="Техника", exact=True).click()
     geometry()
+    expect(page.get_by_test_id("locality-vendors")).to_have_count(0)
     expect(page.get_by_test_id("thumbnail-loaded-demo-laptop")).to_be_visible(timeout=20000)
     groups = page.get_by_test_id("category-groups")
     expect(groups.get_by_role("button", name="Телевизори и компютри")).to_be_visible(timeout=20000)
