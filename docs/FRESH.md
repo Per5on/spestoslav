@@ -418,3 +418,11 @@ The latest completed mobile browser workflow is [run 53172529852](https://github
 **Deferred by owner:** nationwide bundled branch-level UpHours schedules are a future implementation phase, not a current pre-build blocker. The present three-category UpHours directory must not be represented as a complete branch schedule dataset.
 
 No APK, database write, production deployment, price publication or release was performed in this check session. Continue only on `spestoslav-fresh`; keep Build 26 metadata until Build 27 implementation is accepted.
+
+
+### Follow-up finding — weekly reminder implementation boundary (1 January 2027)
+
+- The existing `spestovnik-catalog-sync` Expo background task performs daily catalogue synchronization for the saved locality. It is not a price-source check and must not be reused or described as one.
+- `.github/workflows/daily-price-checks.yml` has its source-check job explicitly disabled (`if: false`); it is not an active automatic collector. No workflow was enabled or dispatched.
+- The mobile app currently has no local-notification dependency, notification permission/configuration, reminder UI or weekly reminder scheduler. A proper in-app reminder therefore needs a separate Expo-compatible notification implementation and explicit user-facing permission/enablement handling. It must not trigger collection or publication.
+- No code, dependency, Android permission, workflow or production setting was changed in this follow-up inspection. See the latest `ACTIVITY_LOG.md` entry.
