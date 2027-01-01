@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -16,7 +16,7 @@ def test_working_hours_api_returns_verified_and_unpublished_branches():
     retailer_b = SimpleNamespace(name="Technopolis", category_code="technology")
     locality = SimpleNamespace(name_bg="Велико Търново", name="Veliko Tarnovo")
     schedule = SimpleNamespace(
-        branch_id=first_id, status="VERIFIED", checked_at=now,
+        branch_id=first_id, status="VERIFIED", checked_at=now - timedelta(days=180),
         source_url="https://official.example/branch",
     )
     weekly = SimpleNamespace(
