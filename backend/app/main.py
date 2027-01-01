@@ -393,8 +393,15 @@ class MerchantBranchResponse(StoreBranchResponse):
     region: str | None
 
 
+class MerchantDirectoryRetailerResponse(BaseModel):
+    code: str
+    name: str
+    category_code: str
+
+
 class MerchantDirectoryResponse(BaseModel):
     branches: list[MerchantBranchResponse]
+    retailers: list[MerchantDirectoryRetailerResponse]
     next_offset: int | None
 
 
@@ -580,8 +587,19 @@ def stores_for_locality(
 def merchant_directory(
     limit: int = Query(default=100, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    category_code: str | None = Query(default=None, max_length=32),
+    retailer_code: str | None = Query(default=None, max_length=80),
     db: Session = Depends(get_db),
 ):
+    retailer_query = (
+        select(Retailer.code, Retailer.name, Retailer.category_code)
+        .join(Category, Category.code == Retailer.category_code)
+        .where(Retailer.active.is_(True), Category.active.is_(True))
+        .where(Category.code == category_code if category_code else True)
+        .order_by(Category.sort_order, Retailer.name, Retailer.code)
+    )
+    retailers = db.execute(retailer_query).all()
+
     locality_name = func.coalesce(func.nullif(Locality.name_bg, ""), Locality.name)
     rows = db.execute(
         select(StoreBranch, Retailer, locality_name, Locality.municipality, Locality.region)
@@ -589,9 +607,11 @@ def merchant_directory(
         .join(Category, Category.code == Retailer.category_code)
         .join(Locality, Locality.id == StoreBranch.locality_id)
         .where(StoreBranch.active.is_(True), Retailer.active.is_(True), Category.active.is_(True))
+        .where(Category.code == category_code if category_code else True)
+        .where(Retailer.code == retailer_code if retailer_code else True)
         .order_by(
-            Retailer.category_code, locality_name, Locality.id,
-            Retailer.name, StoreBranch.address, StoreBranch.id,
+            Category.sort_order, Retailer.name, locality_name, Locality.id,
+            StoreBranch.address, StoreBranch.id,
         )
         .offset(offset)
         .limit(limit + 1)
@@ -611,6 +631,12 @@ def merchant_directory(
                 address=branch.address,
             )
             for branch, retailer, name, municipality, region in rows[:limit]
+        ],
+        retailers=[
+            MerchantDirectoryRetailerResponse(
+                code=code, name=name, category_code=retailer_category
+            )
+            for code, name, retailer_category in retailers
         ],
         next_offset=offset + limit if len(rows) > limit else None,
     )
