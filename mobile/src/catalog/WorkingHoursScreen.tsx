@@ -39,7 +39,7 @@ const weekdays = [
 ] as const;
 
 export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
-  const { t, styles: s } = useUI();
+  const { t, styles: s, language } = useUI();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
