@@ -16,12 +16,13 @@ Keep user-visible features within the owner's approved scope. Ask before introdu
 
 Follow the latest owner decisions and the design reference in docs/UI_DESIGN_SPEC.md unless superseded. Preserve original reference images and numbered previews/APKs; create a new sequence number for a changed released build. Never label demo data as real offers. Check exact-commit CI results before claiming success, and distinguish code, local tests, CI, deployed API, database changes, live data coverage and physical-device acceptance.
 
-## Price-source policy
+## Price-check and source policy
 
-- Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or automate extraction from Fuelo, Broshura, Kolkostruva, or other provider websites.
-- Read source pages manually and transcribe only the necessary price observations into a batch. Do not create provider accounts; “register prices” means enter the observations in Спестовник.
-- Use scripts/import_manual_prices.py and docs/MANUAL_PRICE_ENTRY.md. It validates pasted data and is dry-run by default; publishing requires explicit approval and the dedicated publisher database configuration.
-- Do not re-enable scheduled source-collection or publication workflows without replacing the old collectors and getting explicit approval.
+- The owner-approved product requirement is a **weekly in-app reminder for the automatic price-check routine**. Do not describe the recurring price-check workflow as manual field work or imply that the owner must manually transcribe prices every week. The reminder/automatic check is a product requirement; verify implementation and scheduling separately before claiming it is active.
+- **Fuelo is the fuel-price source.** Keep source provenance and observation/freshness rules.
+- Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, or automate extraction from provider websites unless a specific source method is documented and explicitly approved. An in-app reminder is not permission to scrape.
+- `scripts/import_manual_prices.py` and `docs/MANUAL_PRICE_ENTRY.md` describe a legacy/manual batch-import utility, not the approved weekly in-app reminder or automatic price-check feature. Keep its dry-run and explicit publication safeguards if the utility remains in use.
+- Do not re-enable disabled collectors/publication workflows merely because a reminder is requested. Reconcile the approved check mechanism with the existing source-specific workflows first.
 
 Use the current FastAPI/Expo architecture. Do not rewrite it to match historical Kotlin/Spring discussions. Credentials stay server-side. Inventory, branch prices, online offers and pending receipt/OCR observations have separate meanings. No invented branches, prices, closure status, GPS/radius or OSM features.
 
