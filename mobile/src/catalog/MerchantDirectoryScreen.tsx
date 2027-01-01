@@ -92,7 +92,8 @@ export function MerchantDirectoryScreen() {
       (!request.category || normalizedCategory(branch.category_code) === request.category) &&
       (!request.retailer || branch.retailer_name === request.retailer))
     : page.branches;
-  const additions = !SIMULATION_MODE && !loading && page.next_offset === null
+  const additions = !SIMULATION_MODE && !loading && page.next_offset === null &&
+    !request.category && !request.retailer
     ? missingMiniBranches(visibleBranches) : [];
 
   const categories = new Map<string, Map<string, Branch[]>>();
