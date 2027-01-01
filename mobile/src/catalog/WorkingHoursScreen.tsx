@@ -26,7 +26,6 @@ type Branch = {
   branch_name: string | null;
   address: string;
   status: "VERIFIED" | "STALE" | "UNAVAILABLE" | "NOT_PUBLISHED";
-  checked_at: string | null;
   source_url: string | null;
   weekly: Hours[];
   exceptions: Exception[];
@@ -40,7 +39,7 @@ const weekdays = [
 ] as const;
 
 export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
-  const { t, styles: s, language } = useUI();
+  const { t, styles: s } = useUI();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -97,11 +96,6 @@ export function WorkingHoursScreen({ localityId }: { localityId?: string }) {
           </Text>
           <Text style={s.meta}>{branch.locality_name} · {branch.address}</Text>
           <Text style={s.notice}>{statusLabel(branch.status)}</Text>
-          {branch.checked_at && (
-            <Text style={s.meta}>
-              {t("workingHoursChecked")}: {new Date(branch.checked_at).toLocaleDateString(language)}
-            </Text>
-          )}
           {branch.weekly.length > 0 && (
             <View style={{ gap: 4 }}>
               {branch.weekly.map(row => (
