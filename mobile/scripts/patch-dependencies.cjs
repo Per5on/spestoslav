@@ -95,7 +95,7 @@ function tarExtractCompat(options, files) {
   return output;
 }
 `;
-  fs.writeFileSync(target, callPatchedSource + "\\n" + compatibility);
+  fs.writeFileSync(target, callPatchedSource + "\n" + compatibility);
 }
 
 patchExpoCliTarApi();
