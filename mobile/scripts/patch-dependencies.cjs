@@ -48,7 +48,7 @@ function patchExpoCliTarApi() {
   if (source.includes(marker)) return;
 
   const match = source.match(
-    /((?:var|const|let)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*require\\((['"])tar\\3\\);?)/,
+    /((?:var|const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*require\((['"])tar\3\);?)/,
   );
   if (!match) throw Error(`Expo CLI tar import changed; review compatibility patch: ${file}`);
 
