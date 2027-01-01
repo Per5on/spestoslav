@@ -679,7 +679,6 @@ def working_hours(
             "source_url": row.source_url,
         })
 
-    now = datetime.now(timezone.utc)
     result = []
     for branch, retailer, locality in branches:
         schedule = schedules.get(branch.id)
