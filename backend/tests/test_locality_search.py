@@ -271,6 +271,34 @@ def test_merchant_directory_lists_active_addresses_with_bounded_paging():
     }
     assert client.get("/api/v1/merchant-directory", params={"limit": 201}).status_code == 422
 
+    assert page["retailers"] == [
+        {"code": "TEST", "name": "Test Market", "category_code": "FOOD"},
+    ]
+    assert client.get(
+        "/api/v1/merchant-directory", params={"category_code": "technology"}
+    ).json()["branches"] == []
+
+    with TestingSessionLocal.begin() as db:
+        db.add(Category(code="technology", name_bg="Техника", name_en="Technology"))
+        db.flush()
+        db.add(Retailer(code="ZORA", name="Зора", category_code="technology"))
+        db.flush()
+        locality_id = db.scalar(select(Locality.id))
+        db.add(StoreBranch(
+            retailer_code="ZORA", locality_id=locality_id, address="Technology street 1"
+        ))
+
+    zora = client.get(
+        "/api/v1/merchant-directory",
+        params={"category_code": "technology", "retailer_code": "ZORA"},
+    )
+    assert zora.status_code == 200
+    assert [branch["retailer_name"] for branch in zora.json()["branches"]] == ["Зора"]
+    assert zora.json()["next_offset"] is None
+    assert zora.json()["retailers"] == [
+        {"code": "ZORA", "name": "Зора", "category_code": "technology"},
+    ]
+
 
 def test_search_hides_localities_without_supported_active_vendors():
     with TestingSessionLocal.begin() as db:
