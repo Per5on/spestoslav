@@ -5,7 +5,7 @@
 
 Only branches explicitly listed by official retailer sources are included. Blank coordinates/postal codes mean they were not provided by the source; never invent them. Locality matching uses the existing `inhabited_localities` catalogue. Keep source URL and checked date for each branch. Deactivate closed branches rather than silently deleting them.
 
-The current branch seed contains 116 source-backed starter records across multiple localities and 12 retailers; it is not a complete national inventory. The retailer registry covers the current catalogue; empty locator URLs are research tasks.
+The branch seed contains 1,597 source-backed records across multiple localities and 26 retailers; it is not a complete national inventory. It includes 30 BENITA branches from the official locator (BENITA17 excluded while under repair) and three SNG branches from the IQ Card directory. SNG entries retain THIRD_PARTY_DIRECTORY provenance and are not represented as operator-confirmed.
 
 Sources checked 2026-11-14:
 - Kaufland: https://www.kaufland.bg/moyat-kaufland/uslugi/filiali/veliko-trnovo-8600.html
