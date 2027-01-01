@@ -51,7 +51,7 @@ function patchExpoCliTarApi() {
   const directCall = source.match(/([A-Za-z_$][\w$]*)\.extract/);
   const tarLoader = lazyCall ? lazyCall[1] : (directCall && directCall[1]);
   if (!tarLoader) {
-    const index = source.indexOf("pipeline");
+    const index = source.indexOf("await pipeline");
     throw Error("Expo CLI tar extraction call changed; excerpt=" + source.slice(index, index + 500));
   }
   const tarExpression = lazyCall ? tarLoader + "()" : tarLoader;
