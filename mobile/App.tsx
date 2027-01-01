@@ -768,7 +768,7 @@ function Main({ initialNotice, onErase }: {
       )}
       {screen === "deleteData" && <DeleteDataScreen onErase={onErase} />}
       {screen === "appearance" && <AppearanceScreen />}
-      {screen === "workingHours" && <WorkingHoursScreen localityId={locality?.id} />}
+      {screen === "workingHours" && <WorkingHoursScreen />}
       {screen === "about" && <AboutScreen onFeedback={() => setScreen("feedback")}
         onThirdParties={() => setScreen("thirdParties")}
         onMerchants={() => setScreen("merchants")} />}
