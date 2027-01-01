@@ -353,3 +353,37 @@ No application source, test fixture, lockfile, database, production service, wor
 | [FEEDBACK_SETUP.md](FEEDBACK_SETUP.md) | Feedback provider configuration and delivery verification. |
 
 When documents disagree, apply this order: the owner's latest explicit instruction → this Fresh guide's current handoff → current branch code and exact-commit test evidence → historical documents. Record any resulting correction in the communication and activity logs.
+
+
+## Owner correction and consolidated Build 27 decisions — 1 January 2027
+
+This section supersedes conflicting older wording elsewhere in this document and in historical PR descriptions. The owner's latest explicit decisions take precedence.
+
+### Operating branch and identity
+- The only active commit/development branch is `spestoslav-fresh`. Build 26 is the source baseline in this branch's history; do not switch work to `build27/rebuild-from-build26`.
+- Product/display name: **Спестовник** (artifact branding uses **Spestovnik**). The GitHub repository remains `Per5on/spestoslav`; Expo slug remains `spestoslav`; Android application ID remains `bg.spestoslav.alpha`. Do not rename the repository, slug, package/application ID or signed app identity as part of Build 27.
+- Build 26 metadata is app version `0.6.0`, build/versionCode `26`, ARM64-only. Build 27 target is app version `0.6.0`, build/versionCode `27`, ARM64-only. The APK artifact naming follows the established `Spestovnik-0.6.0-build26-arm64-v8a` convention with build number 27. Do not introduce an `alpha.N` version suffix.
+
+### Manual price collection — not scraping
+- Price collection is manual field work: visit the source website/store page, read the displayed offer, and register/transcribe the observed price in Спестовник with its source URL and observation/expiry metadata. Do not scrape, crawl, parse HTML/JSON-LD, call undocumented endpoints, automate extraction or bulk-copy source content.
+- Fuelo is the fuel-price reference/source. Do not describe it as an unapproved scraping integration. The manual-entry workflow and validation/publication gates in `docs/MANUAL_PRICE_ENTRY.md` remain applicable. Registering a price in the app does not mean creating an account on Fuelo or another provider site.
+
+### Fuel directory and selector
+- **EV and Метан are excluded from the fuel selector.** Keep the five conventional choices only. This does not authorize deleting BENITA/SNG directory entries or their provenance.
+- Keep BENITA directory entries visible and current from its official directory. Exclude BENITA 17 while officially under repair; retain BENITA 22, 25 and 37 even without canonical locality mapping, preserving their source locality text.
+- Keep SNG IQ Card directory entries for Варна, Добрич and Шумен with `THIRD_PARTY_DIRECTORY` provenance; do not label them operator-confirmed.
+- Level A locality resolution must preserve and use source locality/settlement text and progressively broader municipality/region context when canonical locality IDs are absent. Do not drop valid station records solely because `locality_id` is null, and do not fabricate an exact locality match from ambiguous region-only text. Keep locality scoping and report the matched level/provenance.
+
+### Working hours
+- Работно време is a static reference list grouped under Храни, Техника and Горива in the existing three-dot menu. It is manually reviewed monthly; it must not fetch/update schedules dynamically on every screen visit.
+- **UpHours is the verified working-hours source**: `https://bg.uphours.com/`. Link the source visibly from the working-hours screen. Use its vendor-confirmed schedules as the verified reference; record the source URL and review date. Where a chain is not represented or a record cannot be verified there, do not invent hours or silently present an unverified schedule as confirmed.
+
+### Other approved Build 27 decisions
+- Remove the Магазини heading/vendor list beneath the product search in Храни and Техника only. Keep Търговски обекти and its directory working.
+- Basket icon uses a suitable secondary-theme colour in both light and dark themes.
+- Feedback form/API is enabled and reachable. Brevo is configured server-side; sender and recipient are both `ivyovchev@gmail.com`. Keep `FEEDBACK_DELIVERY_ENABLED=false` until a separately approved controlled delivery test. Do not expose or record the API key.
+- Shared browser fixtures retain the barcode-backed synthetic milk, separate bread/oil/rice identities and existing assertions; this is a cross-build invariant, not a Build-27-only fixture.
+
+### Packaging and verification gate
+- Build 27 is not blocked by a missing naming decision: the target metadata and identity are already specified above. The reason it is not ready is that `mobile/preview.json` still declares build 26, the product-scope changes and data reconciliation remain incomplete, and hosted checks must be run against the exact final commit before packaging. The previous successful mobile/backend workflow runs are evidence for their own SHAs only, not for a later tip.
+- Do not change `mobile/preview.json` to 27 until the implementation is accepted for the Build 27 sequence. Do not claim exact-head CI until workflows report success for the exact commit. APK assembly, artifact inspection and physical-device acceptance are separate gates.
