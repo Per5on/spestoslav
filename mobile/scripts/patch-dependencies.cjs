@@ -99,7 +99,7 @@ const tarExtractCompat = (() => {
 
   const patched = source.replace(match[1], match[1] + compatibility);
   const callPattern = new RegExp(
-    \`(?:\\(0,\\s*\${tarModule}\\.extract\\)|\${tarModule}\\.extract)\`,
+    "(?:\\(0,\\s*" + tarModule + "\\.extract\\)|" + tarModule + "\\.extract)",
   );
   if (!callPattern.test(patched)) {
     throw Error(`Expo CLI extraction call changed; review compatibility patch: ${file}`);
