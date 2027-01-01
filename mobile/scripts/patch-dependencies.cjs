@@ -75,7 +75,7 @@ const tarExtractCompat = (() => {
         input,
         onEntry: options.onEntry || options.onentry,
       },
-      files,
+      files && files.length ? files : undefined,
     );
     const output = new Writable({
       write(chunk, encoding, callback) {
