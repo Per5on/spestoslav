@@ -42,10 +42,17 @@ def validate():
         if key in seen or not row["address"].strip():
             raise ValueError(f"Seed line {line}: duplicate or missing address")
         seen.add(key)
-        if locality not in localities:
+        scope = row.get("locality_match_scope", "CANONICAL")
+        if scope == "CANONICAL" and locality not in localities:
             raise ValueError(
                 f"Seed line {line}: unmatched canonical locality {locality}"
             )
+        if scope == "SOURCE_TEXT" and not all(locality):
+            raise ValueError(
+                f"Seed line {line}: source-text locality requires city, municipality and region"
+            )
+        if scope not in {"CANONICAL", "SOURCE_TEXT"}:
+            raise ValueError(f"Seed line {line}: unsupported locality match scope {scope}")
         if not retailer or retailer["category_code"] != row["category_code"]:
             raise ValueError(f"Seed line {line}: missing retailer/category mismatch")
         source = urlsplit(row["source_url"])
@@ -59,7 +66,12 @@ def validate():
         "represented_retailers": len({row["retailer_code"] for row in seed}),
         "canonical_localities": len(localities),
         "duplicate_branches": 0,
-        "unmatched_localities": 0,
+        "unmatched_localities": sum(
+            row.get("locality_match_scope", "CANONICAL") == "SOURCE_TEXT" for row in seed
+        ),
+        "source_text_localities": sum(
+            row.get("locality_match_scope", "CANONICAL") == "SOURCE_TEXT" for row in seed
+        ),
     }
 
 
